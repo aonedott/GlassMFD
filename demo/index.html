@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0c0f0e">
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="../img/icon.svg"><meta name="robots" content="noindex">
 <title>Glasspit</title>
 <style>
 :root{
@@ -249,6 +249,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 </div></section>
 <div id="note" role="status"></div>
 
+<script src="demo.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search), panel = query.has('panel');
