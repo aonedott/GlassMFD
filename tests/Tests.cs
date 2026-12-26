@@ -77,6 +77,11 @@ static class Tests
         Thread.Sleep(300);
         Check("telemetry shows lights off", !(bool)((Map)((Map)link.Snapshot()["vehicle"])["state"])["lights_enabled"]);
         Check("demo accepts power keys without pressing any", (bool)link.Trigger("power_weapons_max", 0)["ok"]);
+        link.Trigger("power_weapons_down", 0); link.Trigger("power_shields_up", 0);
+        var moves = (Map)link.Snapshot()["power_moves"];
+        Check("power moves are counted from the maximum and from the default", string.Join(",", (int[])moves["weapons"]) == "1,-1" && string.Join(",", (int[])moves["shields"]) == "0,1");
+        link.Trigger("power_reset", 0);
+        Check("reset clears the power moves", string.Join(",", (int[])((Map)link.Snapshot()["power_moves"])["weapons"]) == "0,0");
         s.Demo = false;
         Check("power keys are off until turned on", ((string)link.Trigger("power_weapons_up", 0)["text"]).StartsWith("Turn on"));
         s.PowerKeys = true; PowerKeys.Game = "no such program";
@@ -132,6 +137,7 @@ static class Tests
             new HubServer(s, new GameLink(s), P, net);
             Http("GET", lan + "/", null, null, out st);
             Check("closed to the network until a device is added", st == 0);
+            Check("ship outlines are served", Http("GET", pc + "/ships.js", null, null, out st).Contains("anvl_hornet_f7c_mk2") && st == 200);
 
             string code = NewCode(P);
             var cs = CompanionSettings.Load(Path.Combine(dir, "companion.json"));

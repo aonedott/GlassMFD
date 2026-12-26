@@ -136,6 +136,12 @@ class GameLink
         lock (gate)
         {
             status = "live"; message = "";
+            object v, state0;
+            if (f.TryGetValue("vehicle", out v) && ((Map)v).TryGetValue("state", out state0))
+            {
+                string now = Convert.ToString(((Map)state0)["class_name"]);
+                if (now != ship) { ship = now; Moved("power_reset"); } // another ship starts from its own split
+            }
             foreach (var kv in f) { sections[kv.Key] = kv.Value; seen[kv.Key] = DateTime.UtcNow; }
 
             // Contract details arrive once per revision; keep them for the frames that follow.
@@ -156,6 +162,7 @@ class GameLink
             // A frame may carry only some sections, so each one expires on its own.
             foreach (var kv in sections)
                 if ((DateTime.UtcNow - seen[kv.Key]).TotalSeconds < 3) o[kv.Key] = kv.Value;
+            o["power_moves"] = new Map(moves);
             o["link"] = new Map { { "status", status }, { "message", message }, { "demo", settings.Demo }, { "actions", actionsVersion } };
             return o;
         }
@@ -172,6 +179,24 @@ class GameLink
         }
     }
 
+    // The game never sends its power split. This counts the moves made through the hub: { from, steps }, where from is
+    // 1 after a hold to the maximum, -1 after a hold to the minimum and 0 after a reset.
+    readonly Map moves = new Map(); string ship = "";
+    void Moved(string name)
+    {
+        lock (gate)
+        {
+            if (name == "power_reset") { foreach (string s in new[] { "weapons", "engines", "shields" }) moves[s] = new[] { 0, 0 }; return; }
+            string[] part = name.Split('_');
+            object was; int[] m = moves.TryGetValue(part[1], out was) ? (int[])was : new[] { 0, 0 };
+            int from = part[2] == "max" ? 1 : part[2] == "min" ? -1 : m[0];
+            int steps = part[2] == "up" ? m[1] + 1 : part[2] == "down" ? m[1] - 1 : 0;
+            if (from > 0) steps = Math.Min(steps, 0);
+            if (from < 0) steps = Math.Max(steps, 0);
+            moves[part[1]] = new[] { from, steps };
+        }
+    }
+
     // Makes every page fetch the action list again.
     public void Changed() { lock (gate) actionsVersion++; }
 
@@ -183,9 +208,10 @@ class GameLink
     {
         if (Array.IndexOf(PowerKeys.Names, name) >= 0)
         {
-            if (settings.Demo) return Result(true, "");
+            if (settings.Demo) { Moved(name); return Result(true, ""); }
             if (!settings.PowerKeys) return Result(false, "Turn on power priority keys in the hub's settings");
             string problem = PowerKeys.Press(name);
+            if (problem == "") Moved(name);
             return Result(problem == "", problem);
         }
         bool known, holdable;

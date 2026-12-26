@@ -128,8 +128,18 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 
 .graph{display:block;width:100%;height:80px;border-bottom:1px solid var(--edge)} .graph path{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
-.prio{display:grid;grid-template-columns:minmax(74px,1.2fr) repeat(4,minmax(44px,1fr));gap:6px;align-items:center;margin-top:8px} .prio[hidden],.stack[hidden]{display:none}
-.prio .key{min-width:0;min-height:52px;height:52px;padding:0 4px} .prio small{display:none} .prio .wide{grid-column:2/-1}
+.stack[hidden],.power[hidden]{display:none} .read:empty{display:none}
+.power{display:grid;gap:10px} .power>.key{min-height:46px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px} .col{display:grid;gap:8px;min-width:0}
+.head b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .head span{font-size:20px;color:var(--accent);white-space:nowrap}
+.track{position:relative;height:clamp(168px,30vh,264px);display:grid;gap:3px;touch-action:none;cursor:ns-resize}
+.track i{background:var(--key)} .track i.lit{background:var(--accent)} .track i:nth-child(6){margin-bottom:3px}
+.track u{position:absolute;left:-4px;right:-4px;height:4px;margin-top:-2px;background:var(--text);box-shadow:0 0 0 2px var(--glass)} .track.held u{height:8px;margin-top:-4px}
+.col.off .track,.col.off .head{opacity:.45} .track[aria-disabled=true]{cursor:default}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:6px} .ends .key{min-width:0;min-height:46px;padding:0 2px} .ends small,.power>.key small{display:none}
+.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px} .cells div{padding:7px 9px;background:var(--key);border-left:3px solid var(--edge);min-width:0} .cells div.on{border-color:var(--accent)}
+.cells span{display:block;font-size:13px;color:var(--dim);line-height:1.15} .cells b{font-weight:500} .cells .on b{color:var(--accent)}
+.hull{fill:var(--accent);fill-opacity:.12;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;fill-rule:evenodd} .hull .in{stroke-opacity:.5;stroke-width:1}
 
 /* ---------- F7 Hornet Mk II skin, after the in-game screens of Alpha 4.7 ---------- */
 [data-skin=hornet]{--hull:#05090b;--glass:#0b1c25;--key:#16323a;--edge:#3d7f78;--dim:#86b5ae;--text:#c9f3ea;--accent:#6fdcc0;--ink:#062a26;--caution:#f5d970;--danger:#ff5138;
@@ -179,7 +189,6 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 [data-skin=hornet] .row.up{border-left-color:var(--accent)}
 [data-skin=hornet] .row.up span:last-child{background:var(--accent);color:var(--ink);padding:0 8px}
 [data-skin=hornet] .arc{stroke-dasharray:13 3}
-.hornet{fill:#6fdcc01f;stroke:var(--accent);stroke-width:1.3;stroke-linejoin:round}
 [data-skin=hornet] #note{border-radius:3px;background:var(--accent);color:var(--ink)}
 @media (max-width:520px){[data-skin=hornet] .strip .lamp{flex-basis:17%}[data-skin=hornet] .bar{grid-template-columns:84px 1fr 48px;gap:8px}[data-skin=hornet] .bar u{-webkit-mask-size:auto;-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),#0000 calc(10% - 3px) 10%);mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),#0000 calc(10% - 3px) 10%)}
   [data-skin=hornet] .mfd{grid-template-columns:6px minmax(0,1fr) 66px}[data-skin=hornet] .tabs button{gap:4px;font-size:12px;letter-spacing:0}[data-skin=hornet] .foot{grid-template-columns:52px 1fr 52px}[data-skin=hornet] .title{font-size:17px}}
@@ -249,6 +258,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 </div></section>
 <div id="note" role="status"></div>
 
+<script src="ships.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search), panel = query.has('panel');
@@ -328,22 +338,33 @@ function tape(h) {
 }
 const arc = (r, a, b) => { const p = d => { const t = (d - 90) * Math.PI / 180; return (150 + r * Math.cos(t)).toFixed(1) + ' ' + (130 + r * Math.sin(t)).toFixed(1) }; return `M${p(a)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${p(b)}` };
 
-// Seen from above: body, wings, tail fins, canopy and engines.
-const HORNET = `<g class="hornet"><path d="M150 66l6 16 3 24 11 14 34 30v12l-30-3-5 20 9 13v8l-20-4h-16l-20 4v-8l9-13-5-20-30 3v-12l34-30 11-14 3-24z"/><path d="M150 84l4 12-1 16h-6l-1-16zM138 128h24l3 32h-30zM139 172h9v22h-9zM152 172h9v22h-9zM126 140v18M174 140v18M96 146v-14M204 146v-14"/></g>`;
+// The outline for a class name such as ANVL_Hornet_F7C_Mk2. A version without its own line gets the closest one of the same ship.
+const outlines = new Map();
+function outline(name) {
+  if (outlines.has(name)) return outlines.get(name);
+  const parts = (name || '').toLowerCase().split('_').filter(p => p !== 'gs'), all = SHIPS.map(s => [s[0].split(' '), s]);
+  let found = null;
+  for (let n = parts.length; n > 1 && !found; n--) {
+    const id = parts.slice(0, n).join('_');
+    found = all.find(([ids]) => ids.includes(id)) || all.find(([ids]) => ids.some(i => i.startsWith(id + '_')));
+  }
+  outlines.set(name, found && found[1]); return outlines.get(name);
+}
 function shields() {
   const s = V().shields, faces = s?.faces || [], n = faces.length;
   // Face order from the API: front, back, left, right.
   const spans = n === 4 ? [[-41, 41], [139, 221], [229, 311], [49, 131]] : n === 2 ? [[-86, 86], [94, 266]] : n === 1 ? [[0, 359.9]] : [];
-  const spots = n === 4 ? [[150, 50], [150, 222], [70, 135], [230, 135]] : n === 2 ? [[150, 50], [150, 222]] : [[150, 50]];
+  const spots = n === 4 ? [[150, -1], [150, 273], [-2, 136], [302, 136]] : n === 2 ? [[150, -1], [150, 273]] : [[150, -1]];
   let g = '';
   spans.forEach(([a, b], i) => {
     const v = Math.max(0, Math.min(1, faces[i] ?? 0)), c = v < .25 ? 'var(--danger)' : v < .5 ? 'var(--caution)' : 'var(--accent)', m = (a + b) / 2, w = (b - a) / 2 * v;
     g += `<path class="arc" d="${arc(116, a, b)}" stroke="var(--key)" stroke-width="16" fill="none"/>` + (v > .01 ? `<path class="arc" d="${arc(116, m - w, m + w)}" stroke="${c}" stroke-width="16" fill="none"/>` : '') +
       `<text x="${spots[i][0]}" y="${spots[i][1]}" font-size="18">${pct(v)}</text>`;
   });
-  // The Hornet skin puts a ship outline in the middle, but only when it is the ship being flown.
-  if (n && skin() === 'hornet' && /Hornet/i.test(V().class_name)) return `<svg class="dial" viewBox="0 0 300 260" role="img" aria-label="Shields ${pct(s.level)}">${g}${HORNET}</svg>` + bar('Shields', s.level) + bar('Hull', V().health, .4);
-  return `<svg class="dial" viewBox="0 0 300 260" role="img" aria-label="Shields">${g}<text x="150" y="134" font-size="42" font-weight="600" style="fill:var(--accent)">${n ? pct(s.level) : '--'}</text><text class="soft" x="150" y="156" font-size="15">${n ? 'shields' : 'no shields'}</text></svg>` + bar('Hull', V().health, .4);
+  const ship = outline(V().class_name), level = n ? pct(s.level) : '--';
+  const middle = ship ? `<g class="hull" transform="translate(150 130) scale(.94)"><path d="${ship[1]}"/><path class="in" d="${ship[2]}"/></g>` :
+    `<text x="150" y="134" font-size="42" font-weight="600" style="fill:var(--accent)">${level}</text><text class="soft" x="150" y="156" font-size="15">${n ? 'shields' : 'no shields'}</text>`;
+  return `<svg class="dial" viewBox="-36 -18 372 296" role="img" aria-label="${esc(V().name)}, shields ${level}">${g}${middle}</svg>` + (ship ? n ? bar('Shields', s.level) : missing('This one has no shields.') : '') + bar('Hull', V().health, .4);
 }
 
 function quantum() {
@@ -355,25 +376,78 @@ function quantum() {
     pairs({ Destination: q.destination?.display_name || 'None set', Distance: q.remaining_distance_m == null ? null : dist(q.remaining_distance_m), 'Spool (outer)': pct(q.spool_ratio), 'Calibration (inner)': pct(q.calibration_ratio) }) + bar('Quantum fuel', I()?.quantum_fuel);
 }
 
-/* ---------- power priority: the hub presses the game's own keys ---------- */
-function mountPriority(m) {
-  const box = document.createElement('div'), off = document.createElement('div'), grid = document.createElement('div');
-  box.innerHTML = '<h2>Power priority</h2>'; box.append(off, grid); off.className = 'stack'; grid.className = 'prio';
-  const add = (text, name, label) => { const k = makeKey(go(text, name)); k.setAttribute('aria-label', label); grid.append(k); m.keys.push(k); return k };
-  for (const [id, n] of [['weapons', 'Weapons'], ['engines', 'Engines'], ['shields', 'Shields']]) {
-    const t = document.createElement('span'); t.textContent = n; grid.append(t);
-    for (const [text, how, say] of [['Min', 'min', 'to minimum'], ['\u2212', 'down', 'less'], ['+', 'up', 'more'], ['Max', 'max', 'to maximum']]) add(text, `power_${id}_${how}`, `${n} power ${say}`);
+/* ---------- power ---------- */
+// The game sends on or off for each system and no levels, so a column shows only the moves made from here. Each notch is one
+// press of the game's own power key, and the hub keeps the count so that every screen agrees.
+const ADJUST = [['weapons', 'Weapons', 'weapons'], ['engines', 'Thrusters', 'engines'], ['shields', 'Shields', 'shield_generators']];
+const OTHERS = { powerplants: 'Power plant', coolers: 'Coolers', sensors: 'Radar', life_support: 'Life support', gravity_generators: 'Gravity' };
+const STEPS = 6, NOTCH = 22; // steps drawn each way, pixels of drag for one press
+const MAIN = [sw('Main power', power('powerplants'), 'v_power_set_on', 'v_power_set_off'), sw('Weapons', power('weapons'), 'v_power_set_weapons_on', 'v_power_set_weapons_off'), sw('Thrusters', power('engines'), 'v_power_set_thrusters_on', 'v_power_set_thrusters_off'), sw('Shields', power('shield_generators'), 'v_power_set_shields_on', 'v_power_set_shields_off')];
+const presses = []; let pressing = false;
+async function press(name) {
+  if (presses.length >= 8) return;
+  presses.push(name); if (pressing) return;
+  pressing = true;
+  while (presses.length) if (!await send(presses.shift())) presses.length = 0;
+  pressing = false;
+}
+const signed = n => n > 0 ? '+' + n : n < 0 ? '\u2212' + -n : '0';
+function mountPower(m) {
+  const box = document.createElement('div'), off = document.createElement('div'), cols = document.createElement('div'), cells = document.createElement('div'), hint = document.createElement('p');
+  box.className = 'power'; off.className = 'stack'; cols.className = 'cols'; cells.className = 'cells'; hint.className = 'hint';
+  hint.textContent = "Drag a column up or down, or tap above or below its middle. The bars count the moves made from here since you boarded or pressed Reset. The game doesn't send the real levels.";
+  const key = (label, name, say) => { const k = makeKey(go(label, name)); k.setAttribute('aria-label', say); m.keys.push(k); return k };
+  for (const [id, name, field] of ADJUST) {
+    const col = document.createElement('div'), track = document.createElement('div'), head = document.createElement('div'); col.className = 'col'; head.className = 'head'; track.className = 'track'; track.dataset.drag = '';
+    head.innerHTML = `<b>${name}</b><span></span>`;
+    track.innerHTML = '<i></i>'.repeat(STEPS * 2) + '<u></u>'; track.tabIndex = 0; track.setAttribute('role', 'slider'); track.setAttribute('aria-label', name + ' power'); track.setAttribute('aria-valuemin', -STEPS); track.setAttribute('aria-valuemax', STEPS);
+    const move = up => press(`power_${id}_${up ? 'up' : 'down'}`), ready = () => actions.has('power_reset');
+    let y0 = null, sent = 0;
+    track.addEventListener('pointerdown', e => { if (!ready()) return; y0 = e.clientY; sent = 0; try { track.setPointerCapture(e.pointerId) } catch {} track.classList.add('held') });
+    track.addEventListener('pointermove', e => {
+      if (y0 == null) return;
+      const at = Math.trunc((y0 - e.clientY) / NOTCH);
+      while (sent !== at) { const up = at > sent; sent += up ? 1 : -1; move(up) }
+    });
+    const drop = tapped => e => {
+      if (y0 == null) return;
+      if (tapped && !sent && Math.abs(e.clientY - y0) < 10) { const r = track.getBoundingClientRect(); move(y0 < r.top + r.height / 2) }
+      y0 = null; track.classList.remove('held');
+    };
+    track.addEventListener('pointerup', drop(true)); track.addEventListener('pointercancel', drop(false));
+    track.addEventListener('keydown', e => { if (ready() && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); move(e.key === 'ArrowUp') } });
+    const ends = document.createElement('div'); ends.className = 'ends';
+    ends.append(key('Min', `power_${id}_min`, name + ' power to minimum'), key('Max', `power_${id}_max`, name + ' power to maximum'));
+    col.append(head, track, ends); cols.append(col);
+    const segs = [...track.querySelectorAll('i')], thumb = track.lastChild;
+    let was;
+    m.keys.push({ update() {
+      const [base, n] = S.power_moves?.[id] || [0, 0], on = P()?.[field], now = [base, n, on, ready()].join(); if (was === now) return; was = now;
+      const level = Math.max(-STEPS, Math.min(STEPS, base * STEPS + n)), from = base ? -STEPS : Math.min(0, level), to = base ? level : Math.max(0, level);
+      segs.forEach((s, i) => { const v = STEPS - 1 - i; s.className = v >= from && v < to ? 'lit' : '' });
+      thumb.style.top = (STEPS - level) / STEPS * 50 + '%';
+      const text = base ? (base > 0 ? 'Max' : 'Min') + (n ? ' ' + signed(n) : '') : signed(n);
+      head.lastChild.textContent = on === false ? 'Off' : text;
+      col.classList.toggle('off', on === false || !ready());
+      track.setAttribute('aria-valuenow', level); track.setAttribute('aria-valuetext', text); track.setAttribute('aria-disabled', !ready());
+    } });
   }
-  add('Reset', 'power_reset', 'Reset power priority').className += ' wide';
-  let shown;
+  const reset = key('Reset', 'power_reset', 'Reset power to the ship\u2019s default split');
+  box.append(off, cols, reset, hint, cells);
+  let shown, last;
   m.keys.push({ update() {
+    box.hidden = !P();
+    const list = P() ? Object.entries(OTHERS).map(([k, n]) => [n, P()[k]]) : [], q = V()?.quantum_travel; if (q?.state) list.push(['Quantum drive', q.state > 1]);
+    const h = list.map(([n, on]) => `<div class="${on ? 'on' : ''}"><span>${n}</span><b>${on ? 'On' : 'Off'}</b></div>`).join(''); if (h !== last) cells.innerHTML = last = h;
     const ready = actions.has('power_reset'), now = ready + role; if (shown === now) return; shown = now;
-    grid.hidden = !ready; off.hidden = ready; if (ready) return;
-    off.innerHTML = '<p class="hint">The game has no direct control for this, so the hub presses its default power keys, F5 to F8, for you.' + (role === 'pc' ? '</p><button class="act">Turn on power priority keys</button>' : ' Turn on <b>Power priority keys</b> in the hub settings on the gaming PC.</p>');
+    off.hidden = ready; hint.hidden = !ready; if (ready) return;
+    off.innerHTML = '<p class="hint">The game has no direct control for moving power, so the hub presses its default power keys, F5 to F8, for you.' + (role === 'pc' ? '</p><button class="act">Turn on power priority keys</button>' : ' Turn on <b>Power priority keys</b> in the hub settings on the gaming PC.</p>');
     const b = off.querySelector('button'); if (b) b.onclick = () => api('settings', { power_keys: true }).catch(() => note("Couldn't save that."));
   } });
   m.view.append(box);
 }
+// Any other power action this ship or game version offers.
+const morePower = () => { const have = new Set(MAIN.flatMap(k => [k.on, k.off])); return [...actions.values()].filter(a => a.category === 'spaceship_power' && !have.has(a.action_name) && a.action_name !== 'v_flightready').map(a => go(pretty(a.action_name), a.action_name, { hold: a.holdable })) };
 
 /* ---------- performance ---------- */
 const perf = []; let perfAt = 0; // one frame rate reading a second, for the last two minutes
@@ -434,9 +508,8 @@ const PAGES = {
       bar('Hydrogen', i.hydrogen_fuel) + bar('Boost', i.boost?.reserves) }),
     keys: [SCM, NAV, GEAR, sw('VTOL', moving('vtol'), 'v_vtol_on', 'v_vtol_off', ['Off', 'On', 'Moving']), LIGHTS, go('Request landing', 'v_atc_request'), go('Docking', 'v_toggle_docking_request'), go('Hail target', 'v_target_hail'), sw('Night vision', () => FS()?.flight_light_amplification ?? null, 'v_light_amplification_on', 'v_light_amplification_off')]
   },
-  PWR: { mount: mountPriority,
-    read: needShip(() => { const p = P(); return !p ? '<p class="empty">No power data for this vehicle.</p>' : '<div class="rows">' + Object.entries({ powerplants: 'Power plant', engines: 'Engines', weapons: 'Weapons', shield_generators: 'Shield generators', coolers: 'Coolers', life_support: 'Life support', gravity_generators: 'Gravity', sensors: 'Radar' }).map(([k, n]) => `<div class="row${p[k] ? ' up' : ''}"><span>${n}</span><span>${p[k] ? 'On' : 'Off'}</span></div>`).join('') + '</div>' }),
-    keys: [go('Flight ready', 'v_flightready'), sw('Main power', power('powerplants'), 'v_power_set_on', 'v_power_set_off'), sw('Thrusters', power('engines'), 'v_power_set_thrusters_on', 'v_power_set_thrusters_off'), sw('Weapons', power('weapons'), 'v_power_set_weapons_on', 'v_power_set_weapons_off'), sw('Shields', power('shield_generators'), 'v_power_set_shields_on', 'v_power_set_shields_off'), go('Open doors', 'v_open_all_doors'), go('Close doors', 'v_close_all_doors'), go('Lock doors', 'v_lock_all_doors'), go('Unlock doors', 'v_unlock_all_doors')]
+  PWR: { mount: mountPower, more: morePower, read: () => !V() ? '<p class="empty">Take a pilot seat to see this page.</p>' : P() ? '' : '<p class="empty">No power data for this vehicle.</p>',
+    keys: [...MAIN, go('Flight ready', 'v_flightready'), SCM, NAV, go('Open doors', 'v_open_all_doors'), go('Close doors', 'v_close_all_doors'), go('Lock doors', 'v_lock_all_doors'), go('Unlock doors', 'v_unlock_all_doors')]
   },
   SHLD: { read: needShip(shields), keys: [sw('Shields', power('shield_generators'), 'v_power_set_shields_on', 'v_power_set_shields_off'), SCM, NAV] },
   WPN: {
@@ -492,7 +565,7 @@ function note(t) { $('note').textContent = t; $('note').classList.add('show'); c
 
 async function send(name, hold_ms = 0) {
   navigator.vibrate?.(15);
-  try { const r = await api('action', { name, hold_ms }); if (!r.ok) note(r.text) } catch { note('Lost contact with the hub.') }
+  try { const r = await api('action', { name, hold_ms }); if (!r.ok) note(r.text); return r.ok } catch { note('Lost contact with the hub.') }
 }
 
 function makeKey(def) {
@@ -581,7 +654,7 @@ function openPage(m, id) {
       const h = document.createElement('h2'); h.textContent = pretty(c.replace(/^(spaceship|player|seat)_(?=.)/, '')); m.view.append(h);
       add(list.map(a => go(pretty(a.action_name), a.action_name, { hold: a.holdable })));
     }
-  } else add(p.keys);
+  } else add([...p.keys, ...p.more?.() || []]);
   m.title.textContent = TITLES[id]; m.title.setAttribute('aria-label', TITLES[id] + ', show all pages');
   if (single()) document.title = TITLES[id] + ' - Glasspit';
   for (const t of m.tabs.children) t.setAttribute('aria-pressed', t.textContent === id);
@@ -661,7 +734,7 @@ function listen() {
     lastSeen = Date.now(); S = JSON.parse(e.data);
     if (S.link.actions !== actionsVersion) {
       actionsVersion = S.link.actions;
-      api('actions').then(r => { actions = new Map(r.actions.map(a => [a.action_name, a])); for (const m of mfds) if (m.page === 'ALL') openPage(m, 'ALL') }).catch(() => { actionsVersion = -1 });
+      api('actions').then(r => { actions = new Map(r.actions.map(a => [a.action_name, a])); for (const m of mfds) if (m.page === 'ALL' || PAGES[m.page].more) openPage(m, m.page) }).catch(() => { actionsVersion = -1 });
     }
     follow(S.view); gate(false); header(); record(); sample(); mfds.forEach(paint);
   };
@@ -672,14 +745,15 @@ setInterval(() => { if (source && Date.now() - lastSeen > 4000) { gate(true); if
 const touches = {};
 function tap({ kind, id, x, y }) {
   x /= devicePixelRatio; y /= devicePixelRatio;
-  const fire = (el, type) => el?.dispatchEvent(new PointerEvent(type, { bubbles: true }));
+  const fire = (el, type) => el?.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y }));
   let t = touches[id];
   if (kind === 'down') {
-    const at = document.elementFromPoint(x, y), el = at?.closest('button:enabled');
+    const at = document.elementFromPoint(x, y), el = at?.closest('button:enabled,[data-drag]');
     touches[id] = { el, view: at?.closest('.view,.tabs,dialog'), x: x, x0: x, y0: y, y };
     el?.classList.add('tap'); fire(el, 'pointerdown');
   } else if (t) {
     if (kind === 'move') {
+      if (t.el && 'drag' in t.el.dataset) { fire(t.el, 'pointermove'); return }
       if (Math.hypot(x - t.x0, y - t.y0) > 14 && !t.moved) { t.moved = true; t.el?.classList.remove('tap'); fire(t.el, 'pointercancel') }
       if (t.moved && t.view) { t.view.scrollTop -= y - t.y; if (t.view.className === 'tabs') t.view.scrollLeft -= x - t.x }
       t.y = y; t.x = x; return;

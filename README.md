@@ -69,8 +69,8 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 |---|---|---|
 | SELF Self status | Hull, shields, fuel, boost, and details that follow the operator mode | Missile counts and locks |
 | TGT Target status | Hail and ping buttons only | All target data |
-| PWR Power | Power switches, power priority, doors | Power levels, heat, emissions |
-| SHLD Shields | Shield faces and hull | Moving strength between faces |
+| PWR Power | Drag power up and down for weapons, thrusters and shields; every system on or off; switches; doors | Power levels, heat, emissions |
+| SHLD Shields | The ship you're in, its shield faces and hull | Moving strength between faces |
 | WPN Weapon config | Weapons, active group, decoys and noise, gimbals | Ammo counts, changing groups |
 | IFCS | Flight assists and G-force | |
 | SCAN Scanning | Scan, focus and ping buttons, radar state, surroundings | Scan results and contacts |
@@ -105,10 +105,18 @@ The API can only switch systems on and off. For priority, the hub presses the ga
 (tap for more, hold for maximum, with Left Alt for less or minimum) and F8 to reset.
 
 - Turn on **Power priority keys** in the hub's settings, or on the PWR page on the gaming PC. It is off until you do.
-- One touch is one press. Nothing is sent unless Star Citizen is the active window.
+- Drag a column on the PWR page: each notch is one press. Tapping above or below the middle is one press too, and **Min** and **Max** hold the key.
+- Coolers, radar, life support and the quantum drive have no keys, so the page shows them on or off. Change their share on the ship's own screen.
+- Nothing is sent unless Star Citizen is the active window.
 - If you changed those keys in the game, set them back to the defaults. The keys are in `PowerKeys` in `src/Game.cs`.
 - If the game runs as administrator, Windows drops the presses unless the hub does too.
-- The game doesn't report the current split, so check it on the ship's own power screen.
+- The game doesn't report the current split. The bars count the moves made from Glasspit since you boarded or pressed **Reset**; the real levels are on the ship's own power screen.
+
+## Ship outlines
+
+The Shields page picks the outline by the class name the game sends, and covers 250 ships and vehicles, with similar versions sharing one.
+A ship that isn't in the list yet shows its shield level instead. `src/ships.js` holds simplified outlines measured from the top views on
+[Fleetyards](https://fleetyards.net), with no game files or pictures. The ship designs belong to Cloud Imperium Games.
 
 ## Changing it
 

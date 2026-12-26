@@ -102,10 +102,10 @@ static class Web
         s.Write(b, 0, b.Length); s.Flush();
     }
 
-    static readonly byte[] Page = LoadPage();
-    static byte[] LoadPage()
+    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js");
+    static byte[] Load(string name)
     {
-        using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream("index.html"))
+        using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
         {
             var m = new MemoryStream(); if (r != null) r.CopyTo(m); return m.ToArray();
         }
@@ -115,6 +115,7 @@ static class Web
     public static bool Static(Request r)
     {
         if (r.Route == "GET /") Reply(r.Out, "200 OK", "text/html; charset=utf-8", Page);
+        else if (r.Route == "GET /ships.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Ships);
         else if (r.Route == "GET /manifest.json")
             Reply(r.Out, "200 OK", "application/manifest+json", Encoding.UTF8.GetBytes(Json(new Map { { "name", "Glasspit" }, { "short_name", "Glasspit" }, { "start_url", "/" }, { "display", "fullscreen" },
                 { "background_color", "#0c0f0e" }, { "theme_color", "#0c0f0e" }, { "icons", new[] { new Map { { "src", "/icon.png" }, { "sizes", "192x192" }, { "type", "image/png" } } } } })));

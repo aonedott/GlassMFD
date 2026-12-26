@@ -14,7 +14,11 @@
   const category = n => n.startsWith('power_') ? 'power_priority' : n.startsWith('emote_') ? 'player_emotes' : n.startsWith('v_power') ? 'spaceship_power' : n.startsWith('v_weapon') ? 'spaceship_weapons' : /mining|jettison/.test(n) ? 'spaceship_mining' : n.startsWith('v_salvage') ? 'spaceship_salvage' : n.startsWith('v_set') ? 'seat_general' : 'spaceship_movement';
   const actions = [...Object.values(switches).flatMap(s => [s[0] + '_on', s[0] + '_off']), ...others, ...priority].map(n => ({ action_name: n, category: category(n), holdable: n === 'v_invoke_ping' || n === 'v_scanning_trigger_scan' }));
 
+  const moves = { weapons: [0, 0], engines: [0, 0], shields: [0, 0] };
   function trigger(n) {
+    const p = n.match(/^power_(weapons|engines|shields)_(up|down|max|min)$/);
+    if (n === 'power_reset') for (const k in moves) moves[k] = [0, 0];
+    if (p) { let [from, steps] = moves[p[1]]; if (p[2] === 'max' || p[2] === 'min') { from = p[2] === 'max' ? 1 : -1; steps = 0 } else steps += p[2] === 'up' ? 1 : -1; moves[p[1]] = [from, from > 0 ? Math.min(steps, 0) : from < 0 ? Math.max(steps, 0) : steps] }
     for (const k in switches) if (n === switches[k][0] + '_on' || n === switches[k][0] + '_off') { on[k] = n.endsWith('_on'); if (k === 'vtol') moving.vtol = Date.now() + 2000 }
     if (/_landing_system$/.test(n)) { on.gear = n.startsWith('v_deploy'); moving.gear = Date.now() + 2500 }
     if (n === 'v_master_mode_set_nav') mode = 1;
@@ -45,7 +49,7 @@
     if (flying) { q.eta_seconds = 28 - quantum; q.remaining_distance_m = (28 - quantum) * 1.4e9 }
     const ms = 13.5 + 2 * sin(t / 7) + sin(t / 2.3) + (t % 23 < 1.5 ? 9 : 0);
     return {
-      link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
+      power_moves: moves, link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
       vehicle: { state: {
         name: 'Anvil F7C Hornet Mk II', class_name: 'ANVL_Hornet_F7C_Mk2', manufacturer: 'Anvil Aerospace', type: 1, lights_enabled: on.power && on.lights, health: .93,
         doors: { open_state: on.open ? 1 : 2, lock_state: on.bolted ? 2 : 1 },
