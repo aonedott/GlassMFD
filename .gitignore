@@ -1,0 +1,8 @@
+# Built programs
+*.exe
+update/
+
+# Your passphrase, keys and paired devices. Never commit these.
+settings.json*
+companion.json*
+pair-error.txt

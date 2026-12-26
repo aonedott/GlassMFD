@@ -1,0 +1,23 @@
+name: Build and test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: cmd
+        run: build.cmd
+      - name: Test
+        shell: cmd
+        run: test.cmd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glasspit
+          path: |
+            GlasspitHub.exe
+            GlasspitCompanion.exe
+            README.md
