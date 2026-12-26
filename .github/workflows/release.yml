@@ -1,0 +1,30 @@
+name: Release
+# Push a tag such as v0.2.0 to build, test and publish both programs.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: cmd
+        run: build.cmd
+      - name: Test
+        shell: cmd
+        run: test.cmd
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = 'GlasspitHub.exe', 'GlasspitCompanion.exe'
+          $sums = ($files | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $_" }) -join "`n"
+          $notes = (Get-Content .github/release-notes.md -Raw) + "`n**SHA-256**`n``````text`n$sums`n``````"
+          Set-Content notes.md $notes
+          gh release create $env:GITHUB_REF_NAME $files --title "GlassMFD $env:GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          if ($LASTEXITCODE) { exit 1 }

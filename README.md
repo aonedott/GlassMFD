@@ -14,8 +14,12 @@ Unofficial fan project, not affiliated with or endorsed by Cloud Imperium Games.
 
 ## Get the programs
 
-Run `build.cmd`. It makes both programs with the compiler included in Windows, so there is nothing to install.
-Every change is also built and tested on GitHub: open the latest run under **Actions** and download **Glasspit**.
+Download them from the [latest release](https://github.com/aonedott/GlassMFD/releases/latest). There is nothing to install.
+
+- [GlasspitHub.exe](https://github.com/aonedott/GlassMFD/releases/latest/download/GlasspitHub.exe) for the gaming PC
+- [GlasspitCompanion.exe](https://github.com/aonedott/GlassMFD/releases/latest/download/GlasspitCompanion.exe) for another Windows device
+
+They aren't code-signed, so Windows may warn that the publisher is unknown. GitHub builds them from this code; to build them yourself, run `build.cmd`, which uses the compiler included in Windows.
 
 ## Start
 
