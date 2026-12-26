@@ -1,0 +1,81 @@
+// Stands in for the hub on the website: answers the page's requests with a pretend ship, so the panels run
+// in any browser with nothing installed. Not used by the apps, which have their own demo in src/Game.cs.
+(() => {
+  const switches = { lights: ['v_lights', 1], power: ['v_power_set', 1], shields: ['v_power_set_shields', 1], thrusters: ['v_power_set_thrusters', 1], weapons: ['v_power_set_weapons', 1], decoupled: ['v_ifcs_vector_decoupling', 0], gsafe: ['v_ifcs_gsafe', 1], prox: ['v_ifcs_proximity_assist', 1], grav: ['v_ifcs_gravity_compensation', 1], wind: ['v_ifcs_wind_compensation', 1], stab: ['v_ifcs_stability', 1], limiter: ['v_ifcs_speed_limiter', 0], core: ['v_ifcs_core', 1], nv: ['v_light_amplification', 0], vtol: ['v_vtol', 0], stagger: ['v_weapon_staggered_fire', 0], command: ['v_ifcs_command', 1], hud: ['v_flight_advanced_hud', 1], lines: ['v_weapon_pip_prec_line', 0], fade: ['v_weapon_pip_fade', 0], large: ['v_weapon_ui_scale', 0] };
+  const others = 'v_deploy_landing_system v_retract_landing_system v_master_mode_set_nav v_master_mode_set_scm v_weapon_gimbals_state_set_locked v_weapon_gimbals_state_set_unlocked v_ifcs_toggle_esp v_toggle_qdrive_engagement v_atc_request v_atc_loading_area_request v_flightready v_starmap mobiglas v_target_hail v_toggle_docking_request v_ifcs_reset_gmeter_max v_ifcs_throttle_swap_mode v_set_flight_mode v_set_guns_mode v_set_quantum_mode v_set_scan_mode v_set_mining_mode v_set_salvage_mode v_set_refuel_mode v_operator_mode_cycle_back v_operator_mode_cycle_forward v_enter_remote_turret_1 v_open_all_doors v_close_all_doors v_lock_all_doors v_unlock_all_doors toggle_flashlight toggleEquipHelmet visor_wipe foip_cyclechannel emote_wave emote_salute v_inc_scan_focus_level v_dec_scan_focus_level v_weapon_pip_set_lag v_weapon_pip_set_lead v_weapon_pip_combination_type_toggle v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_jettison_volatile_cargo v_salvage_focus_all_heads v_salvage_focus_left v_salvage_focus_right v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_cycle_modifiers_focused v_salvage_increase_beam_spacing v_salvage_decrease_beam_spacing v_salvage_toggle_beam_spacing_axis v_salvage_toggle_gimbal_mode v_salvage_reset_gimbal v_invoke_ping v_scanning_trigger_scan'.split(' ');
+  const priority = ['weapons', 'engines', 'shields'].flatMap(s => ['up', 'down', 'max', 'min'].map(h => `power_${s}_${h}`)).concat('power_reset');
+  const seats = { v_set_flight_mode: 2, v_set_guns_mode: 3, v_set_scan_mode: 6, v_set_mining_mode: 7, v_set_quantum_mode: 8, v_set_refuel_mode: 9, v_set_salvage_mode: 11 };
+  const stops = [['microTech', 'Port Tressler'], ['Hurston', 'Everus Harbor']];
+  const on = { gear: false, locked: false, esp: true, lag: false, open: false, bolted: true }, moving = {};
+  for (const k in switches) on[k] = !!switches[k][1];
+  let speed = 180, heading = 40, quantum = -1, mode = 2, seat = 3, stop = 0, seq = 0, last = Date.now();
+  const start = last;
+
+  const category = n => n.startsWith('power_') ? 'power_priority' : n.startsWith('emote_') ? 'player_emotes' : n.startsWith('v_power') ? 'spaceship_power' : n.startsWith('v_weapon') ? 'spaceship_weapons' : /mining|jettison/.test(n) ? 'spaceship_mining' : n.startsWith('v_salvage') ? 'spaceship_salvage' : n.startsWith('v_set') ? 'seat_general' : 'spaceship_movement';
+  const actions = [...Object.values(switches).flatMap(s => [s[0] + '_on', s[0] + '_off']), ...others, ...priority].map(n => ({ action_name: n, category: category(n), holdable: n === 'v_invoke_ping' || n === 'v_scanning_trigger_scan' }));
+
+  function trigger(n) {
+    for (const k in switches) if (n === switches[k][0] + '_on' || n === switches[k][0] + '_off') { on[k] = n.endsWith('_on'); if (k === 'vtol') moving.vtol = Date.now() + 2000 }
+    if (/_landing_system$/.test(n)) { on.gear = n.startsWith('v_deploy'); moving.gear = Date.now() + 2500 }
+    if (n === 'v_master_mode_set_nav') mode = 1;
+    if (n === 'v_master_mode_set_scm') { mode = 2; quantum = -1 }
+    if (n.startsWith('v_weapon_gimbals')) on.locked = n.endsWith('_locked');
+    if (n.startsWith('v_weapon_pip_set_l')) on.lag = n.endsWith('_lag');
+    if (/^v_(open|close)_all/.test(n)) on.open = n.startsWith('v_open');
+    if (/^v_(un)?lock_all/.test(n)) on.bolted = n.startsWith('v_lock');
+    if (n === 'v_ifcs_toggle_esp') on.esp = !on.esp;
+    if (seats[n]) seat = seats[n];
+    if (n === 'v_toggle_qdrive_engagement') { if (mode !== 1) return { ok: false, text: 'Not available right now' }; quantum = quantum < 0 ? 0 : -1 }
+    return { ok: true, text: '' };
+  }
+
+  const { sin, cos, abs, min, max } = Math, place = n => ({ id: n, display_name: n }), avail = active => ({ enabled: true, active });
+  const deploy = k => { const busy = moving[k] > Date.now(); return on[k] ? busy ? 2 : 3 : busy ? 4 : 1 };
+  function frame() {
+    const now = Date.now(), dt = min(1, (now - last) / 1000), t = (now - start) / 1000; last = now;
+    const thr = on.power && on.thrusters;
+    if (quantum >= 0) { if (quantum <= 28 && quantum + dt > 28) stop = 1 - stop; quantum += dt; if (quantum > 34) quantum = -1 }
+    const flying = quantum > 8 && quantum <= 28;
+    speed += ((flying ? 82e6 : !thr ? 0 : on.limiter ? 60 : (mode === 1 ? 820 : 190) + 25 * sin(t / 5)) - speed) * min(1, dt * 1.2);
+    heading = (heading + dt * (thr && !flying ? 5 * sin(t / 9) : 0) + 360) % 360;
+    const up = on.power && on.shields && mode === 2, faces = [0, 1, 2, 3].map(i => up ? max(.05, min(1, .72 + .4 * sin(t / (7 + i * 2) + i * 2))) : 0);
+    const lamp = ok => on.power && ok ? 1 : 2, armed = on.power && on.weapons;
+    const q = { state: !on.power ? 1 : quantum < 0 ? 2 : quantum <= 8 ? 3 : flying ? 4 : 5, spool_ratio: quantum < 0 ? 0 : min(1, quantum / 5), calibration_ratio: quantum < 0 ? 0 : min(1, quantum / 8) };
+    if (quantum >= 0 && quantum <= 28) q.destination = place(stops[1 - stop][1]);
+    if (flying) { q.eta_seconds = 28 - quantum; q.remaining_distance_m = (28 - quantum) * 1.4e9 }
+    const ms = 13.5 + 2 * sin(t / 7) + sin(t / 2.3) + (t % 23 < 1.5 ? 9 : 0);
+    return {
+      link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
+      vehicle: { state: {
+        name: 'Anvil F7C Hornet Mk II', class_name: 'ANVL_Hornet_F7C_Mk2', manufacturer: 'Anvil Aerospace', type: 1, lights_enabled: on.power && on.lights, health: .93,
+        doors: { open_state: on.open ? 1 : 2, lock_state: on.bolted ? 2 : 1 },
+        annunciators: { pwr: lamp(true), wpn: lamp(on.weapons), thr: lamp(on.thrusters), shld: lamp(on.shields), cool: on.power ? 4 : 2, qdrv: lamp(true), radr: lamp(true), prox: 1, hit: up && t % 23 > 21 ? 5 : 1, misl: 1 },
+        power: { powerplants: on.power, engines: thr, weapons: armed, coolers: on.power, life_support: on.power, gravity_generators: on.power, sensors: on.power, shield_generators: on.power && on.shields, shield_emitters: on.power && on.shields },
+        shields: { level: faces.reduce((a, b) => a + b) / 4, faces }, master_mode: { mode, spooled: true }, quantum_travel: q,
+        flight: {
+          state: { is_landed: false, gear: deploy('gear'), vtol: deploy('vtol') },
+          settings: { ifcs_coupled: avail(!on.decoupled), ifcs_esp: avail(on.esp), ifcs_g_safe: avail(on.gsafe), ifcs_proximity_assist: avail(on.prox), ifcs_gravity_compensation: avail(on.grav), ifcs_wind_compensation: avail(on.wind), ifcs_stability: avail(on.stab), ifcs_speed_limiter: avail(on.limiter), ifcs_core: avail(on.core), ifcs_cruise_mode: avail(false), ifcs_command_behaviour: avail(on.command), advanced_hud_enabled_scm: on.hud, advanced_hud_enabled_nav: on.hud, advanced_hud_labels: false, course_prediction: false, ifcs_spacebreak_enables_boost: false, ifcs_g_safe_disabled_by_boost: false, flight_light_amplification: on.nv },
+          instruments: { speed, hydrogen_fuel: max(.1, .81 - t / 4000), quantum_fuel: .64, g_meter: { current: 1 + 1.4 * abs(sin(t / 4)), max: 5.2 }, boost: { reserves: .65 + .35 * cos(t / 6) }, altitude: 12400 + 600 * sin(t / 12), radar_altitude: 9800 + 600 * sin(t / 12), vertical_speed_indicator: 50 * cos(t / 12), atmospheric_density: 0, heading } } } },
+      weapons: { settings: { gimbals_locked: on.locked, staggered_fire: on.stagger, precision_lines: on.lines, use_fading_pips: on.fade, magnified_ui: on.large, use_lag_pips: on.lag, use_single_pips: false }, preset_name: 'Repeaters',
+        weapons: ['CF-337 Panther Repeater', 'CF-337 Panther Repeater', 'M5A Cannon', 'M5A Cannon'].map(name => ({ name, is_powered: armed, ready_to_fire: armed && mode === 2, contained_in_preset: name[0] === 'C' })), countermeasures: [{ type: 1, amount: 48 }, { type: 2, amount: 12 }] },
+      actor: {
+        vitals: { health: { current: 100, max: 100 }, oxygen: { current: 96, max: 100 }, hunger: { current: 68, max: 100 }, thirst: { current: 41, max: 100 }, heart_rate: 74 + 8 * sin(t / 8), gravity: 1 },
+        environment: { external_temperature: 21, ambient_radiation_rate: 0, breathable_atmosphere: true },
+        state: { locomotion: 3, crew_role: 1, seat_name: 'Pilot', uec_balance: 1284500, operator_mode: seat, crime_stat: 0, location: { hierarchy: [place('Stanton'), ...stops[stop].map(place)], jurisdiction: place(stops[stop][0]), armistice_zone: false },
+          tracked_contract: { revision: 1, details: { title: 'Local Delivery Run', giver_name: 'Demo Logistics', objectives_completed: 1, objectives_total: 3, current_objective: { text: 'Deliver 2/5 boxes to Port Tressler' } } } } },
+      game: { state: 3, debug: { fps: 1000 / ms, frame_time_ms: ms, main_thread_ms: ms - .6, render_thread_ms: ms * .55, gpu_ms: ms * .8, vram: { used_mb: 9420, budget_mb: 11264 }, shard_name: 'Demo shard', network: { ping_ms: 42 + 4 * sin(t / 5), packet_loss_percent: .2, bits_per_second_in: 1850000, bits_per_second_out: 240000 }, server: { fps: 28 + 2 * sin(t / 9), max_frame_time_ms: 58, hitch_count: 3 } } }
+    };
+  }
+
+  window.EventSource = class {
+    readyState = 1;
+    constructor() { this.timer = setInterval(() => { if (!document.hidden) this.onmessage?.({ data: JSON.stringify(frame()) }) }, 100) }
+    close() { this.readyState = 2; clearInterval(this.timer) }
+  };
+  window.fetch = async (url, options) => {
+    const body = options?.body ? JSON.parse(options.body) : {}, path = String(url).replace('/api/', '');
+    const answer = path === 'me' ? { role: 'device', hub: 'Demo', paired: true } : path === 'actions' ? { version: 1, actions } : path === 'action' ? trigger(body.name) : {};
+    return new Response(JSON.stringify(answer), { headers: { 'Content-Type': 'application/json' } });
+  };
+  window.showPage = id => mfds[0]?.show(id); // the site's tiles use this
+})();

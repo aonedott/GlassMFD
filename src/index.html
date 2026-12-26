@@ -730,7 +730,7 @@ $('gear').onclick = $('gatePass').onclick = openSettings;
 $('gateDemo').onclick = () => api('settings', { demo: true }).catch(() => note("Couldn't start the demo."));
 $('menuClose').onclick = () => $('menu').close();
 $('menuSettings').onclick = () => { $('menu').close(); openSettings() };
-$('menuWindow').onclick = () => { $('menu').close(); open('/?single=' + menuFor.page, '_blank', 'popup,noopener,width=560,height=680') };
+$('menuWindow').onclick = () => { $('menu').close(); open('?single=' + menuFor.page, '_blank', 'popup,noopener,width=560,height=680') };
 addEventListener('keydown', e => { if (!single() || !mfds.length || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowLeft') step(mfds[0], -1); else if (e.key === 'ArrowRight') step(mfds[0], 1) });
 $('full').onclick = () => { $('dlg').close(); if (panel) return void api('closepanel', {}).catch(() => {}); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => note('Full screen is not available here.')) };
 addEventListener('contextmenu', e => e.preventDefault());

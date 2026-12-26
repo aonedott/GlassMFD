@@ -1,5 +1,7 @@
 # Glasspit
 
+**Website and live demo: https://aonedott.github.io/GlassMFD/**
+
 Touchscreen MFD panels for Star Citizen, on the gaming PC or on another device over your home Wi-Fi.
 Uses the game's official Telemetry API.
 Unofficial fan project, not affiliated with or endorsed by Cloud Imperium Games.
@@ -107,7 +109,8 @@ The API can only switch systems on and off. For priority, the hub presses the ga
 ## Changing it
 
 `build.cmd` rebuilds both programs with the compiler included in Windows. `test.cmd` runs the tests (one part contacts nghttp2.org).
-The pages are in `src/index.html`. If a game patch changes the API, update the field list in `src/Schema.cs`
+The pages are in `src/index.html`. The website is in `site/`: `node site/build.mjs` puts it together, with the same pages running on a pretend ship.
+ If a game patch changes the API, update the field list in `src/Schema.cs`
 from the .proto files at https://github.com/cig-oss/starcitizen-sdk.
 
 `settings.json` (hub) and `companion.json` (companion) sit next to the programs. The passphrase, certificate key and

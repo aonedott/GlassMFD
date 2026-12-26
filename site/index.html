@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GlassMFD: Star Citizen MFDs on any screen</title>
+<meta name="description" content="Touchscreen MFD panels for Star Citizen on a spare monitor, tablet or phone. Try the demo ship in your browser.">
+<meta name="theme-color" content="#05090b">
+<link rel="icon" href="img/icon.svg">
+<style>
+:root{color-scheme:dark;--accent:#6fdcc0;--ink:#062a26;--bg:#05090b;--surface:#101a1e;--raised:#18262b;
+  --high:#fff;--medium:#ffffffb8;--low:#ffffff33;--in:cubic-bezier(0,0,0,1);
+  --e8:0 2px 4px #00000040,0 4px 10px #00000040;--e16:0 4px 8px #00000040,0 8px 18px #0000004d}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg) radial-gradient(ellipse 90% 900px at 70% 0,#17434a,#0000) no-repeat;color:var(--high);font:400 16px/1.45 "Segoe UI",Selawik,Inter,system-ui,sans-serif}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}
+h1{font-size:clamp(34px,5vw,60px);font-weight:300;line-height:1.12;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:34px;font-weight:300;line-height:1.2}
+h3{font-size:20px;font-weight:400;line-height:1.3}
+p,dd,li{color:var(--medium);max-width:62ch}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--high);outline-offset:2px}
+.wrap{max-width:1480px;margin:auto;padding:0 24px}
+.bar{position:sticky;top:0;z-index:5;background:#0b1417b3;-webkit-backdrop-filter:blur(30px) saturate(1.25);backdrop-filter:blur(30px) saturate(1.25)}
+.bar .wrap{display:flex;align-items:center;height:48px;gap:4px}
+.bar b{font-weight:600;margin-right:auto}
+.bar a{color:var(--high);text-decoration:none;padding:0 12px;height:48px;display:grid;place-items:center}
+.bar a:hover{background:#ffffff19} .bar a:active{background:var(--low)}
+@supports not (backdrop-filter:blur(1px)){.bar{background:#0b1417}}
+@media(prefers-reduced-transparency:reduce){.bar{background:#0b1417;-webkit-backdrop-filter:none;backdrop-filter:none}}
+section{padding:56px 0 0} section>h2{margin-bottom:20px}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 48px;align-items:end;padding:56px 0 28px}
+.hero p{font-size:18px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.btn{font:inherit;min-height:44px;padding:9px 18px 10px;border:1px solid #0000;background:var(--low);color:var(--high);text-decoration:none;cursor:pointer;transition:transform 83ms}
+.btn:hover{border-color:#ffffff66} .btn:active{transform:scale(.98)}
+.btn.main{background:var(--accent);color:var(--ink)} .btn.main:hover{background:#8ee8d0}
+#demo iframe{display:block;width:100%;height:min(760px,calc(100vh - 88px));min-height:560px;border:1px solid #ffffff26;background:#05090b;box-shadow:var(--e16)}
+#demo p{margin-top:10px;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;perspective:1000px}
+.tile{position:relative;overflow:hidden;aspect-ratio:1;border:0;padding:0;background:var(--raised);color:var(--high);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--e8);transition:transform 250ms var(--in)}
+.tile img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block}
+.tile span{position:absolute;inset:auto 0 0;padding:44px 12px 10px;background:linear-gradient(#0000,#020607f2 60%)}
+.tile::after{content:"";position:absolute;inset:0;border:1px solid #ffffff26;transition:border-color 83ms}
+.tile:hover{transform:translateZ(24px);z-index:1} .tile:hover::after{border-color:#ffffff99} .tile:active{transform:scale(.98)}
+.more{margin-top:16px}
+.duo{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.card{background:var(--surface);padding:24px;display:grid;gap:8px;align-content:start;box-shadow:var(--e8)}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;counter-reset:n}
+.steps li{counter-increment:n;background:var(--surface);padding:20px 24px 24px} .steps li::before{content:counter(n);display:block;font-size:46px;font-weight:300;line-height:1.2;color:var(--accent)}
+.steps b{color:var(--high);font-weight:600}
+dl{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 48px} dt{font-weight:600}
+code{font:inherit;color:var(--high)}
+footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid #ffffff1f} footer p{font-size:14px}
+@media(max-width:1007px){.hero{grid-template-columns:1fr;padding-top:36px}.duo{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.wrap{padding:0 12px}.bar a:not(.keep){display:none}.tiles{grid-template-columns:repeat(2,1fr)}.steps,dl{grid-template-columns:1fr}h2{font-size:28px}section{padding-top:44px}.card,.steps li{padding:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:1ms!important}.tile:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap"><b>GlassMFD</b><a href="#demo">Demo</a><a href="#screens">Screens</a><a href="#setup">Set up</a><a class="keep" href="https://github.com/aonedott/GlassMFD">GitHub</a></div></header>
+<main class="wrap">
+  <div class="hero">
+    <h1>Star Citizen MFDs on any screen you own</h1>
+    <div>
+      <p>Touch panels for a spare monitor, tablet or phone, fed live by the game's official Telemetry API.</p>
+      <div class="acts"><a class="btn main" href="#setup">Set it up</a><a class="btn" href="https://github.com/aonedott/GlassMFD">Source on GitHub</a></div>
+    </div>
+  </div>
+
+  <div id="demo">
+    <iframe id="ship" src="demo/" title="Working demo of the panels" allow="fullscreen; screen-wake-lock"></iframe>
+    <p>This is a pretend ship running in your browser. Real flight data needs the hub on your gaming PC. <a href="demo/">Open the demo full size</a></p>
+  </div>
+
+  <section id="screens">
+    <h2>The game's ten MFD screens</h2>
+    <div class="tiles" id="tiles"></div>
+    <p class="more">Also flight, quantum, mining, salvage, crew seat, character, performance, a trip log and a list of every action the game offers.</p>
+  </section>
+
+  <section>
+    <h2>Fits your setup</h2>
+    <div class="duo">
+      <div class="card"><h3>Several devices at once</h3><p>Pair a phone, a tablet and another PC. Each shows its own screens, and you can pick them from the gaming PC.</p></div>
+      <div class="card"><h3>One MFD per window</h3><p>Fill a window or a whole device with a single MFD. Switch pages with the arrows, a swipe, or the page list.</p></div>
+      <div class="card"><h3>Buttons that fly the ship</h3><p>Landing gear, lights, doors, flight modes and more. Eject and self-destruct are left out so a stray tap can't end your flight.</p></div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <h2>Set up</h2>
+    <ol class="steps">
+      <li>In Star Citizen Alpha 5.0 or newer, open Options, then Comms, FOIP, VR &amp; Head Tracking. Turn on <b>Game Telemetry</b> and <b>Game Telemetry Actions</b>, and copy the passphrase.</li>
+      <li>Get the code from <a href="https://github.com/aonedott/GlassMFD">GitHub</a> and run <b>build.cmd</b> on Windows. It uses the compiler Windows already has.</li>
+      <li>Start <b>GlasspitHub.exe</b> on the gaming PC and paste the passphrase.</li>
+      <li>Right-click its icon by the clock, choose <b>Add a device</b>, and scan the code with your phone or tablet.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>What the game doesn't share</h2>
+    <dl>
+      <div><dt>Target Status</dt><dd>No target data, so this screen only has hail and ping buttons.</dd></div>
+      <div><dt>Scanning and Comms</dt><dd>No scan results, radar contacts or calls.</dd></div>
+      <div><dt>Diagnostics</dt><dd>No health for single components, and no Repair All.</dd></div>
+      <div><dt>Power and Weapon Config</dt><dd>No power levels, heat or ammo counts.</dd></div>
+    </dl>
+  </section>
+  <footer><p>Unofficial fan project, not affiliated with or endorsed by Cloud Imperium Games. Star Citizen is a trademark of Cloud Imperium Rights LLC.</p></footer>
+</main>
+<script>
+const screens = { SELF: 'Self Status', TGT: 'Target Status', PWR: 'Power Management', SHLD: 'Shields', WPN: 'Weapon Config', IFCS: 'IFCS', SCAN: 'Scanning', COM: 'Communications', DIAG: 'Diagnostics', CONF: 'Configuration' };
+for (const [id, name] of Object.entries(screens)) {
+  const b = document.createElement('button'); b.className = 'tile'; b.setAttribute('aria-label', 'Show ' + name + ' in the demo');
+  b.innerHTML = `<img src="img/${id}.webp" alt="" width="480" height="480" loading="lazy"><span>${name}</span>`;
+  b.onclick = () => { document.getElementById('ship').contentWindow.showPage?.(id); document.getElementById('demo').scrollIntoView() };
+  document.getElementById('tiles').append(b);
+}
+</script>
+</body>
+</html>
