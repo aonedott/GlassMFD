@@ -1,27 +1,36 @@
 name: Website
+# Builds the site from main and puts it on the website branch, which GitHub Pages publishes.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
-  id-token: write
 concurrency: website
 jobs:
   publish:
-    # GitHub Pages needs a public repository on the free plan.
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: node site/build.mjs _site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/checkout@v4
         with:
-          path: _site
-      - id: deploy
-        uses: actions/deploy-pages@v4
+          ref: website
+          path: _published
+      - name: Build
+        run: |
+          node site/build.mjs _site
+          touch _site/.nojekyll
+          mv _published/.git _site/.git
+      - name: Publish
+        working-directory: _site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Website from ${GITHUB_SHA::7}"
+          git push origin HEAD:website
+          # A push made with this token doesn't start a Pages build by itself.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
