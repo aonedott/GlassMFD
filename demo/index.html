@@ -505,6 +505,83 @@ function logPage() {
     `<div>${trip.list.length ? trip.list.map(([t, w]) => `<div class="row"><span>${esc(w)}</span><span>${t}</span></div>`).join('') : '<p class="empty">Arrivals, quantum trips and payments show here while this page is open.</p>'}</div>`;
 }
 
+/* ---------- 3D planets ---------- */
+// Draws one lit ball with its relief map into a hidden WebGL canvas, for the star map to copy from. The maps are our own,
+// made by tools/planets.py: colors on top, heights below. Without WebGL 2 the star map falls back to plain discs.
+const RAISE = 4; // heights are drawn four times too tall, or no mountain would show on a ball this small
+const balls = (() => {
+  let gl, at, lost = true, ranges, slow = 0; const canvas = document.createElement('canvas'), maps = new Map(), wake = new Set();
+  const VERTEX = `#version 300 es
+void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}`;
+  const FRAGMENT = `#version 300 es
+precision highp float;
+uniform sampler2D color,height;uniform mat3 toBody;uniform vec3 sun;uniform vec2 mid;uniform vec2 range;uniform float radius,lod,air;uniform int steps;out vec4 o;
+const float PI=3.14159265;
+vec2 where(vec3 p){return vec2(atan(p.y,p.x)/(2.*PI)+.5,acos(clamp(p.z/length(p),-1.,1.))/PI);}
+float ground(vec3 p){return 1.+mix(range.x,range.y,textureLod(height,where(p),0.).r);}
+void main(){
+  vec2 q=(gl_FragCoord.xy-mid)/radius;float d=length(q),px=1./radius,top=1.+max(range.y,0.),low=1.+min(range.x,0.);
+  vec3 p;float edge=1.;bool hit=false;
+  if(steps>0&&d<top){
+    float a=sqrt(top*top-d*d),b=d<low?sqrt(low*low-d*d):-.3*a,s=(a-b)/float(steps),z=a;
+    for(int i=0;i<steps;i++){z-=s;vec3 v=toBody*vec3(q,z);if(length(v)<ground(v)){hit=true;float hi=z+s,lo=z;for(int k=0;k<5;k++){float m=(hi+lo)*.5;vec3 u=toBody*vec3(q,m);if(length(u)<ground(u))lo=m;else hi=m;}z=lo;break;}}
+    if(!hit&&d<low){z=b;hit=true;}
+    p=vec3(q,z);
+  }else if(steps==0&&d<1.+px){hit=true;edge=clamp((1.-d)/px+.5,0.,1.);d=min(d,1.);p=vec3(q,sqrt(max(0.,1.-d*d)));}
+  if(!hit){float g=air*exp(-max(0.,d-1.)*26.)*.55;o=vec4(vec3(.55,.75,1.)*g,g);return;}
+  vec3 v=toBody*p,n=normalize(p);float day=dot(n,sun),light=.42+.78*smoothstep(-.12,.75,day),rim=1.-.38*pow(1.-max(0.,n.z),2.5);
+  vec3 c=textureLod(color,where(v),lod).rgb*light*rim;c+=air*vec3(.35,.55,.85)*pow(1.-max(0.,n.z),3.)*.5*smoothstep(-.3,.4,day);
+  o=vec4(min(c,1.),1.)*edge;
+}`;
+  function start() {
+    gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); if (!gl) return;
+    const program = gl.createProgram();
+    for (const [type, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(program, s) }
+    gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(program)); gl = null; return }
+    gl.useProgram(program); gl.bindVertexArray(gl.createVertexArray());
+    at = n => gl.getUniformLocation(program, n); const seen = {}, find = at; at = n => seen[n] ??= find(n);
+    gl.uniform1i(at('color'), 0); gl.uniform1i(at('height'), 1); lost = false;
+  }
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; maps.clear() });
+  canvas.addEventListener('webglcontextrestored', start);
+  start();
+  function texture(source) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t;
+  }
+  function map(id) {
+    let m = maps.get(id); if (m) return m.color && m;
+    maps.set(id, m = {}); ranges ||= fetch('planets/index.json').then(r => r.json());
+    const img = new Image(), drop = () => { if (maps.get(id) === m) setTimeout(() => maps.delete(id), 5000) }; img.src = 'planets/' + id + '.webp';
+    Promise.all([ranges, img.decode()]).then(([all]) => {
+      if (lost || !all[id]) return; const w = img.width, h = w / 2, cut = (sw, sy, sh) => { const c = document.createElement('canvas'); c.width = sw; c.height = sh; c.getContext('2d').drawImage(img, 0, sy, sw, sh, 0, 0, sw, sh); return c };
+      m.color = texture(cut(w, 0, h)); m.height = texture(cut(h, h, h / 2)); m.width = w; m.range = all[id]; for (const f of wake) f();
+    }).catch(() => { ranges = null; drop() });
+  }
+  return {
+    wake,
+    get works() { return !lost },
+    /** to: a 2D context. x, y, r: the ball on it. turn: body axes to view axes (right, up, towards you), by rows. sun: towards the star, in view axes. */
+    draw(to, body, x, y, r, turn, sun, w, h, dpr) {
+      const m = !lost && map(body.id); if (!m) return false;
+      const ratio = slow > 2 ? .6 : Math.min(dpr, 1.5), began = performance.now(), out = r * (1 + RAISE * Math.max(0, m.range[1]) / body.r) + (body.kind === 'planet' ? r * .12 : 0) + 2;
+      const l = Math.max(0, Math.floor(x - out)), t = Math.max(0, Math.floor(y - out)), wide = Math.min(w, Math.ceil(x + out)) - l, tall = Math.min(h, Math.ceil(y + out)) - t; if (wide < 1 || tall < 1) return true;
+      const W = Math.ceil(wide * ratio), H = Math.ceil(tall * ratio);
+      if (canvas.width < W || canvas.height < H) { canvas.width = Math.max(canvas.width, W); canvas.height = Math.max(canvas.height, H) }
+      gl.viewport(0, canvas.height - H, W, H); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, canvas.height - H, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.color); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, m.height);
+      gl.uniformMatrix3fv(at('toBody'), false, turn.flat()); // rows given as columns: the inverse
+      gl.uniform3fv(at('sun'), sun); gl.uniform2f(at('mid'), (x - l) * ratio, canvas.height - H + H - (y - t) * ratio); gl.uniform1f(at('radius'), r * ratio);
+      gl.uniform2f(at('range'), RAISE * m.range[0] / body.r, RAISE * m.range[1] / body.r); gl.uniform1f(at('lod'), Math.max(0, Math.log2(m.width / 2 / Math.PI / (r * ratio))));
+      gl.uniform1f(at('air'), body.kind === 'planet' ? 1 : 0); gl.uniform1i(at('steps'), r > 40 && m.range[1] > m.range[0] ? slow > 2 ? 14 : 48 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); to.drawImage(canvas, 0, 0, W, H, l, t, W / ratio, H / ratio);
+      // Without a graphics card this is slow, so after a few slow drawings it settles for less detail.
+      if (r > 40 && slow < 3) slow = performance.now() - began > 60 ? slow + 1 : 0;
+      return true;
+    }
+  };
+})();
+
 /* ---------- star map ---------- */
 // map.json has every body and place in metres. Bodies hold still around their star but spin, so places on them are in the
 // body's own turning frame, and the hub sends how far each body has turned.
@@ -542,16 +619,16 @@ function mountMap(m) {
   const locate = makeKey(go('Show my location', 'show_location')); q('.acts').prepend(locate);
   // The hub can type the command but only the game can answer it, so say when no coordinates came back.
   locate.addEventListener('click', () => setTimeout(() => { const p = S.position; if (canvas.isConnected && !$('note').classList.contains('show') && !(p?.read_by === 'command' && p.read_age < 8)) note("No coordinates came back. Check the game's chat.") }, 5000)); m.keys.push(locate);
-  // view: a body id, or null for the star system; mid: what is in the middle, in metres; scale: pixels a metre
-  let data, view = null, mid = [0, 0], scale = 0, follow = true, picked = null, drawn = [], size = 0, nearAt = 0, nearHtml, offShown;
+  // view: a body id, or null for the star system; mid: what is in the middle, in metres; scale: pixels a metre; look: the camera's turn and height over the system, in radians
+  let data, view = null, mid = [0, 0, 0], look = [0, .6], scale = 0, follow = true, picked = null, drawn = [], size = 0, nearAt = 0, nearHtml, offShown;
   const sys = () => S.position?.system || 'Stanton';
   const body = () => view && data.by.get(view);
   let shownSys;
 
   const fit = () => {
-    const b = body(), c = canvas.getBoundingClientRect(), half = Math.min(c.width, c.height) / 2 || 100;
-    scale = b ? half * .84 / b.r : half * .9 / Math.max(...data.all.filter(t => t.sys === sys() && t.kind !== 'cluster' && !t.body).map(t => Math.hypot(t.at[0], t.at[1])), 1);
-    mid = [0, 0];
+    const b = body(), c = canvas.getBoundingClientRect(), half = (b ? Math.min(c.width, c.height) : Math.min(c.width, c.height / Math.max(.35, Math.sin(look[1])))) / 2 || 100;
+    scale = b ? half * .86 / b.r : half * .9 / Math.max(...data.all.filter(t => t.sys === sys() && t.kind !== 'cluster' && !t.body).map(t => Math.hypot(t.at[0], t.at[1])), 1);
+    mid = [0, 0, 0];
   };
   const open = (id, keep) => { view = id; follow = !!keep; fit(); draw() };
   // On a body, the picture is looking straight down on the place in the middle, north up: a globe.
@@ -562,74 +639,88 @@ function mountMap(m) {
     return [-p[0] * sl + p[1] * cl, -(p[2] * ct - out * st), out * ct + p[2] * st]; // across, down, towards the viewer
   };
 
+  const views = () => { const [l, t] = face, cl = Math.cos(l), sl = Math.sin(l), ct = Math.cos(t), st = Math.sin(t); return [[-sl, cl, 0], [-st * cl, -st * sl, ct], [ct * cl, ct * sl, st]] };
+  const over = () => { const [a, e] = look, ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(e), se = Math.sin(e); return [[ca, sa, 0], [-sa * se, ca * se, ce], [sa * ce, -ca * ce, se]] };
+  const by = (m, v) => m.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l) };
+  // Terrain is drawn taller than it is, so what stands on it has to go up with it.
+  const lift = (p, R) => { const r = Math.hypot(...p), h = r - R, k = (R + (h < 1e4 ? h * RAISE : h + 1e4 * (RAISE - 1))) / (r || 1); return balls.works ? p.map(v => v * k) : p };
+
   function draw() {
     if (!data || !canvas.isConnected) return;
     const w = canvas.clientWidth, h = canvas.clientHeight, dpr = devicePixelRatio || 1; if (!w) return;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr) }
     if (!scale) fit();
-    const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim(), accent = color('--accent'), dim = color('--dim'), text = color('--text'), edge = color('--edge'), key = color('--key');
+    const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim(), accent = color('--accent'), dim = color('--dim'), text = color('--text'), edge = color('--edge'), key = color('--key'), hull = color('--hull');
     const c = canvas.getContext('2d'), p = S.position; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
     c.font = '500 13px ' + getComputedStyle(box).fontFamily; c.textBaseline = 'middle';
     const labels = []; drawn = [];
     const label = (t, x, y, r, col) => {
       const wide = c.measureText(t.name).width, free = l => l > 2 && l + wide < w - 2 && !labels.some(b => l < b[2] + 4 && l + wide > b[0] - 4 && y - 8 < b[3] && y + 8 > b[1]);
       const l = [x + r + 5, x - r - 5 - wide].find(free); if (l == null) return;
-      labels.push([l, y - 8, l + wide, y + 8]); c.fillStyle = col; c.fillText(t.name, l, y);
+      labels.push([l, y - 8, l + wide, y + 8]); c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = hull; c.strokeText(t.name, l, y); c.fillStyle = col; c.fillText(t.name, l, y);
     };
     const dot = (t, x, y) => {
       if (x < -20 || y < -20 || x > w + 20 || y > h + 20) return;
       drawn.push([t, x, y]); const big = t.kind === 'city' || t.kind === 'station' || t.kind === 'jump', r = big ? 4 : 2.5;
       c.fillStyle = t === picked ? text : big ? accent : dim; c.beginPath();
-      if (t.kind === 'jump') { c.arc(x, y, 5, 0, 7); c.lineWidth = 2; c.strokeStyle = c.fillStyle; c.stroke() } else { c.rect(x - r, y - r, r * 2, r * 2); c.fill() }
+      if (t.kind === 'jump') { c.arc(x, y, 5, 0, 7); c.lineWidth = 2; c.strokeStyle = c.fillStyle; c.stroke() } else { c.rect(x - r, y - r, r * 2, r * 2); c.lineWidth = 2; c.strokeStyle = hull; c.stroke(); c.fill() }
       if (t === picked) { c.strokeStyle = text; c.lineWidth = 2; c.strokeRect(x - 9, y - 9, 18, 18) }
     };
-    // The player: a filled arrow or dot when read, hollow with its margin drawn round it when it is an estimate.
+    // The player: an arrow or dot in the main color when read, yellow with its margin drawn round it when it is an estimate.
     const me = (x, y, course, margin) => {
       labels.push([x - 12, y - 12, x + 12, y + 12]);
       if (margin > 9) { c.beginPath(); c.arc(x, y, Math.min(margin, 3000), 0, 7); c.fillStyle = accent + '22'; c.fill(); c.setLineDash([5, 5]); c.strokeStyle = accent; c.lineWidth = 1.5; c.stroke(); c.setLineDash([]) }
       c.save(); c.translate(x, y); c.beginPath();
       if (course == null) c.arc(0, 0, 7, 0, 7); else { c.rotate(course * Math.PI / 180); c.moveTo(0, -12); c.lineTo(8, 9); c.lineTo(0, 5); c.lineTo(-8, 9); c.closePath() }
-      c.lineWidth = 2.5; c.strokeStyle = text; c.fillStyle = p.how === 'exact' ? text : key; c.fill(); c.stroke(); c.restore();
+      c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = hull; c.stroke(); c.lineWidth = 1.5; c.strokeStyle = '#fff'; c.fillStyle = p.how === 'exact' ? accent : color('--caution'); c.stroke(); c.fill(); c.restore();
     };
     const b = body();
     if (b) {
-      if (follow && p?.local && p.body === b.id) { face = lonlat(p.local); mid = [0, 0] }
-      const X = v => w / 2 + v * scale, r = b.r * scale;
-      c.beginPath(); c.arc(w / 2, h / 2, r, 0, 7); c.fillStyle = key; c.fill(); c.strokeStyle = edge; c.lineWidth = 2; c.stroke();
-      c.lineWidth = 1; c.strokeStyle = edge;
+      if (follow && p?.local && p.body === b.id) { face = lonlat(p.local); mid = [0, 0, 0] }
+      const X = v => w / 2 + v * scale, r = b.r * scale, m = views(), turned = p?.turned?.[b.id];
+      // Lit from where the star stands now, when the body's turn is known.
+      const sun = turned == null ? unit([-.5, .5, .75]) : unit(by(m, turn(b.at.map(v => -v), -turned))), solid = balls.draw(c, b, w / 2, h / 2, r, m, sun, w, h, dpr);
+      if (!solid) { c.beginPath(); c.arc(w / 2, h / 2, r, 0, 7); c.fillStyle = key; c.fill(); c.strokeStyle = edge; c.lineWidth = 2; c.stroke() }
+      c.lineWidth = 1; c.strokeStyle = solid ? '#ffffff30' : edge;
       const line = f => { c.beginPath(); let on = false; for (let i = 0; i <= 72; i++) { const [x, y, z] = globe(f(i / 72)); if (z < 0) { on = false; continue } on ? c.lineTo(X(x), h / 2 + y * scale) : c.moveTo(X(x), h / 2 + y * scale); on = true } c.stroke() };
       const at = (l, t) => [b.r * Math.cos(t) * Math.cos(l), b.r * Math.cos(t) * Math.sin(l), b.r * Math.sin(t)], R = Math.PI / 180;
       for (let l = -180; l < 180; l += 30) line(i => at(l * R, (i * 180 - 90) * R));
       for (let t = -60; t <= 60; t += 30) line(i => at((i * 360 - 180) * R, t * R));
-      const seen = data.places.filter(t => t.body === b).map(t => [t, globe(t.at)]).filter(([t, g]) => g[2] > 0 || Math.hypot(g[0], g[1]) > b.r);
+      const seen = data.places.filter(t => t.body === b).map(t => [t, globe(lift(t.at, b.r))]).filter(([t, g]) => g[2] > 0 || Math.hypot(g[0], g[1]) > b.r);
       const rank = t => t === picked ? 0 : t.kind === 'city' ? 1 : t.kind === 'station' ? 2 : 3;
       seen.sort((a, z) => rank(a[0]) - rank(z[0]) || z[1][2] - a[1][2]);
       for (const [t, g] of seen) dot(t, X(g[0]), h / 2 + g[1] * scale);
-      if (p?.local && p.body === b.id) { const g = globe(p.local); if (g[2] > 0 || Math.hypot(g[0], g[1]) > b.r) me(X(g[0]), h / 2 + g[1] * scale, I()?.heading, p.how === 'exact' ? 0 : p.error * scale) }
-      for (const [t, x, y] of drawn) label(t, x, y, t === picked ? 10 : 5, t === picked || rank(t) < 3 ? text : dim);
+      if (p?.local && p.body === b.id) { const g = globe(lift(p.local, b.r)); if (g[2] > 0 || Math.hypot(g[0], g[1]) > b.r) me(X(g[0]), h / 2 + g[1] * scale, I()?.heading, p.how === 'exact' ? 0 : p.error * scale) }
+      for (const [t, x, y] of drawn) label(t, x, y, t === picked ? 10 : 5, t === picked || rank(t) < 3 || solid ? text : dim);
     } else {
-      if (follow && p?.at && scale > fitted() * 1.01) mid = [p.at[0], p.at[1]];
-      const X = v => w / 2 + (v - mid[0]) * scale, Y = v => h / 2 - (v - mid[1]) * scale;
-      const all = data.bodies.filter(t => t.sys === sys());
+      if (follow && p?.at && scale > fitted() * 1.01) mid = p.at.slice();
+      const m = over(), project = v => { const [x, y, z] = by(m, v.map((n, i) => n - mid[i])); return [w / 2 + x * scale, h / 2 - y * scale, z] };
+      const all = data.bodies.filter(t => t.sys === sys()), far = fitted();
       c.strokeStyle = edge; c.lineWidth = 1;
-      for (const t of all) if (t.kind === 'planet') { const r = Math.hypot(t.at[0], t.at[1]) * scale; if (r < 6000) { c.beginPath(); c.arc(X(0), Y(0), r, 0, 7); c.stroke() } }
-      for (const t of data.places) if (t.sys === sys() && !t.body && (t.kind !== 'cluster' || scale > fitted() * 6 || t === picked)) dot(t, X(t.at[0]), Y(t.at[1]));
-      for (const t of all) {
-        const parent = t.parent && data.by.get(t.parent), x = X(t.at[0]), y = Y(t.at[1]);
-        if (parent && gap(t.at, parent.at) * scale < 14 && t !== picked) continue;
-        const r = Math.max(t.kind === 'star' ? 9 : t.kind === 'planet' ? 7 : 4, t.r * scale); drawn.push([t, x, y, r]);
+      for (const t of all) if (t.kind === 'planet') { const r = Math.hypot(t.at[0], t.at[1]); if (r * scale < 6000) { c.beginPath(); for (let i = 0; i <= 120; i++) { const a = i * Math.PI / 60, [x, y] = project([r * Math.cos(a), r * Math.sin(a), 0]); i ? c.lineTo(x, y) : c.moveTo(x, y) } c.stroke() } }
+      const things = data.places.filter(t => t.sys === sys() && !t.body && (t.kind !== 'cluster' || scale > far * 6 || t === picked));
+      for (const [t, [x, y]] of [...things, ...all].map(t => [t, project(t.at)]).sort((a, z) => a[1][2] - z[1][2])) {
+        if (!t.grid) { dot(t, x, y); continue }
+        const parent = t.parent && data.by.get(t.parent); if (parent && gap(t.at, parent.at) * scale < 26 && t !== picked) continue;
+        const r = Math.max(t.kind === 'star' ? 12 : t.kind === 'planet' ? 12 : 6, t.r * scale); drawn.push([t, x, y, r]);
         if (x < -r || y < -r || x > w + r || y > h + r) continue;
-        c.beginPath(); c.arc(x, y, Math.min(r, 4000), 0, 7); c.fillStyle = t.kind === 'star' ? color('--caution') : t === picked ? text : accent; c.globalAlpha = t.kind === 'moon' ? .7 : 1; c.fill(); c.globalAlpha = 1;
+        if (t.kind === 'star') { const g = c.createRadialGradient(x, y, r * .5, x, y, r * 2.4), y0 = color('--caution'); g.addColorStop(0, y0); g.addColorStop(.35, y0 + '66'); g.addColorStop(1, y0 + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 2.4, 0, 7); c.fill(); c.fillStyle = y0; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill() }
+        else {
+          const a = (p?.turned?.[t.id] || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), spun = m.map(q => [q[0] * ca + q[1] * sa, q[1] * ca - q[0] * sa, q[2]]);
+          if (!balls.draw(c, t, x, y, r, spun, unit(by(m, t.at.map(v => -v))), w, h, dpr)) { c.beginPath(); c.arc(x, y, Math.min(r, 4000), 0, 7); c.fillStyle = accent; c.fill() }
+        }
+        if (t === picked) { c.strokeStyle = text; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 5, 0, 7); c.stroke() }
       }
-      if (p?.at) me(X(p.at[0]), Y(p.at[1]), null, p.how === 'exact' ? 0 : p.error * scale);
-      else if (p?.body && data.by.has(p.body)) { const t = data.by.get(p.body); c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeStyle = text; c.beginPath(); c.arc(X(t.at[0]), Y(t.at[1]), Math.max(14, t.r * scale + 6), 0, 7); c.stroke(); c.setLineDash([]) }
+      if (p?.at) { const [x, y] = project(p.at); me(x, y, null, p.how === 'exact' ? 0 : p.error * scale) }
+      else if (p?.body && data.by.has(p.body)) { const t = data.by.get(p.body), [x, y] = project(t.at); c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeStyle = text; c.beginPath(); c.arc(x, y, Math.max(18, t.r * scale + 6), 0, 7); c.stroke(); c.setLineDash([]) }
       const rank = t => t === picked ? 0 : ['planet', 'star', 'jump', 'moon', 'station'].indexOf(t.kind) + 1 || 9;
       for (const [t, x, y, r = 5] of [...drawn].sort((a, z) => rank(a[0]) - rank(z[0]))) if (x > 0 && y > 0 && x < w && y < h && (rank(t) < 3 || scale > fitted() * 2.5)) label(t, x, y, Math.min(r, 60), rank(t) < 3 ? text : dim);
     }
   }
   const fitted = () => { const s = scale, o = mid; fit(); const f = scale; scale = s; mid = o; return f };
   const zoomBy = k => {
-    if (!data || !scale) return; const f = fitted();
+    if (!data || !scale) return; const f = fitted(); if (!view && k > 1 && picked && !picked.body) { mid = picked.at.slice(); follow = false }
     scale = Math.max(f * .6, Math.min(view ? f * 400 : f * 2e5, scale * k)); draw();
   };
   const pick = t => {
@@ -646,18 +737,19 @@ function mountMap(m) {
   }
 
   // Drag, pinch and tap. The full-screen panel passes on plain down, move and up events without ids.
-  const held = new Map(); let moved = 0, spread = 0;
+  const held = new Map(); let moved = 0, shift = false;
   const middle = () => { const l = [...held.values()]; return [l.reduce((a, p) => a + p[0], 0) / l.length, l.reduce((a, p) => a + p[1], 0) / l.length, l.length > 1 ? Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]) : 0] };
   let last;
-  canvas.addEventListener('pointerdown', e => { if (!held.size) moved = 0; held.set(e.pointerId, [e.clientX, e.clientY]); last = middle(); try { canvas.setPointerCapture(e.pointerId) } catch {} });
+  canvas.addEventListener('pointerdown', e => { if (!held.size) { moved = 0; shift = e.button > 0 || e.shiftKey } held.set(e.pointerId, [e.clientX, e.clientY]); last = middle(); try { canvas.setPointerCapture(e.pointerId) } catch {} });
   canvas.addEventListener('pointermove', e => {
     if (!held.has(e.pointerId) || !data) return;
     held.set(e.pointerId, [e.clientX, e.clientY]); const now = middle(), dx = now[0] - last[0], dy = now[1] - last[1]; moved += Math.hypot(dx, dy); if (held.size > 1) moved += 99;
     if (moved < 8) return;
-    follow = false;
+    if (view || held.size > 1 || shift) follow = false;
     if (view) { const k = scale * body().r; face = [face[0] - dx / k / Math.max(.2, Math.cos(face[1])), Math.max(-1.55, Math.min(1.55, face[1] + dy / k))] }
-    else mid = [mid[0] - dx / scale, mid[1] + dy / scale];
-    if (last[2] && now[2]) zoomBy(now[2] / last[2]); else draw();
+    else if (held.size > 1 || shift) { const [a, u] = over(); mid = mid.map((v, i) => v - a[i] * dx / scale + u[i] * dy / scale) }
+    else look = [look[0] - dx * .008, Math.max(.12, Math.min(Math.PI / 2, look[1] + dy * .008))];
+    if (last[2] && now[2]) zoomBy(now[2] / last[2]); else soon();
     last = now;
   });
   const up = tapped => e => {
@@ -696,7 +788,9 @@ function mountMap(m) {
   m.view.append(box);
   detail.textContent = 'Loading the map';
   chart().then(d => { if (!d) { detail.textContent = "Couldn't load the map. Open this page again to retry."; return } data = d; m.map = { open, pick, get data() { return data }, get view() { return view } }; tick(true) });
-  let drew = 0;
+  let waiting = 0; const soon = () => { waiting ||= requestAnimationFrame(() => { waiting = 0; draw() }) };
+  const again = () => canvas.isConnected ? draw() : balls.wake.delete(again); balls.wake.add(again);
+  let drew = 0, shown;
   function tick(first) {
     const p = S.position, [a, b] = mapStatus(p); if (state.textContent !== a) state.textContent = a; if (data && detail.textContent !== b) detail.textContent = b;
     box.dataset.how = p?.how || 'none'; locate.hidden = !actions.has('show_location'); offers();
@@ -704,7 +798,9 @@ function mountMap(m) {
     if (p && shownSys !== p.system) { shownSys = p.system; picked = null; home() } else if (first) home();
     const now = Date.now(); if (now - drew < 250) return; drew = now;
     if (follow && p?.how === 'jump' && view) { view = null; fit() }
-    draw(); showTarget(); if (now - nearAt > 2000 || !nearHtml) { nearAt = now; nearby() }
+    // Redrawn only when something on it moved, to leave the graphics card to the game.
+    const is = [p?.how, p?.at?.map(v => Math.round(v * scale * 2)), p?.local?.map(v => Math.round(v * scale * 2)), Math.round((p?.error || 0) * scale), Math.round((I()?.heading || 0) / 2), Math.round(now / 10000), canvas.clientHeight].join(); if (is !== shown) { shown = is; draw() }
+    showTarget(); if (now - nearAt > 2000 || !nearHtml) { nearAt = now; nearby() }
   }
   m.keys.push({ update: () => tick() });
   new ResizeObserver(() => { if (data && canvas.clientWidth !== size) { size = canvas.clientWidth; fit(); draw() } }).observe(canvas);
