@@ -509,7 +509,7 @@ function logPage() {
 // made by tools/planets.py: colors on top, heights below. Without WebGL 2 the star map falls back to plain discs.
 const RAISE = 4; // heights are drawn four times too tall, or no mountain would show on a ball this small
 const balls = (() => {
-  let gl, at, lost = true, ranges; const canvas = document.createElement('canvas'), maps = new Map(), wake = new Set();
+  let gl, at, lost = true, ranges, slow = 0; const canvas = document.createElement('canvas'), maps = new Map(), wake = new Set();
   const VERTEX = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}`;
   const FRAGMENT = `#version 300 es
@@ -563,7 +563,7 @@ void main(){
     /** to: a 2D context. x, y, r: the ball on it. turn: body axes to view axes (right, up, towards you), by rows. sun: towards the star, in view axes. */
     draw(to, body, x, y, r, turn, sun, w, h, dpr) {
       const m = !lost && map(body.id); if (!m) return false;
-      const ratio = Math.min(dpr, 1.5), out = r * (1 + RAISE * Math.max(0, m.range[1]) / body.r) + (body.kind === 'planet' ? r * .12 : 0) + 2;
+      const ratio = slow > 2 ? .6 : Math.min(dpr, 1.5), began = performance.now(), out = r * (1 + RAISE * Math.max(0, m.range[1]) / body.r) + (body.kind === 'planet' ? r * .12 : 0) + 2;
       const l = Math.max(0, Math.floor(x - out)), t = Math.max(0, Math.floor(y - out)), wide = Math.min(w, Math.ceil(x + out)) - l, tall = Math.min(h, Math.ceil(y + out)) - t; if (wide < 1 || tall < 1) return true;
       const W = Math.ceil(wide * ratio), H = Math.ceil(tall * ratio);
       if (canvas.width < W || canvas.height < H) { canvas.width = Math.max(canvas.width, W); canvas.height = Math.max(canvas.height, H) }
@@ -572,8 +572,11 @@ void main(){
       gl.uniformMatrix3fv(at('toBody'), false, turn.flat()); // rows given as columns: the inverse
       gl.uniform3fv(at('sun'), sun); gl.uniform2f(at('mid'), (x - l) * ratio, canvas.height - H + H - (y - t) * ratio); gl.uniform1f(at('radius'), r * ratio);
       gl.uniform2f(at('range'), RAISE * m.range[0] / body.r, RAISE * m.range[1] / body.r); gl.uniform1f(at('lod'), Math.max(0, Math.log2(m.width / 2 / Math.PI / (r * ratio))));
-      gl.uniform1f(at('air'), body.kind === 'planet' ? 1 : 0); gl.uniform1i(at('steps'), r > 40 && m.range[1] > m.range[0] ? 48 : 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3); to.drawImage(canvas, 0, 0, W, H, l, t, W / ratio, H / ratio); return true;
+      gl.uniform1f(at('air'), body.kind === 'planet' ? 1 : 0); gl.uniform1i(at('steps'), r > 40 && m.range[1] > m.range[0] ? slow > 2 ? 14 : 48 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); to.drawImage(canvas, 0, 0, W, H, l, t, W / ratio, H / ratio);
+      // Without a graphics card this is slow, so after a few slow drawings it settles for less detail.
+      if (r > 40 && slow < 3) slow = performance.now() - began > 60 ? slow + 1 : 0;
+      return true;
     }
   };
 })();
@@ -663,13 +666,13 @@ function mountMap(m) {
       if (t.kind === 'jump') { c.arc(x, y, 5, 0, 7); c.lineWidth = 2; c.strokeStyle = c.fillStyle; c.stroke() } else { c.rect(x - r, y - r, r * 2, r * 2); c.lineWidth = 2; c.strokeStyle = hull; c.stroke(); c.fill() }
       if (t === picked) { c.strokeStyle = text; c.lineWidth = 2; c.strokeRect(x - 9, y - 9, 18, 18) }
     };
-    // The player: a filled arrow or dot when read, hollow with its margin drawn round it when it is an estimate.
+    // The player: an arrow or dot in the main color when read, yellow with its margin drawn round it when it is an estimate.
     const me = (x, y, course, margin) => {
       labels.push([x - 12, y - 12, x + 12, y + 12]);
       if (margin > 9) { c.beginPath(); c.arc(x, y, Math.min(margin, 3000), 0, 7); c.fillStyle = accent + '22'; c.fill(); c.setLineDash([5, 5]); c.strokeStyle = accent; c.lineWidth = 1.5; c.stroke(); c.setLineDash([]) }
       c.save(); c.translate(x, y); c.beginPath();
       if (course == null) c.arc(0, 0, 7, 0, 7); else { c.rotate(course * Math.PI / 180); c.moveTo(0, -12); c.lineTo(8, 9); c.lineTo(0, 5); c.lineTo(-8, 9); c.closePath() }
-      c.lineWidth = 2.5; c.strokeStyle = text; c.fillStyle = p.how === 'exact' ? text : key; c.fill(); c.stroke(); c.restore();
+      c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = hull; c.stroke(); c.lineWidth = 1.5; c.strokeStyle = '#fff'; c.fillStyle = p.how === 'exact' ? accent : color('--caution'); c.stroke(); c.fill(); c.restore();
     };
     const b = body();
     if (b) {
@@ -745,7 +748,7 @@ function mountMap(m) {
     if (view) { const k = scale * body().r; face = [face[0] - dx / k / Math.max(.2, Math.cos(face[1])), Math.max(-1.55, Math.min(1.55, face[1] + dy / k))] }
     else if (held.size > 1 || shift) { const [a, u] = over(); mid = mid.map((v, i) => v - a[i] * dx / scale + u[i] * dy / scale) }
     else look = [look[0] - dx * .008, Math.max(.12, Math.min(Math.PI / 2, look[1] + dy * .008))];
-    if (last[2] && now[2]) zoomBy(now[2] / last[2]); else draw();
+    if (last[2] && now[2]) zoomBy(now[2] / last[2]); else soon();
     last = now;
   });
   const up = tapped => e => {
@@ -784,8 +787,9 @@ function mountMap(m) {
   m.view.append(box);
   detail.textContent = 'Loading the map';
   chart().then(d => { if (!d) { detail.textContent = "Couldn't load the map. Open this page again to retry."; return } data = d; m.map = { open, pick, get data() { return data }, get view() { return view } }; tick(true) });
+  let waiting = 0; const soon = () => { waiting ||= requestAnimationFrame(() => { waiting = 0; draw() }) };
   const again = () => canvas.isConnected ? draw() : balls.wake.delete(again); balls.wake.add(again);
-  let drew = 0;
+  let drew = 0, shown;
   function tick(first) {
     const p = S.position, [a, b] = mapStatus(p); if (state.textContent !== a) state.textContent = a; if (data && detail.textContent !== b) detail.textContent = b;
     box.dataset.how = p?.how || 'none'; locate.hidden = !actions.has('show_location'); offers();
@@ -793,7 +797,9 @@ function mountMap(m) {
     if (p && shownSys !== p.system) { shownSys = p.system; picked = null; home() } else if (first) home();
     const now = Date.now(); if (now - drew < 250) return; drew = now;
     if (follow && p?.how === 'jump' && view) { view = null; fit() }
-    draw(); showTarget(); if (now - nearAt > 2000 || !nearHtml) { nearAt = now; nearby() }
+    // Redrawn only when something on it moved, to leave the graphics card to the game.
+    const is = [p?.how, p?.at?.map(v => Math.round(v * scale * 2)), p?.local?.map(v => Math.round(v * scale * 2)), Math.round((p?.error || 0) * scale), Math.round((I()?.heading || 0) / 2), Math.round(now / 10000), canvas.clientHeight].join(); if (is !== shown) { shown = is; draw() }
+    showTarget(); if (now - nearAt > 2000 || !nearHtml) { nearAt = now; nearby() }
   }
   m.keys.push({ update: () => tick() });
   new ResizeObserver(() => { if (data && canvas.clientWidth !== size) { size = canvas.clientWidth; fit(); draw() } }).observe(canvas);
