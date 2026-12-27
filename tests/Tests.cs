@@ -114,6 +114,7 @@ static class Tests
         r = Readout.Parse(text, atlas, "Stanton"); Check("mends lost decimal points", r.Local != null && (r.Local.Value - spot).Length < 1);
         text[4] = "CamPos Planet Zone: 100000.000000 200000.000000 193000.000000";
         r = Readout.Parse(text, atlas, "Stanton"); Check("lines that disagree are dropped", r.Local == null);
+        r = Readout.Parse(new[] { "Zone: OOC Stanton 2b_Daymar Pose. lee. eeeekm -2ee.eeeekm 193. eeeekm", "CamPos Planet Zone: løøoee.øoeeøø -2øøoee.øeeeøø 1930ee.øoeeeø" }, atlas, "Stanton"); Check("reads slashed zeros", r.Agrees && r.Local != null && (r.Local.Value - spot).Length < 1);
         l = new Locator(atlas); text[4] = ""; r = Readout.Parse(text, atlas, null);
         Check("one look at the screen isn't enough", !l.Seen(r, now) && l.Seen(r, now.AddSeconds(2)) && (string)l.State(now)["read_by"] == "screen");
 

@@ -114,9 +114,9 @@ class Readout
     // Three numbers with their units. Text recognition loses points and adds spaces, so the known number of decimals puts them back.
     static Vec? Three(string text, int decimals)
     {
+        text = Regex.Replace(text, "[eEoOøØQ]", "0"); text = Regex.Replace(text, @"[lI|!ł]", "1"); text = text.Replace('s', '5').Replace('S', '5').Replace('B', '8'); // a slashed zero often comes out as e or ø
         text = Regex.Replace(text.Replace(',', '.').Replace('\u2212', '-').Replace('\u2013', '-').Replace('\u2014', '-'), @"(?<=\d)\s*\.\s*(?=\d)", ".");
         text = Regex.Replace(text, @"-\s+(?=\d)", "-");
-        text = Regex.Replace(text, @"(?<=[\d.])[oO](?=[\d.\s]|$|k|m)", "0");
         var l = new List<double>();
         foreach (Match m in Regex.Matches(text, @"(-?\d+(?:\.\d+)?)\s*(km|m)?(?![\d.])", RegexOptions.IgnoreCase))
         {
@@ -136,7 +136,7 @@ class Readout
         {
             string line = raw.Trim(); Match m;
             if ((m = Regex.Match(line, @"p[l1i]anet\s*z[o0]ne\s*[:;.il1]?\s*(.*)$", RegexOptions.IgnoreCase)).Success) { r.Seen = true; cam = Three(m.Groups[1].Value, 6); }
-            else if ((m = Regex.Match(line, @"z[o0]ne\s*[:;.]?\s*(.+?)\s*p[o0]s\s*[:;.]?\s*(.*)$", RegexOptions.IgnoreCase)).Success)
+            else if ((m = Regex.Match(line, @"z[o0]ne\s*[:;.]?\s*(.+?)\s*p[o0]s(?:e[.:]?\s|\s*[:;.•])?\s*(.*)$", RegexOptions.IgnoreCase)).Success)
             {
                 r.Seen = true; string name = m.Groups[1].Value; var at = Three(m.Groups[2].Value, 0);
                 if (Regex.IsMatch(name, @"^r[o0][o0]t$|s[o0][l1i]arsystem", RegexOptions.IgnoreCase)) r.System = at ?? r.System;

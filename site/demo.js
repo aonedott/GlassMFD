@@ -11,12 +11,13 @@
   let speed = 180, heading = 40, quantum = -1, mode = 2, seat = 3, stop = 0, seq = 0, last = Date.now();
   const start = last;
 
-  const category = n => n.startsWith('power_') ? 'power_priority' : n.startsWith('emote_') ? 'player_emotes' : n.startsWith('v_power') ? 'spaceship_power' : n.startsWith('v_weapon') ? 'spaceship_weapons' : /mining|jettison/.test(n) ? 'spaceship_mining' : n.startsWith('v_salvage') ? 'spaceship_salvage' : n.startsWith('v_set') ? 'seat_general' : 'spaceship_movement';
-  const actions = [...Object.values(switches).flatMap(s => [s[0] + '_on', s[0] + '_off']), ...others, ...priority].map(n => ({ action_name: n, category: category(n), holdable: n === 'v_invoke_ping' || n === 'v_scanning_trigger_scan' }));
+  const category = n => n === 'show_location' ? 'map' : n.startsWith('power_') ? 'power_priority' : n.startsWith('emote_') ? 'player_emotes' : n.startsWith('v_power') ? 'spaceship_power' : n.startsWith('v_weapon') ? 'spaceship_weapons' : /mining|jettison/.test(n) ? 'spaceship_mining' : n.startsWith('v_salvage') ? 'spaceship_salvage' : n.startsWith('v_set') ? 'seat_general' : 'spaceship_movement';
+  const actions = [...Object.values(switches).flatMap(s => [s[0] + '_on', s[0] + '_off']), ...others, ...priority, 'show_location'].map(n => ({ action_name: n, category: category(n), holdable: n === 'v_invoke_ping' || n === 'v_scanning_trigger_scan' }));
 
   const moves = { weapons: [0, 0], engines: [0, 0], shields: [0, 0] };
   function trigger(n) {
     const p = n.match(/^power_(weapons|engines|shields)_(up|down|max|min)$/);
+    if (n === 'show_location') fixed = Date.now();
     if (n === 'power_reset') for (const k in moves) moves[k] = [0, 0];
     if (p) { let [from, steps] = moves[p[1]]; if (p[2] === 'max' || p[2] === 'min') { from = p[2] === 'max' ? 1 : -1; steps = 0 } else steps += p[2] === 'up' ? 1 : -1; moves[p[1]] = [from, from > 0 ? Math.min(steps, 0) : from < 0 ? Math.max(steps, 0) : steps] }
     for (const k in switches) if (n === switches[k][0] + '_on' || n === switches[k][0] + '_off') { on[k] = n.endsWith('_on'); if (k === 'vtol') moving.vtol = Date.now() + 2000 }
@@ -31,6 +32,22 @@
     if (seats[n]) seat = seats[n];
     if (n === 'v_toggle_qdrive_engagement') { if (mode !== 1) return { ok: false, text: 'Not available right now' }; quantum = quantum < 0 ? 0 : -1 }
     return { ok: true, text: '' };
+  }
+
+  // Where the pretend ship is, worked out the way the hub does it: a place the game names, the distance left in a jump, or a reading.
+  const web = window.fetch.bind(window); let chart, fixed = 0;
+  web('map.json').then(r => r.json()).then(d => { chart = d }).catch(() => {});
+  function position(q, now) {
+    if (!chart) return;
+    const turned = {}, spin = (p, a) => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]] };
+    const hours = (now - Date.UTC(2020, 0, 1)) / 36e5;
+    for (const b of chart.bodies) if (b[3] === 'Stanton' && b[10] && b[11] != null) turned[b[0]] = (b[11] + 360 * (hours / b[10] % 1)) % 360;
+    const at = n => { const p = chart.places.find(p => p[1] === stops[n][1]), b = chart.bodies.find(b => b[0] === p[4]), local = p.slice(5, 8), v = spin(local, turned[b[0]]); return { local, body: b[0], r: b[8], at: v.map((x, i) => x + b[5 + i]) } };
+    const o = { system: 'Stanton', place: stops[stop][1], turned, screen: 'off' };
+    if (fixed) { o.read_by = 'command'; o.read_age = Math.round((now - fixed) / 1000) }
+    if (q.state === 4) { const a = at(stop).at, b = at(1 - stop).at, k = (28 - quantum) / 20; fixed = 0; return { ...o, how: 'jump', at: b.map((x, i) => x + (a[i] - x) * k), error: 3e8 } }
+    const h = at(stop), r = Math.hypot(...h.local), age = fixed ? (now - fixed) / 1000 : 0;
+    return { ...o, how: !fixed ? 'place' : age < 3 ? 'exact' : 'estimate', at: h.at, local: h.local, body: h.body, height: r - h.r, error: !fixed ? 5000 : age < 3 ? 10 : 10 + 28 * age };
   }
 
   const { sin, cos, abs, min, max } = Math, place = n => ({ id: n, display_name: n }), avail = active => ({ enabled: true, active });
@@ -49,7 +66,7 @@
     if (flying) { q.eta_seconds = 28 - quantum; q.remaining_distance_m = (28 - quantum) * 1.4e9 }
     const ms = 13.5 + 2 * sin(t / 7) + sin(t / 2.3) + (t % 23 < 1.5 ? 9 : 0);
     return {
-      power_moves: moves, link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
+      power_moves: moves, position: position(q, now), link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
       vehicle: { state: {
         name: 'Anvil F7C Hornet Mk II', class_name: 'ANVL_Hornet_F7C_Mk2', manufacturer: 'Anvil Aerospace', type: 1, lights_enabled: on.power && on.lights, health: .93,
         doors: { open_state: on.open ? 1 : 2, lock_state: on.bolted ? 2 : 1 },
@@ -77,6 +94,7 @@
     close() { this.readyState = 2; clearInterval(this.timer) }
   };
   window.fetch = async (url, options) => {
+    if (!String(url).startsWith('/api/')) return web(url, options);
     const body = options?.body ? JSON.parse(options.body) : {}, path = String(url).replace('/api/', '');
     const answer = path === 'me' ? { role: 'device', hub: 'Demo', paired: true } : path === 'actions' ? { version: 1, actions } : path === 'action' ? trigger(body.name) : {};
     return new Response(JSON.stringify(answer), { headers: { 'Content-Type': 'application/json' } });

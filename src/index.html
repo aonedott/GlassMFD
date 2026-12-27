@@ -141,6 +141,14 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .cells span{display:block;font-size:13px;color:var(--dim);line-height:1.15} .cells b{font-weight:500} .cells .on b{color:var(--accent)}
 .hull{fill:var(--accent);fill-opacity:.12;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;fill-rule:evenodd} .hull .in{stroke-opacity:.5;stroke-width:1}
 
+.map{display:grid;gap:10px} .fix{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;min-height:26px} .fix b{font-size:20px;font-weight:600} .fix span{color:var(--dim)}
+.map[data-how=exact] .fix b{color:var(--accent)} .map:is([data-how=estimate],[data-how=jump],[data-how=place]) .fix b{color:var(--caution)}
+.sky{position:relative;height:clamp(240px,46vh,560px);background:var(--hull);border:1px solid var(--edge);overflow:hidden} .sky canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.zoom{position:absolute;right:8px;bottom:8px;display:grid;gap:6px} .zoom button{width:46px;height:46px;border:1px solid var(--edge);background:var(--key);font-size:24px;line-height:1}
+.map .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px} .map .acts>*{min-width:0;min-height:50px;padding:4px 8px} .map .acts .key small{display:none} .map .acts .key:not(:disabled){border-color:var(--accent)}
+.target{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap} .target:empty{display:none} .target b{display:block;font-size:18px;font-weight:600} .target span{color:var(--dim);font-size:14px} .target .act{margin-left:auto}
+.near .row{width:100%;min-height:44px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;text-align:left} .near .row span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis} .map h2:empty{display:none}
+
 /* ---------- F7 Hornet Mk II skin, after the in-game screens of Alpha 4.7 ---------- */
 [data-skin=hornet]{--hull:#05090b;--glass:#0b1c25;--key:#16323a;--edge:#3d7f78;--dim:#86b5ae;--text:#c9f3ea;--accent:#6fdcc0;--ink:#062a26;--caution:#f5d970;--danger:#ff5138;
   --metal:linear-gradient(160deg,#1d2528,#0f1517 45%,#0a0e10)}
@@ -221,6 +229,8 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
     <label class="check"><input type="checkbox" id="demo"><span>Demo mode<br><small>Flies a pretend ship so you can try every page without the game.</small></span></label>
     <label class="check"><input type="checkbox" id="lan"><span>Allow other devices on my network<br><small>Only devices you pair can connect.</small></span></label>
     <label class="check"><input type="checkbox" id="powerKeys"><span>Power priority keys<br><small>Lets the Power page press F5 to F8 in the game, the default power keys. Works only while the game is the active window.</small></span></label>
+    <label class="check"><input type="checkbox" id="locate"><span>Location button<br><small>One tap on the Star map types /showlocation into the game's chat and reads the coordinates the game copies. That replaces what you last copied. Not part of the game's official app support, so using it is your choice.</small></span></label>
+    <label class="check"><input type="checkbox" id="readScreen"><span>Read my position from the screen<br><small>Reads the text of the game's r_DisplayInfo 2 view, top right, every two seconds. Pictures are never saved or sent. Needs borderless window mode. Also not official.</small></span></label>
     <div><h2>Paired devices</h2><div id="devices"></div></div>
     <button class="act" type="button" id="addOpen">Add a device</button>
   </div>
@@ -494,6 +504,209 @@ function logPage() {
     `<div>${trip.list.length ? trip.list.map(([t, w]) => `<div class="row"><span>${esc(w)}</span><span>${t}</span></div>`).join('') : '<p class="empty">Arrivals, quantum trips and payments show here while this page is open.</p>'}</div>`;
 }
 
+/* ---------- star map ---------- */
+// map.json has every body and place in metres. Bodies hold still around their star but spin, so places on them are in the
+// body's own turning frame, and the hub sends how far each body has turned.
+let CHART;
+const chart = () => CHART ||= fetch('map.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(d => {
+  const bodies = d.bodies.map(([id, name, kind, sys, parent, x, y, z, r, grid]) => ({ id, name, kind, sys, parent, at: [x, y, z], r, grid }));
+  const by = new Map(bodies.map(b => [b.id, b]));
+  const places = d.places.map(([id, name, kind, sys, body, x, y, z]) => ({ id, name, kind, sys, body: by.get(body), at: [x, y, z] }));
+  return { bodies, places, by, all: [...bodies, ...places] };
+}).catch(() => { CHART = null });
+const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const turn = ([x, y, z], deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c, z] };
+// Star-centred position of anything on the map. Without the body's turn, the body's middle has to do.
+const spot = t => { if (!t.body) return t.at; const a = S.position?.turned?.[t.body.id]; return a == null ? t.body.at : turn(t.at, a).map((v, i) => v + t.body.at[i]) };
+const KINDS = { star: 'Star', planet: 'Planet', moon: 'Moon', station: 'Station', city: 'City', jump: 'Jump point', cluster: 'Asteroid cluster', outpost: 'Outpost', comm: 'Comm array', hab: 'Homestead', security: 'Security post', science: 'Research site', mining: 'Mining site', farm: 'Farm', compound: 'Compound', guildhall: 'Guild hall', logistics: 'Depot', poi: 'Landmark', bunker: 'Bunker' };
+const since = s => s < 60 ? num(s) + ' s' : s < 3600 ? num(s / 60) + ' min' : num(s / 3600) + ' h';
+
+function mapStatus(p) {
+  if (!p) return ['No position yet', S.actor?.state ? "The game hasn't said where you are." : 'This starts once you spawn.'];
+  const here = p.place || p.system, off = 'could be off by ' + dist(p.error);
+  if (p.how === 'exact') return ['Exact', `Read ${since(p.read_age)} ago from ${p.read_by === 'screen' ? 'the screen' : '/showlocation'}, within ${dist(p.error)}`];
+  if (p.how === 'estimate') return ['Estimate', off[0].toUpperCase() + off.slice(1) + (p.read_age == null ? '' : `, last read ${since(p.read_age)} ago`)];
+  if (p.how === 'jump') return ['Estimate', 'In a quantum jump, placed by the distance left'];
+  if (p.how === 'place') return ['Estimate', `The game says you're at ${here}`];
+  return ['Area only', `The game says ${here}. Your exact spot isn't known.`];
+}
+
+function mountMap(m) {
+  const box = document.createElement('div'); box.className = 'map';
+  box.innerHTML = `<div class="fix" role="status"><b></b><span></span></div>
+<div class="sky"><canvas data-drag role="img" aria-label="Star map"></canvas><div class="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">&minus;</button></div></div>
+<div class="acts"><button class="act">Whole system</button><button class="act">Follow me</button></div>
+<div class="target"></div><div class="off stack"></div><h2></h2><div class="near"></div>`;
+  const q = s => box.querySelector(s), [state, detail] = q('.fix').children, canvas = q('canvas'), target = q('.target'), off = q('.off'), near = q('.near'), title = q('h2'), [whole, mine] = q('.acts').children;
+  const locate = makeKey(go('Show my location', 'show_location')); q('.acts').append(locate); m.keys.push(locate);
+  // view: a body id, or null for the star system; mid: what is in the middle, in metres; scale: pixels a metre
+  let data, view = null, mid = [0, 0], scale = 0, follow = true, picked = null, drawn = [], size = 0, nearAt = 0, nearHtml, offShown;
+  const sys = () => S.position?.system || 'Stanton';
+  const body = () => view && data.by.get(view);
+  let shownSys;
+
+  const fit = () => {
+    const b = body(), c = canvas.getBoundingClientRect(), half = Math.min(c.width, c.height) / 2 || 100;
+    scale = b ? half * .84 / b.r : half * .9 / Math.max(...data.all.filter(t => t.sys === sys() && t.kind !== 'cluster' && !t.body).map(t => Math.hypot(t.at[0], t.at[1])), 1);
+    mid = [0, 0];
+  };
+  const open = (id, keep) => { view = id; follow = !!keep; fit(); draw() };
+  // On a body, the picture is looking straight down on the place in the middle, north up: a globe.
+  let face = [0, 0]; // longitude and latitude in the middle, in radians
+  const lonlat = p => { const r = Math.hypot(...p) || 1; return [Math.atan2(p[1], p[0]), Math.asin(p[2] / r)] };
+  const globe = p => {
+    const [l, t] = face, cl = Math.cos(l), sl = Math.sin(l), ct = Math.cos(t), st = Math.sin(t), out = p[0] * cl + p[1] * sl;
+    return [-p[0] * sl + p[1] * cl, -(p[2] * ct - out * st), out * ct + p[2] * st]; // across, down, towards the viewer
+  };
+
+  function draw() {
+    if (!data || !canvas.isConnected) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = devicePixelRatio || 1; if (!w) return;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr) }
+    if (!scale) fit();
+    const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim(), accent = color('--accent'), dim = color('--dim'), text = color('--text'), edge = color('--edge'), key = color('--key');
+    const c = canvas.getContext('2d'), p = S.position; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    c.font = '500 13px ' + getComputedStyle(box).fontFamily; c.textBaseline = 'middle';
+    const labels = []; drawn = [];
+    const label = (t, x, y, r, col) => {
+      const s = t.name || t, wide = c.measureText(s).width, l = x + r + 5 + wide > w - 2 ? x - r - 5 - wide : x + r + 5;
+      if (labels.some(b => l < b[2] + 4 && l + wide > b[0] - 4 && y - 8 < b[3] && y + 8 > b[1])) return;
+      labels.push([l, y - 8, l + wide, y + 8]); c.fillStyle = col; c.fillText(s, l, y);
+    };
+    const dot = (t, x, y) => {
+      if (x < -20 || y < -20 || x > w + 20 || y > h + 20) return;
+      drawn.push([t, x, y]); const big = t.kind === 'city' || t.kind === 'station' || t.kind === 'jump', r = big ? 4 : 2.5;
+      c.fillStyle = t === picked ? text : big ? accent : dim; c.beginPath();
+      if (t.kind === 'jump') { c.arc(x, y, 5, 0, 7); c.lineWidth = 2; c.strokeStyle = c.fillStyle; c.stroke() } else { c.rect(x - r, y - r, r * 2, r * 2); c.fill() }
+      if (t === picked) { c.strokeStyle = text; c.lineWidth = 2; c.strokeRect(x - 9, y - 9, 18, 18) }
+    };
+    // The player: a filled arrow or dot when read, hollow with its margin drawn round it when it is an estimate.
+    const me = (x, y, course, margin) => {
+      labels.push([x - 12, y - 12, x + 12, y + 12]);
+      if (margin > 9) { c.beginPath(); c.arc(x, y, Math.min(margin, 3000), 0, 7); c.fillStyle = accent + '22'; c.fill(); c.setLineDash([5, 5]); c.strokeStyle = accent; c.lineWidth = 1.5; c.stroke(); c.setLineDash([]) }
+      c.save(); c.translate(x, y); c.beginPath();
+      if (course == null) c.arc(0, 0, 7, 0, 7); else { c.rotate(course * Math.PI / 180); c.moveTo(0, -12); c.lineTo(8, 9); c.lineTo(0, 5); c.lineTo(-8, 9); c.closePath() }
+      c.lineWidth = 2.5; c.strokeStyle = text; c.fillStyle = p.how === 'exact' ? text : key; c.fill(); c.stroke(); c.restore();
+    };
+    const b = body();
+    if (b) {
+      if (follow && p?.local && p.body === b.id) { face = lonlat(p.local); mid = [0, 0] }
+      const X = v => w / 2 + v * scale, r = b.r * scale;
+      c.beginPath(); c.arc(w / 2, h / 2, r, 0, 7); c.fillStyle = key; c.fill(); c.strokeStyle = edge; c.lineWidth = 2; c.stroke();
+      c.lineWidth = 1; c.strokeStyle = edge;
+      const line = f => { c.beginPath(); let on = false; for (let i = 0; i <= 72; i++) { const [x, y, z] = globe(f(i / 72)); if (z < 0) { on = false; continue } on ? c.lineTo(X(x), h / 2 + y * scale) : c.moveTo(X(x), h / 2 + y * scale); on = true } c.stroke() };
+      const at = (l, t) => [b.r * Math.cos(t) * Math.cos(l), b.r * Math.cos(t) * Math.sin(l), b.r * Math.sin(t)], R = Math.PI / 180;
+      for (let l = -180; l < 180; l += 30) line(i => at(l * R, (i * 180 - 90) * R));
+      for (let t = -60; t <= 60; t += 30) line(i => at((i * 360 - 180) * R, t * R));
+      const seen = data.places.filter(t => t.body === b).map(t => [t, globe(t.at)]).filter(([t, g]) => g[2] > 0 || Math.hypot(g[0], g[1]) > b.r);
+      const rank = t => t === picked ? 0 : t.kind === 'city' ? 1 : t.kind === 'station' ? 2 : 3;
+      seen.sort((a, z) => rank(a[0]) - rank(z[0]) || z[1][2] - a[1][2]);
+      for (const [t, g] of seen) dot(t, X(g[0]), h / 2 + g[1] * scale);
+      if (p?.local && p.body === b.id) { const g = globe(p.local); if (g[2] > 0 || Math.hypot(g[0], g[1]) > b.r) me(X(g[0]), h / 2 + g[1] * scale, I()?.heading, p.how === 'exact' ? 0 : p.error * scale) }
+      for (const [t, x, y] of drawn) label(t, x, y, t === picked ? 10 : 5, t === picked || rank(t) < 3 ? text : dim);
+    } else {
+      if (follow && p?.at && scale > fitted() * 1.01) mid = [p.at[0], p.at[1]];
+      const X = v => w / 2 + (v - mid[0]) * scale, Y = v => h / 2 - (v - mid[1]) * scale;
+      const all = data.bodies.filter(t => t.sys === sys());
+      c.strokeStyle = edge; c.lineWidth = 1;
+      for (const t of all) if (t.kind === 'planet') { const r = Math.hypot(t.at[0], t.at[1]) * scale; if (r < 6000) { c.beginPath(); c.arc(X(0), Y(0), r, 0, 7); c.stroke() } }
+      for (const t of data.places) if (t.sys === sys() && !t.body && (t.kind !== 'cluster' || scale > fitted() * 6 || t === picked)) dot(t, X(t.at[0]), Y(t.at[1]));
+      for (const t of all) {
+        const parent = t.parent && data.by.get(t.parent), x = X(t.at[0]), y = Y(t.at[1]);
+        if (parent && gap(t.at, parent.at) * scale < 14 && t !== picked) continue;
+        const r = Math.max(t.kind === 'star' ? 9 : t.kind === 'planet' ? 7 : 4, t.r * scale); drawn.push([t, x, y, r]);
+        if (x < -r || y < -r || x > w + r || y > h + r) continue;
+        c.beginPath(); c.arc(x, y, Math.min(r, 4000), 0, 7); c.fillStyle = t.kind === 'star' ? color('--caution') : t === picked ? text : accent; c.globalAlpha = t.kind === 'moon' ? .7 : 1; c.fill(); c.globalAlpha = 1;
+      }
+      if (p?.at) me(X(p.at[0]), Y(p.at[1]), null, p.how === 'exact' ? 0 : p.error * scale);
+      else if (p?.body && data.by.has(p.body)) { const t = data.by.get(p.body); c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeStyle = text; c.beginPath(); c.arc(X(t.at[0]), Y(t.at[1]), Math.max(14, t.r * scale + 6), 0, 7); c.stroke(); c.setLineDash([]) }
+      const rank = t => t === picked ? 0 : ['star', 'planet', 'jump', 'moon', 'station'].indexOf(t.kind) + 1 || 9;
+      for (const [t, x, y, r = 5] of [...drawn].sort((a, z) => rank(a[0]) - rank(z[0]))) if (x > 0 && y > 0 && x < w && y < h) label(t, x, y, Math.min(r, 60), rank(t) < 3 ? text : dim);
+    }
+  }
+  const fitted = () => { const s = scale, o = mid; fit(); const f = scale; scale = s; mid = o; return f };
+  const zoomBy = k => {
+    if (!data || !scale) return; const f = fitted();
+    scale = Math.max(f * .6, Math.min(view ? f * 400 : f * 2e5, scale * k)); draw();
+  };
+  const pick = t => {
+    picked = t; const b = t && (t.body || t);
+    if (t) {
+      if (t.body) { view = b.id; follow = false; fit(); face = lonlat(t.at) }
+      else if (view) { view = null; follow = false; fit() }
+    }
+    showTarget(); draw();
+  };
+  function showTarget() {
+    const p = S.position, t = picked, h = !t ? '' : `<div><b>${esc(t.name)}</b><span>${KINDS[t.kind] || ''}${t.body ? ' on ' + esc(t.body.name) : ''}</span></div>` + (p?.at && t.sys === p.system ? `<div><b>${p.how === 'exact' ? '' : 'About '}${dist(gap(p.at, spot(t)))}</b><span>straight line</span></div>` : '') + (t.kind === 'planet' || t.kind === 'moon' ? '<button class="act">Open</button>' : '');
+    if (target.last === h) return; target.last = h; target.innerHTML = h; const o = target.querySelector('button'); if (o) o.onclick = () => { const id = picked.id; picked = null; open(id, S.position?.body === id); showTarget() };
+  }
+
+  // Drag, pinch and tap. The full-screen panel passes on plain down, move and up events without ids.
+  const held = new Map(); let moved = 0, spread = 0;
+  const middle = () => { const l = [...held.values()]; return [l.reduce((a, p) => a + p[0], 0) / l.length, l.reduce((a, p) => a + p[1], 0) / l.length, l.length > 1 ? Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]) : 0] };
+  let last;
+  canvas.addEventListener('pointerdown', e => { if (!held.size) moved = 0; held.set(e.pointerId, [e.clientX, e.clientY]); last = middle(); try { canvas.setPointerCapture(e.pointerId) } catch {} });
+  canvas.addEventListener('pointermove', e => {
+    if (!held.has(e.pointerId) || !data) return;
+    held.set(e.pointerId, [e.clientX, e.clientY]); const now = middle(), dx = now[0] - last[0], dy = now[1] - last[1]; moved += Math.hypot(dx, dy); if (held.size > 1) moved += 99;
+    if (moved < 8) return;
+    follow = false;
+    if (view) { const k = scale * body().r; face = [face[0] - dx / k / Math.max(.2, Math.cos(face[1])), Math.max(-1.55, Math.min(1.55, face[1] + dy / k))] }
+    else mid = [mid[0] - dx / scale, mid[1] + dy / scale];
+    if (last[2] && now[2]) zoomBy(now[2] / last[2]); else draw();
+    last = now;
+  });
+  const up = tapped => e => {
+    if (!held.delete(e.pointerId)) return; if (held.size) { last = middle(); return }
+    if (!tapped || moved >= 8 || !data) return;
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, near = 26;
+    for (const [t, a, b, s = 0] of drawn) { const d = Math.max(0, Math.hypot(a - x, b - y) - s); if (d < near) { near = d; best = t } }
+    if (best && best === picked && !best.body && best.grid && best.kind !== 'star') { picked = null; open(best.id, S.position?.body === best.id); showTarget(); return }
+    picked = best; showTarget(); draw();
+  };
+  canvas.addEventListener('pointerup', up(true)); canvas.addEventListener('pointercancel', up(false));
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY / 400)) }, { passive: false });
+  const [zin, zout] = q('.zoom').children; zin.onclick = () => zoomBy(2); zout.onclick = () => zoomBy(.5);
+  whole.onclick = () => { if (data) open(null) };
+  const home = () => { const p = S.position; view = p?.local ? p.body : null; follow = true; fit(); draw() };
+  mine.onclick = () => { if (!data) return; if (!S.position?.at) return note("Your exact spot isn't known yet."); home() };
+
+  function nearby() {
+    const p = S.position, from = p?.at || (p?.body && data.by.get(p.body)?.at); if (!from) { title.textContent = ''; near.replaceChildren(); return }
+    const named = !p.at, b = named && data.by.get(p.body);
+    const list = data.all.filter(t => t.sys === p.system && t.kind !== 'cluster' && t.kind !== 'star' && (!named || t.body === b)).map(t => [t, gap(from, spot(t))]).sort((a, z) => named ? a[0].name.localeCompare(z[0].name) : a[1] - z[1]).slice(0, 12);
+    title.textContent = !list.length ? '' : named ? 'On ' + b.name : p.how === 'exact' ? 'Nearest places' : 'Nearest places, by the estimate';
+    const h = list.map(([t, d]) => `<button class="row"><span>${esc(t.name)}</span><span>${named ? KINDS[t.kind] || '' : dist(d)}</span></button>`).join('');
+    if (h === nearHtml) return; nearHtml = h; near.innerHTML = h; [...near.children].forEach((e, i) => e.onclick = () => { pick(list[i][0]); m.view.scrollTop = 0 });
+  }
+
+  // The two ways to get an exact position are off until turned on, on the gaming PC.
+  function offers() {
+    const button = actions.has('show_location'), screen = S.position ? S.position.screen : 'off', now = [button, screen, role, !!S.link?.demo].join(); if (offShown === now) return; offShown = now;
+    const text = { waiting: 'Screen reading is waiting for the game to be the active window.', nothing: 'Screen reading finds no position text. Open the game\u2019s console with the ~ key, type r_DisplayInfo 2 and press Enter. The game must run in borderless window mode.', unclear: "Screen reading sees the position text but can't read it reliably here.", missing: 'Windows has no English text recognition installed. Add English under Settings, Time and language, Language.' }[screen];
+    off.innerHTML = S.link?.demo ? '' : (button ? '' : '<p class="hint">For an exact position, the hub can type /showlocation into the game\u2019s chat when you tap, then read the coordinates the game copies.' + (role === 'pc' ? '</p><button class="act" data-set="locate">Turn on the location button</button>' : ' Turn on <b>Location button</b> in the hub settings on the gaming PC.</p>')) + (text ? `<p class="hint">${text}</p>` : '');
+    const b = off.querySelector('button'); if (b) b.onclick = () => api('settings', { locate: true }).catch(() => note("Couldn't save that."));
+    off.hidden = !off.innerHTML;
+  }
+
+  m.view.append(box);
+  detail.textContent = 'Loading the map';
+  chart().then(d => { if (!d) { detail.textContent = "Couldn't load the map. Open this page again to retry."; return } data = d; m.map = { open, pick, get data() { return data }, get view() { return view } }; tick(true) });
+  let drew = 0;
+  function tick(first) {
+    const p = S.position, [a, b] = mapStatus(p); if (state.textContent !== a) state.textContent = a; if (data && detail.textContent !== b) detail.textContent = b;
+    box.dataset.how = p?.how || 'none'; locate.hidden = !actions.has('show_location'); offers();
+    if (!data) return;
+    if (p && shownSys !== p.system) { shownSys = p.system; picked = null; home() } else if (first) home();
+    const now = Date.now(); if (now - drew < 250) return; drew = now;
+    if (follow && p?.how === 'jump' && view) { view = null; fit() }
+    draw(); showTarget(); if (now - nearAt > 2000 || !nearHtml) { nearAt = now; nearby() }
+  }
+  m.keys.push({ update: () => tick() });
+  new ResizeObserver(() => { if (data && canvas.clientWidth !== size) { size = canvas.clientWidth; fit(); draw() } }).observe(canvas);
+}
+
 const PAGES = {
   SELF: { read: needShip(selfPage), keys: [mode_('Flight', 'v_set_flight_mode', 2), mode_('Guns', 'v_set_guns_mode', 3), mode_('Quantum', 'v_set_quantum_mode', 8), mode_('Scanning', 'v_set_scan_mode', 6), SCM, NAV] },
   TGT: { read: () => missing("Star Citizen doesn't send any target data to other apps: no name, distance, health or emissions. Read those on the ship's own Target Status screen."), keys: [go('Hail target', 'v_target_hail'), PING] },
@@ -553,6 +766,7 @@ const PAGES = {
     keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap'), go('Flashlight', 'toggle_flashlight'), go('Helmet', 'toggleEquipHelmet'), go('Wipe visor', 'visor_wipe'), go('Wave', 'emote_wave'), go('Salute', 'emote_salute')]
   },
   PERF: { read: perfPage, keys: [] },
+  MAP: { mount: mountMap, keys: [go('Game star map', 'v_starmap'), go('Engage / stop jump', 'v_toggle_qdrive_engagement'), NAV] },
   LOG: { read: logPage, keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')] },
   ALL: { read: null, keys: [] }
 };
@@ -633,7 +847,7 @@ function openMenu(m) {
     $(box).replaceChildren(...ids.map(id => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = `${TITLES[id]}<small>${id}</small>`; b.setAttribute('aria-pressed', id === m.page); b.onclick = () => { $('menu').close(); m.show(id) }; return b }));
   $('menuWindow').hidden = panel; $('menu').showModal();
 }
-const TITLES = { FLT: 'Flight', LOG: 'Trip log', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
+const TITLES = { FLT: 'Flight', LOG: 'Trip log', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
 const IN_GAME = ['SELF', 'TGT', 'PWR', 'SHLD', 'WPN', 'IFCS', 'SCAN', 'COM', 'DIAG', 'CONF']; // the game's own MFD views, as of Alpha 5.0
 const ORDER = [...IN_GAME, ...Object.keys(PAGES).filter(p => !IN_GAME.includes(p))];
 const LAMPS_L = ['pwr', 'wpn', 'thr', 'shld', 'cool'], LAMPS_R = ['qdrv', 'radr', 'prox', 'hit', 'misl'];
@@ -684,7 +898,7 @@ function layout() {
     el.querySelectorAll('.foot .step').forEach((b, k) => b.onclick = () => step(m, k ? 1 : -1));
     m.title.onclick = () => openMenu(m);
     let x0 = null, y0;
-    m.view.addEventListener('touchstart', e => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY }, { passive: true });
+    m.view.addEventListener('touchstart', e => { x0 = e.touches.length === 1 && !e.target.closest('[data-drag]') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY }, { passive: true });
     m.view.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 != null) swipe(m, t.clientX - x0, t.clientY - y0); x0 = null });
     for (const id of ORDER) {
       const t = document.createElement('button'); t.innerHTML = '<i></i>' + id; t.onclick = () => show(id);
@@ -745,7 +959,7 @@ setInterval(() => { if (source && Date.now() - lastSeen > 4000) { gate(true); if
 const touches = {};
 function tap({ kind, id, x, y }) {
   x /= devicePixelRatio; y /= devicePixelRatio;
-  const fire = (el, type) => el?.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y }));
+  const fire = (el, type) => el?.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: +id || 0, clientX: x, clientY: y }));
   let t = touches[id];
   if (kind === 'down') {
     const at = document.elementFromPoint(x, y), el = at?.closest('button:enabled,[data-drag]');
@@ -779,7 +993,7 @@ async function openSettings() {
     try {
       const s = await api('settings');
       $('pass').value = ''; $('passHint').textContent = s.has_passphrase ? 'Saved. Leave empty to keep it.' : 'Copy it from the game under Options, Comms, FOIP, VR & Head Tracking.';
-      $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; showDevices(s.devices);
+      $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; $('locate').checked = s.locate; $('readScreen').checked = s.read_screen; showDevices(s.devices);
     } catch { return note('Lost contact with the hub.') }
   }
   $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = skin();
@@ -796,6 +1010,8 @@ $('dlg').addEventListener('close', async () => {
     if ($('demo').checked !== old.demo) change.demo = $('demo').checked;
     if ($('lan').checked !== old.lan) change.lan = $('lan').checked;
     if ($('powerKeys').checked !== old.power_keys) change.power_keys = $('powerKeys').checked;
+    if ($('locate').checked !== old.locate) change.locate = $('locate').checked;
+    if ($('readScreen').checked !== old.read_screen) change.read_screen = $('readScreen').checked;
     if (!Object.keys(change).length) return;
     await api('settings', change);
   } catch { note("Couldn't save. Check the passphrase and try again.") }
