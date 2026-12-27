@@ -27,12 +27,17 @@ class GameLink
     volatile int generation;
     volatile GrpcClient client;
     MockGame mock;
+    static readonly Atlas atlas = new Atlas();
+    readonly Locator locator = new Locator(atlas); Spotter spotter;
 
     public GameLink(Settings s)
     {
         settings = s;
         var t = new Thread(Run); t.IsBackground = true; t.Start();
     }
+
+    // Starts watching the clipboard and the screen, each only while its setting is on.
+    public void Watch() { spotter = new Spotter(settings, locator, atlas, delegate { lock (gate) { var p = locator.State(DateTime.UtcNow); return p == null ? null : (string)p["system"]; } }); }
 
     public void Reconnect()
     {
@@ -57,7 +62,7 @@ class GameLink
             }
             lock (gate)
             {
-                sections.Clear(); seen.Clear(); contract = null; contractRevision = -1;
+                sections.Clear(); seen.Clear(); locator.Forget(); contract = null; contractRevision = -1;
                 if (actions.Count > 0) { actions.Clear(); actionList = new List<object>(); actionsVersion++; }
             }
             // A rejected passphrase stays rejected, so hold still until the player changes something.
@@ -144,6 +149,14 @@ class GameLink
             }
             foreach (var kv in f) { sections[kv.Key] = kv.Value; seen[kv.Key] = DateTime.UtcNow; }
 
+            object who, craft, craftState = null;
+            if (f.TryGetValue("actor", out who))
+            {
+                if (f.TryGetValue("vehicle", out craft)) ((Map)craft).TryGetValue("state", out craftState);
+                else if (sections.TryGetValue("vehicle", out craft) && (DateTime.UtcNow - seen["vehicle"]).TotalSeconds < 3) ((Map)craft).TryGetValue("state", out craftState);
+                locator.Frame((Map)who, craftState as Map, DateTime.UtcNow);
+            }
+
             // Contract details arrive once per revision; keep them for the frames that follow.
             object actor, state, tracked;
             if (!f.TryGetValue("actor", out actor) || !((Map)actor).TryGetValue("state", out state)) return;
@@ -163,6 +176,8 @@ class GameLink
             foreach (var kv in sections)
                 if ((DateTime.UtcNow - seen[kv.Key]).TotalSeconds < 3) o[kv.Key] = kv.Value;
             o["power_moves"] = new Map(moves);
+            Map position = status == "live" ? locator.State(DateTime.UtcNow) : null;
+            if (position != null) { position["screen"] = spotter == null ? "off" : spotter.Screen; o["position"] = position; }
             o["link"] = new Map { { "status", status }, { "message", message }, { "demo", settings.Demo }, { "actions", actionsVersion } };
             return o;
         }
@@ -175,6 +190,7 @@ class GameLink
             var all = new List<object>(actionList);
             if (settings.PowerKeys || settings.Demo)
                 foreach (string name in PowerKeys.Names) all.Add(new Map { { "action_name", name }, { "category", "power_priority" }, { "holdable", false } });
+            if (settings.Locate || settings.Demo) all.Add(new Map { { "action_name", "show_location" }, { "category", "map" }, { "holdable", false } });
             return new Map { { "version", actionsVersion }, { "actions", all } };
         }
     }
@@ -212,6 +228,13 @@ class GameLink
             if (!settings.PowerKeys) return Result(false, "Turn on power priority keys in the hub's settings");
             string problem = PowerKeys.Press(name);
             if (problem == "") Moved(name);
+            return Result(problem == "", problem);
+        }
+        if (name == "show_location")
+        {
+            if (settings.Demo) { locator.Pretend(DateTime.UtcNow); return Result(true, ""); }
+            if (!settings.Locate) return Result(false, "Turn on the location button in the hub's settings");
+            string problem = ChatCommand.ShowLocation();
             return Result(problem == "", problem);
         }
         bool known, holdable;
@@ -252,14 +275,14 @@ static class PowerKeys
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr w, out int process);
 
-    static bool GameInFront()
+    public static bool GameInFront()
     {
         int id; GetWindowThreadProcessId(GetForegroundWindow(), out id);
         try { using (var p = System.Diagnostics.Process.GetProcessById(id)) return p.ProcessName.Equals(Game, StringComparison.OrdinalIgnoreCase); }
         catch (Exception) { return false; }
     }
 
-    static bool Send(int scan, bool down)
+    public static bool Send(int scan, bool down)
     {
         var i = new Input { type = 1 };
         i.body.key = new Key { scan = (ushort)scan, flags = down ? 8 : 8 | 2 }; // 8: scan code, 2: key up

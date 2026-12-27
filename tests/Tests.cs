@@ -1,4 +1,4 @@
-// Run with test.cmd, which runs the parts (codec, link, pair, net) side by side.
+// Run with test.cmd, which runs the parts (codec, map, link, pair, net) side by side.
 // The net part checks the gRPC client against nghttp2.org, a public HTTP/2 server.
 using System;
 using System.Collections.Generic;
@@ -38,7 +38,7 @@ static class Tests
 
     static int Main(string[] args)
     {
-        if (args[0] == "codec") Codec(); else if (args[0] == "link") Link(); else if (args[0] == "pair") Pair(); else Net();
+        if (args[0] == "codec") Codec(); else if (args[0] == "map") Position(); else if (args[0] == "link") Link(); else if (args[0] == "pair") Pair(); else Net();
         Console.WriteLine(args[0] + (failed == 0 ? ": all passed" : ": " + failed + " failed"));
         return failed;
     }
@@ -65,13 +65,83 @@ static class Tests
 
     }
 
+    static Map Actor(params string[] levels)
+    {
+        var l = new List<object>();
+        foreach (string s in levels) l.Add(new Map { { "id", s.Split('|')[0] }, { "display_name", s.Split('|')[1] } });
+        return new Map { { "state", new Map { { "location", new Map { { "hierarchy", l } } } } } };
+    }
+    static Map Ship(double speed, double heading) { return new Map { { "flight", new Map { { "instruments", new Map { { "speed", speed }, { "heading", heading }, { "vertical_speed_indicator", 0.0 } } } } } }; }
+
+    // Where the player is: the clipboard text, the debug text and the estimate between readings.
+    static void Position()
+    {
+        var atlas = new Atlas(); var now = new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc); Body daymar = atlas.Find("Stanton2b"); Map s;
+        Check("map loads", atlas.Bodies.Count > 25 && atlas.Places.Count > 1000 && daymar != null);
+        var c = Atlas.Coordinates("Coordinates: x:-18930539540.392 y:-2610158765.5 z:33676.674324");
+        Check("reads the game's coordinates", c != null && c.Value.X == -18930539540.392 && c.Value.Z == 33676.674324);
+        Check("ignores any other clipboard text", Atlas.Coordinates("x:1 y:2 z:3") == null && Atlas.Coordinates("Coordinates: x:1 y:2") == null && Atlas.Coordinates("my password") == null && Atlas.Coordinates("Coordinates: x:1 y:2 z:3 and more") == null);
+        var spot = new Vec(100000, -200000, 193000);
+        Check("body and system frames convert back and forth", (daymar.ToLocal(daymar.ToSystem(spot, now).Value, now).Value - spot).Length < 1);
+
+        string[] near = { "StantonSolarSystem|Stanton System", "StantonStar|Stanton", "Stanton2|Crusader", "Stanton2b|Daymar" };
+        var l = new Locator(atlas);
+        Check("a reading waits until the star system is known", l.Fix(daymar.ToSystem(spot, now).Value, now) != "" && l.State(now) == null);
+        l.Frame(Actor(near), Ship(0, 0), now); s = l.State(now);
+        Check("only a name gives no position", (string)s["how"] == "name" && (string)s["body"] == "Stanton2b" && !s.ContainsKey("at"));
+        l.Fix(daymar.ToSystem(spot, now).Value, now); s = l.State(now);
+        Check("a reading is exact", (string)s["how"] == "exact" && (string)s["body"] == "Stanton2b" && Math.Abs((double)s["height"] - (spot.Length - 295167)) < 2);
+        var start = (double[])s["local"];
+        for (int i = 1; i <= 100; i++) l.Frame(Actor(near), Ship(100, 0), now.AddSeconds(i)); s = l.State(now.AddSeconds(100)); var end = (double[])s["local"];
+        Check("moving makes it an estimate, further north", (string)s["how"] == "estimate" && (double)s["error"] > 1000 && end[2] > start[2] && Math.Abs(new Vec(end[0] - start[0], end[1] - start[1], end[2] - start[2]).Length - 10000) < 200);
+        l.Frame(Actor("PyroSolarSystem|Pyro System"), Ship(0, 0), now.AddSeconds(101));
+        Check("another star system drops the position", (string)l.State(now)["how"] == "name");
+
+        l = new Locator(atlas); string[] port = { "StantonSolarSystem|Stanton System", "Stanton4|microTech", "RR_MIC_LEO|Port Tressler" };
+        l.Frame(Actor(port), Ship(0, 0), now); s = l.State(now);
+        Check("a place on the map gives a rough position", (string)s["how"] == "place" && (double)s["error"] == 5000);
+        var jump = Ship(5e7, 0); jump["quantum_travel"] = new Map { { "state", 4L }, { "remaining_distance_m", 2e10 }, { "destination", new Map { { "id", "Stanton1" }, { "display_name", "Hurston" } } } };
+        l.Frame(Actor("StantonSolarSystem|Stanton System"), jump, now.AddSeconds(1)); s = l.State(now.AddSeconds(1)); var mid = (double[])s["at"]; Body hurston = atlas.Find("Stanton1");
+        Check("a quantum jump is placed by the distance left", (string)s["how"] == "jump" && Math.Abs((new Vec(mid[0], mid[1], mid[2]) - hurston.Pos).Length - 2e10) < 1e5);
+
+        var there = daymar.ToSystem(spot, now).Value;
+        string[] text = { "FPS 60.1", "Zone: ARGO_MOLE_871458443445 Pos: -1.00m 20.13m 0.81m", "Zone: OOC_Stanton_2b_Daymar Pos: 100.0000km -200.0000km 193.0000km",
+            string.Format(System.Globalization.CultureInfo.InvariantCulture, "Zone: Root Pos: {0:0.0000}km {1:0.0000}km {2:0.0000}km", there.X / 1000, there.Y / 1000, there.Z / 1000),
+            "CamPos Planet Zone: 100000.000000 -200000.000000 193000.000000", "Planet: OOC Stanton 2b Daymar  (Load Complete)" };
+        var r = Readout.Parse(text, atlas, "Stanton");
+        Check("reads the debug text", r.Body == daymar && r.Agrees && r.Local != null && (r.Local.Value - spot).Length < 1 && r.System != null);
+        text[4] = "CamPos Planet Zone: 100000. 000000 -200000 .000000 193000000000";
+        r = Readout.Parse(text, atlas, "Stanton"); Check("mends lost decimal points", r.Local != null && (r.Local.Value - spot).Length < 1);
+        text[4] = "CamPos Planet Zone: 100000.000000 200000.000000 193000.000000";
+        r = Readout.Parse(text, atlas, "Stanton"); Check("lines that disagree are dropped", r.Local == null);
+        l = new Locator(atlas); text[4] = ""; r = Readout.Parse(text, atlas, null);
+        Check("one look at the screen isn't enough", !l.Seen(r, now) && l.Seen(r, now.AddSeconds(2)) && (string)l.State(now)["read_by"] == "screen");
+
+        // Windows' own text recognition, on text drawn over a bright and uneven background.
+        if (!ScreenText.Ready) { Console.WriteLine("skip  no text recognition on this machine"); return; }
+        text[4] = "CamPos Planet Zone: 100000.000000 -200000.000000 193000.000000";
+        foreach (int size in new[] { 12, 14, 20 })
+            using (var shot = new System.Drawing.Bitmap(size * 60, size * 26))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(shot)) using (var font = new System.Drawing.Font("Consolas", size, System.Drawing.GraphicsUnit.Pixel))
+                using (var back = new System.Drawing.Drawing2D.LinearGradientBrush(new System.Drawing.Rectangle(0, 0, shot.Width, shot.Height), System.Drawing.Color.FromArgb(20, 24, 40), System.Drawing.Color.FromArgb(150, 130, 100), 30f))
+                {
+                    g.FillRectangle(back, 0, 0, shot.Width, shot.Height); g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                    for (int i = 0; i < text.Length; i++) g.DrawString(text[i], font, System.Drawing.Brushes.White, shot.Width - g.MeasureString(text[i], font).Width - 4, 6 + i * size * 1.25f);
+                }
+                var lines = ScreenText.Read(shot); r = Readout.Parse(lines, atlas, "Stanton");
+                bool ok = r.Body == daymar && r.Local != null && (r.Local.Value - spot).Length < 1;
+                Check("reads debug text " + size + " dots high off the screen", ok); if (!ok) foreach (string line in lines) Console.WriteLine("        " + line);
+            }
+    }
+
     // Whole path against the simulated game.
     static void Link()
     {
         var s = new Settings { Demo = true };
         var link = new GameLink(s);
         Map snap = null;
-        for (int i = 0; i < 50; i++) { Thread.Sleep(100); snap = link.Snapshot(); if (((List<object>)link.Actions()["actions"]).Count > PowerKeys.Names.Length) break; }
+        for (int i = 0; i < 50; i++) { Thread.Sleep(100); snap = link.Snapshot(); if (((List<object>)link.Actions()["actions"]).Count > PowerKeys.Names.Length + 1) break; }
         Check("demo goes live", (string)((Map)snap["link"])["status"] == "live");
         Check("lights turn off", (bool)link.Trigger("v_lights_off", 0)["ok"]);
         Thread.Sleep(300);
@@ -81,11 +151,15 @@ static class Tests
         var moves = (Map)link.Snapshot()["power_moves"];
         Check("power moves are counted from the maximum and from the default", string.Join(",", (int[])moves["weapons"]) == "1,-1" && string.Join(",", (int[])moves["shields"]) == "0,1");
         link.Trigger("power_reset", 0);
+        link.Trigger("show_location", 0);
+        Check("the demo has a position to show", (string)((Map)link.Snapshot()["position"])["read_by"] == "command");
         Check("reset clears the power moves", string.Join(",", (int[])((Map)link.Snapshot()["power_moves"])["weapons"]) == "0,0");
         s.Demo = false;
         Check("power keys are off until turned on", ((string)link.Trigger("power_weapons_up", 0)["text"]).StartsWith("Turn on"));
         s.PowerKeys = true; PowerKeys.Game = "no such program";
         Check("no key is pressed unless the game is in front", ((string)link.Trigger("power_weapons_up", 0)["text"]).StartsWith("Click into"));
+        Check("the location button is off until turned on", ((string)link.Trigger("show_location", 0)["text"]).StartsWith("Turn on"));
+        s.Locate = true; Check("nothing is typed unless the game is in front", ((string)link.Trigger("show_location", 0)["text"]).StartsWith("Click into")); s.Locate = false;
         s.PowerKeys = false; s.Demo = true;
         Check("self-destruct is never forwarded", !(bool)link.Trigger("v_self_destruct", 0)["ok"]);
 
