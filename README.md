@@ -80,7 +80,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | CONF Configuration | HUD, IFCS and aiming settings | Settings without a button are view only |
 | FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
 | QTM Quantum | Spool, calibration, destination, time left | Setting a route |
-| MAP Star map | Where you are, drawn over the planets, moons, stations and places of Stanton, Pyro and Nyx, with distances | Your coordinates, so see [Star map](#star-map) |
+| MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, and distances | Your coordinates, so see [Star map](#star-map) |
 | MINE Mining | Mining mode, laser type, modules, jettison | Laser power, rock and cargo readings |
 | SALV Salvage | Salvage mode, heads, modifiers, beam spacing | Beam output and cargo readings |
 | CREW Crew seat | Seat, role, operator modes, remote turrets | |
@@ -116,6 +116,12 @@ The API can only switch systems on and off. For priority, the hub presses the ga
 
 ## Star map
 
+Drag to turn a planet or the whole system, pinch or use the wheel to zoom, and tap a planet twice to open it. Two fingers, or the right mouse button, move the system view.
+
+The planets and moons show the game's real terrain, lit from where their star stands right now. The pictures are our own drawings from its height data, because
+the game's own artwork can't be shared here. Mountains are drawn four times too tall so they show. Colors in Stanton follow the game's; in Pyro and Nyx they are a guess.
+Crusader, ArcCorp and Pyro V have no height data, so they are plain. The maps are about 1 to 7 km per dot, so buildings and small craters don't show.
+
 The API names the place you're at and gives speed and heading, but no coordinates. The map says which kind of position it shows:
 
 - **Exact:** just read, in one of the two ways below.
@@ -134,7 +140,7 @@ There is no promise how Cloud Imperium Games treats them, so using them is your 
   A position counts only when several readings agree.
 
 Planets and moons spin, so after `/showlocation` the spot on the ground can be out by a few kilometers. A screen reading doesn't have that problem, and corrects it for that planet until you quit the hub.
-The map is from Alpha 5.0 (build in `src/map.json`), and a patch can move things. Its data comes from StarOrg Lab and StarOrg Codex, under the MIT license: see [THIRD-PARTY.md](THIRD-PARTY.md).
+The map is from Alpha 5.0 (build in `src/map.json`), and a patch can move things. `tools/planets.py` draws the terrain maps in `src/planets`. Its data comes from StarOrg Lab and StarOrg Codex, under the MIT license: see [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Ship outlines
 

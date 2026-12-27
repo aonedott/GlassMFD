@@ -117,6 +117,13 @@ static class Web
         if (r.Route == "GET /") Reply(r.Out, "200 OK", "text/html; charset=utf-8", Page);
         else if (r.Route == "GET /ships.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Ships);
         else if (r.Route == "GET /map.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Chart);
+        else if (r.Route.StartsWith("GET /planets/", StringComparison.Ordinal))
+        {
+            // Only names built into the program exist, so a made-up path finds nothing.
+            byte[] b = Load("planets." + r.Route.Substring(13));
+            if (b.Length == 0) return false;
+            Reply(r.Out, "200 OK", r.Route.EndsWith(".json", StringComparison.Ordinal) ? "application/json; charset=utf-8" : "image/webp", b);
+        }
         else if (r.Route == "GET /manifest.json")
             Reply(r.Out, "200 OK", "application/manifest+json", Encoding.UTF8.GetBytes(Json(new Map { { "name", "Glasspit" }, { "short_name", "Glasspit" }, { "start_url", "/" }, { "display", "fullscreen" },
                 { "background_color", "#0c0f0e" }, { "theme_color", "#0c0f0e" }, { "icons", new[] { new Map { { "src", "/icon.png" }, { "sizes", "192x192" }, { "type", "image/png" } } } } })));

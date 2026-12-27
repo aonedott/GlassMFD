@@ -212,6 +212,7 @@ static class Tests
             new HubServer(s, new GameLink(s), P, net);
             Http("GET", lan + "/", null, null, out st);
             Check("closed to the network until a device is added", st == 0);
+            Check("planet maps are served, and nothing beside them", Http("GET", pc + "/planets/index.json", null, null, out st).Contains("Stanton2b") && st == 200 && Http("GET", pc + "/planets/Stanton2b.webp", null, null, out st).Length > 1000 && Http("GET", pc + "/planets/../settings.json", null, null, out st).IndexOf("passphrase") < 0 && st != 200);
             Check("ship outlines are served", Http("GET", pc + "/ships.js", null, null, out st).Contains("anvl_hornet_f7c_mk2") && st == 200);
 
             string code = NewCode(P);

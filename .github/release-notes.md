@@ -1,4 +1,7 @@
 **New in this version**
+- The star map is in 3D. Planets and moons show the game's real terrain, drawn from its height data, and turn when you drag them. The whole system can be turned too.
+
+**From v0.3.0**
 - Star map: your position among the planets, moons, stations and places of Stanton, Pyro and Nyx, marked as exact or as an estimate with its margin.
 - Two optional ways to read an exact position, both off until you turn them on: a button that sends `/showlocation`, and reading the `r_DisplayInfo 2` text from the screen. They aren't part of the game's official app support. See [Star map](https://github.com/aonedott/GlassMFD#star-map).
 
