@@ -46,6 +46,7 @@ A code works once and lasts five minutes. Devices stay paired until you remove t
 - Only home-network addresses are answered. Don't forward port 8950 on your router.
 - The companion's connection is encrypted and tied to your hub's certificate when it pairs.
 - The browser connection is plain HTTP, so someone on the same network could read it and reuse its pairing. Use it on a network you trust, or open the address with `https://` and accept the certificate warning.
+- The clipboard and the screen are never read unless you turn on the star map's options, and only the position found is shared with your paired devices.
 - Paired devices see telemetry and can press buttons. They can't see the passphrase or change the hub's settings.
 
 ## Several devices at once
@@ -79,6 +80,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | CONF Configuration | HUD, IFCS and aiming settings | Settings without a button are view only |
 | FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
 | QTM Quantum | Spool, calibration, destination, time left | Setting a route |
+| MAP Star map | Where you are, drawn over the planets, moons, stations and places of Stanton, Pyro and Nyx, with distances | Your coordinates, so see [Star map](#star-map) |
 | MINE Mining | Mining mode, laser type, modules, jettison | Laser power, rock and cargo readings |
 | SALV Salvage | Salvage mode, heads, modifiers, beam spacing | Beam output and cargo readings |
 | CREW Crew seat | Seat, role, operator modes, remote turrets | |
@@ -111,6 +113,28 @@ The API can only switch systems on and off. For priority, the hub presses the ga
 - If you changed those keys in the game, set them back to the defaults. The keys are in `PowerKeys` in `src/Game.cs`.
 - If the game runs as administrator, Windows drops the presses unless the hub does too.
 - The game doesn't report the current split. The bars count the moves made from Glasspit since you boarded or pressed **Reset**; the real levels are on the ship's own power screen.
+
+## Star map
+
+The API names the place you're at and gives speed and heading, but no coordinates. The map says which kind of position it shows:
+
+- **Exact:** just read, in one of the two ways below.
+- **Estimate:** moved along from the last reading or named place by speed and heading, or placed along a quantum jump by the distance left. The dashed circle is how far off it could be. An estimate that has drifted too far is dropped.
+- **Area only:** the game names a planet or region and nothing more is known.
+
+Two options in the hub's settings read an exact position. Both are off until you turn them on, and **neither is part of the game's official app support**.
+There is no promise how Cloud Imperium Games treats them, so using them is your choice.
+
+- **Location button:** each tap on **Show my location** opens the game's chat, types `/showlocation`, sends it and closes the chat, then reads the coordinates the game copies.
+  It works only while Star Citizen is the active window, at most every three seconds, and never by itself. It replaces what you last copied.
+  While this is on, the hub looks at newly copied text when the game is the active window, and ignores anything that isn't the game's exact coordinates line.
+  Try it first while landed: if the chat doesn't open with Enter, the game would take the typed letters as its own keys.
+- **Read my position from the screen:** open the game's console with `~`, type `r_DisplayInfo 2` and press Enter, once each time you start the game. Run the game in borderless window mode.
+  The hub reads that text in the top right corner every two seconds while the game is the active window, with the text recognition in Windows. Pictures stay in memory and are never saved or sent.
+  A position counts only when several readings agree.
+
+Planets and moons spin, so after `/showlocation` the spot on the ground can be out by a few kilometers. A screen reading doesn't have that problem, and corrects it for that planet until you quit the hub.
+The map is from Alpha 5.0 (build in `src/map.json`), and a patch can move things. Its data comes from StarOrg Lab and StarOrg Codex, under the MIT license: see [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Ship outlines
 

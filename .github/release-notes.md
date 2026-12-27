@@ -1,4 +1,8 @@
 **New in this version**
+- Star map: your position among the planets, moons, stations and places of Stanton, Pyro and Nyx, marked as exact or as an estimate with its margin.
+- Two optional ways to read an exact position, both off until you turn them on: a button that sends `/showlocation`, and reading the `r_DisplayInfo 2` text from the screen. They aren't part of the game's official app support. See [Star map](https://github.com/aonedott/GlassMFD#star-map).
+
+**From v0.2.0**
 - Shields shows the ship you're flying, with outlines for about 250 ships and vehicles.
 - Power has drag columns for weapons, thrusters and shields, and shows every system the game reports. Moving power presses the game's F5 to F8 keys, so turn on **Power priority keys** in the hub's settings first.
 
@@ -10,5 +14,6 @@
 There is nothing to install. The [README](https://github.com/aonedott/GlassMFD#start) has the setup steps.
 
 - The programs aren't code-signed, so Windows may warn that the publisher is unknown. They are built from this repository by GitHub, and you can build them yourself with `build.cmd`.
+- The star map's data is from [StarOrg](https://github.com/voidput/starorg-lab) under the [MIT license](https://github.com/aonedott/GlassMFD/blob/main/THIRD-PARTY.md).
 - They have been tested with the built-in demo ship, not yet with the real game.
 - **Updating:** quit both programs and replace the files. Keep `settings.json` and `companion.json` so your devices stay paired.

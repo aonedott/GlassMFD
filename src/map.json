@@ -1,4 +1,4 @@
-{"about":"Planets, moons and places in metres. Star centred, or turning with the body when one is named. From StarOrg Lab and StarOrg Codex (MIT, see README), map build 5.0.205.51942",
+{"about":"Planets, moons and places in metres. Star centred, or turning with the body when one is named. From StarOrg Lab and StarOrg Codex (MIT, Copyright (c) 2026 voidput and StarOrg Tools, see THIRD-PARTY.md in github.com/aonedott/GlassMFD), map build 5.0.205.51942",
 "bodies":[
 ["NyxStar","Nyx","star","Nyx",null,0,0,0,365600000,731200000,0,null],
 ["Nyx1","Nyx I","planet","Nyx",null,6469339220,-3794425469,0,1000000,2000000,2.48,117.378747],

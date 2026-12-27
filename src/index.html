@@ -145,7 +145,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .map[data-how=exact] .fix b{color:var(--accent)} .map:is([data-how=estimate],[data-how=jump],[data-how=place]) .fix b{color:var(--caution)}
 .sky{position:relative;height:clamp(240px,46vh,560px);background:var(--hull);border:1px solid var(--edge);overflow:hidden} .sky canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .zoom{position:absolute;right:8px;bottom:8px;display:grid;gap:6px} .zoom button{width:46px;height:46px;border:1px solid var(--edge);background:var(--key);font-size:24px;line-height:1}
-.map .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px} .map .acts>*{min-width:0;min-height:50px;padding:4px 8px} .map .acts .key small{display:none} .map .acts .key:not(:disabled){border-color:var(--accent)}
+.map .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px} .map .acts .key{grid-column:1/-1} .map .acts>*{min-width:0;min-height:50px;padding:4px 8px} .map .acts .key small{display:none} .map .acts .key:not(:disabled){border-color:var(--accent)}
 .target{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap} .target:empty{display:none} .target b{display:block;font-size:18px;font-weight:600} .target span{color:var(--dim);font-size:14px} .target .act{margin-left:auto}
 .near .row{width:100%;min-height:44px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;text-align:left} .near .row span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis} .map h2:empty{display:none}
 
@@ -538,7 +538,9 @@ function mountMap(m) {
 <div class="acts"><button class="act">Whole system</button><button class="act">Follow me</button></div>
 <div class="target"></div><div class="off stack"></div><h2></h2><div class="near"></div>`;
   const q = s => box.querySelector(s), [state, detail] = q('.fix').children, canvas = q('canvas'), target = q('.target'), off = q('.off'), near = q('.near'), title = q('h2'), [whole, mine] = q('.acts').children;
-  const locate = makeKey(go('Show my location', 'show_location')); q('.acts').append(locate); m.keys.push(locate);
+  const locate = makeKey(go('Show my location', 'show_location')); q('.acts').prepend(locate);
+  // The hub can type the command but only the game can answer it, so say when no coordinates came back.
+  locate.addEventListener('click', () => setTimeout(() => { const p = S.position; if (canvas.isConnected && !$('note').classList.contains('show') && !(p?.read_by === 'command' && p.read_age < 8)) note("No coordinates came back. Check the game's chat.") }, 5000)); m.keys.push(locate);
   // view: a body id, or null for the star system; mid: what is in the middle, in metres; scale: pixels a metre
   let data, view = null, mid = [0, 0], scale = 0, follow = true, picked = null, drawn = [], size = 0, nearAt = 0, nearHtml, offShown;
   const sys = () => S.position?.system || 'Stanton';
@@ -569,9 +571,9 @@ function mountMap(m) {
     c.font = '500 13px ' + getComputedStyle(box).fontFamily; c.textBaseline = 'middle';
     const labels = []; drawn = [];
     const label = (t, x, y, r, col) => {
-      const s = t.name || t, wide = c.measureText(s).width, l = x + r + 5 + wide > w - 2 ? x - r - 5 - wide : x + r + 5;
-      if (labels.some(b => l < b[2] + 4 && l + wide > b[0] - 4 && y - 8 < b[3] && y + 8 > b[1])) return;
-      labels.push([l, y - 8, l + wide, y + 8]); c.fillStyle = col; c.fillText(s, l, y);
+      const wide = c.measureText(t.name).width, free = l => l > 2 && l + wide < w - 2 && !labels.some(b => l < b[2] + 4 && l + wide > b[0] - 4 && y - 8 < b[3] && y + 8 > b[1]);
+      const l = [x + r + 5, x - r - 5 - wide].find(free); if (l == null) return;
+      labels.push([l, y - 8, l + wide, y + 8]); c.fillStyle = col; c.fillText(t.name, l, y);
     };
     const dot = (t, x, y) => {
       if (x < -20 || y < -20 || x > w + 20 || y > h + 20) return;
@@ -620,8 +622,8 @@ function mountMap(m) {
       }
       if (p?.at) me(X(p.at[0]), Y(p.at[1]), null, p.how === 'exact' ? 0 : p.error * scale);
       else if (p?.body && data.by.has(p.body)) { const t = data.by.get(p.body); c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeStyle = text; c.beginPath(); c.arc(X(t.at[0]), Y(t.at[1]), Math.max(14, t.r * scale + 6), 0, 7); c.stroke(); c.setLineDash([]) }
-      const rank = t => t === picked ? 0 : ['star', 'planet', 'jump', 'moon', 'station'].indexOf(t.kind) + 1 || 9;
-      for (const [t, x, y, r = 5] of [...drawn].sort((a, z) => rank(a[0]) - rank(z[0]))) if (x > 0 && y > 0 && x < w && y < h) label(t, x, y, Math.min(r, 60), rank(t) < 3 ? text : dim);
+      const rank = t => t === picked ? 0 : ['planet', 'star', 'jump', 'moon', 'station'].indexOf(t.kind) + 1 || 9;
+      for (const [t, x, y, r = 5] of [...drawn].sort((a, z) => rank(a[0]) - rank(z[0]))) if (x > 0 && y > 0 && x < w && y < h && (rank(t) < 3 || scale > fitted() * 2.5)) label(t, x, y, Math.min(r, 60), rank(t) < 3 ? text : dim);
     }
   }
   const fitted = () => { const s = scale, o = mid; fit(); const f = scale; scale = s; mid = o; return f };
