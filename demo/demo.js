@@ -88,6 +88,14 @@
     own.version++; try { localStorage.setItem('demo pages', JSON.stringify(own)) } catch {} return { version: own.version };
   }
 
+  // What is fitted to each ship, picked on the power page.
+  let fits = { version: 1, ships: {} };
+  const keptFits = () => { try { fits = JSON.parse(localStorage.getItem('demo loadouts')) || fits } catch {} }; keptFits(); addEventListener('storage', keptFits);
+  function saveFit({ ship, fit }) {
+    if (Object.keys(fit).length) fits.ships[ship] = fit; else delete fits.ships[ship];
+    fits.version++; try { localStorage.setItem('demo loadouts', JSON.stringify(fits)) } catch {} return { version: fits.version };
+  }
+
   const { sin, cos, abs, min, max } = Math, place = n => ({ id: n, display_name: n }), avail = active => ({ enabled: true, active });
   const deploy = k => { const busy = moving[k] > Date.now(); return on[k] ? busy ? 2 : 3 : busy ? 4 : 1 };
   function frame() {
@@ -106,7 +114,7 @@
     if (flying) { q.eta_seconds = 28 - quantum; q.remaining_distance_m = (28 - quantum) * 1.4e9 }
     const ms = 13.5 + 2 * sin(t / 7) + sin(t / 2.3) + (t % 23 < 1.5 ? 9 : 0);
     return {
-      own_pages: own.version, log: { version, count: trips.length, saving: 'demo', now: trip && summary(trip) }, power_moves: moves, silenced, position: position(q, now), link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
+      own_pages: own.version, loadouts: fits.version, log: { version, count: trips.length, saving: 'demo', now: trip && summary(trip) }, power_moves: moves, silenced, position: position(q, now), link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
       vehicle: { state: {
         name: 'Anvil F7C Hornet Mk II', class_name: 'ANVL_Hornet_F7C_Mk2', manufacturer: 'Anvil Aerospace', type: 1, lights_enabled: on.power && on.lights, health: .93,
         doors: { open_state: on.open ? 1 : 2, lock_state: on.bolted ? 2 : 1 },
@@ -136,7 +144,7 @@
   window.fetch = async (url, options) => {
     if (!String(url).startsWith('/api/')) return web(url, options);
     const body = options?.body ? JSON.parse(options.body) : {}, path = String(url).replace('/api/', '');
-    const answer = path === 'me' ? { role: 'device', hub: 'Demo', paired: true } : path === 'actions' ? { version: 1, actions } : path === 'action' ? trigger(body.name) : path === 'pages' ? own : path === 'page' ? savePage(body) : /^history/.test(path) ? history(path.slice(8), options?.body && body) : {};
+    const answer = path === 'me' ? { role: 'device', hub: 'Demo', paired: true } : path === 'actions' ? { version: 1, actions } : path === 'action' ? trigger(body.name) : path === 'pages' ? own : path === 'page' ? savePage(body) : path === 'loadouts' ? fits : path === 'loadout' ? saveFit(body) : /^history/.test(path) ? history(path.slice(8), options?.body && body) : {};
     return new Response(JSON.stringify(answer), { headers: { 'Content-Type': 'application/json' } });
   };
   window.showPage = id => mfds[0]?.show(id); // the site's tiles use this
