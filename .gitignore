@@ -7,3 +7,4 @@ settings.json*
 companion.json*
 pair-error.txt
 _site/
+/target/

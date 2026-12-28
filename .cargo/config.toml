@@ -1,0 +1,3 @@
+# The programs must run on a PC with nothing installed, so the C runtime goes inside them.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
