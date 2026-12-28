@@ -207,7 +207,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .editing .tile{cursor:grab;touch-action:none;outline:1px dashed var(--edge);outline-offset:2px} .editing .tile>:first-child{pointer-events:none} .editing .tile.picked{outline:2px solid var(--accent)} .editing .tile:focus-visible{outline:2px solid var(--text)}
 .editing .grip{display:block;position:absolute;right:-6px;bottom:-6px;width:36px;height:36px;cursor:nwse-resize;touch-action:none} .grip::after{content:"";position:absolute;right:0;bottom:0;width:16px;height:16px;border:solid var(--accent);border-width:0 4px 4px 0}
 .editing .tile.held{z-index:3;cursor:grabbing;opacity:.86} .ghost{border:2px dashed var(--accent);pointer-events:none}
-.slot{min-width:0;padding:0;border:1px dashed var(--edge);background:none;color:var(--dim);font-size:20px;opacity:.55}
+.slot{min-width:0;padding:0;border:1px dashed var(--edge);background:none;color:var(--dim);font-size:20px;opacity:.55} .grid:has(.held) .slot{visibility:hidden}
 @container own (min-width:620px){.bench{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:center;gap:16px}}
 @media (max-height:560px){.picker{height:98vh;max-height:none;scroll-padding-top:130px} .picker .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:10px 0 8px} .picker .heads{display:contents} .picker .heads .act{grid-area:1/2} .picker .top .hint{grid-area:3/1/4/3} .own{--row-least:36px;gap:6px} .own .bench .act,.own .chosen{min-height:40px}}
 #ownPages{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))} .both{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:4px} .both .act:last-child{display:grid;place-items:center;padding:0} .both svg{width:20px;height:20px}

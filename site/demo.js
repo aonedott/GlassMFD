@@ -140,4 +140,5 @@
     return new Response(JSON.stringify(answer), { headers: { 'Content-Type': 'application/json' } });
   };
   window.showPage = id => mfds[0]?.show(id); // the site's tiles use this
+  window.newPage = () => { if (mfds[0] && !document.querySelector('dialog[open]')) custom.create(mfds[0]) }; // and its button for own pages
 })();

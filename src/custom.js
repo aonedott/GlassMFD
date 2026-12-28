@@ -456,7 +456,7 @@ const custom = (() => {
   }
 
   return {
-    load,
+    load, create,
     get works() { return !!standard },
     /** The hub counts changes to the pages, so a new number means fetching them again. */
     follow(v) { if (v == null || v === version) return; version = v; load().catch(() => { version = null }) },
