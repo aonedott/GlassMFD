@@ -47,5 +47,6 @@ $rows = foreach ($round in 1..$Rounds) { foreach ($name in $Builds.Keys) {
     Stop-Process -Id $hub.Id -Force; Family | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Sleep 2
     Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
 } }
-$rows | Format-Table -AutoSize | Out-String -Width 260
+$rows | Select-Object * -ExcludeProperty 'Edge split', Updates | Format-Table -AutoSize | Out-String -Width 200
+$rows | Where-Object Updates | ForEach-Object { "$($_.Build): new data $($_.Updates) a second; Edge % of a core: $($_.'Edge split')" }
 if ($env:GITHUB_STEP_SUMMARY) { $rows | ConvertTo-Json | Add-Content $env:GITHUB_STEP_SUMMARY }

@@ -39,8 +39,9 @@ header{display:flex;align-items:center;gap:8px 16px;padding:8px 12px;flex-wrap:w
 
 main{flex:1;min-height:0;display:grid;gap:10px;padding:0 10px 10px}
 .mfd{min:0;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--glass);border-radius:14px;border:2px solid var(--edge);overflow:hidden}
-.view{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.view{flex:1;min-height:0;overflow:auto;touch-action:pan-y;padding:14px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
 .read{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.read>*,.readout>:not(.lines){pointer-events:none} /* these are redrawn all the time, and a swipe that starts on one must not end with it */
 .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
 .key{min-height:62px;padding:6px 8px;border-radius:8px;border:1px solid var(--edge);background:var(--key);display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;position:relative;overflow:hidden;line-height:1.15;touch-action:manipulation}
@@ -154,6 +155,20 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .about [aria-expanded] span:first-child::before{content:"+";display:inline-block;width:1.1em;color:var(--accent)} .about [aria-expanded=true] span:first-child::before{content:"\2212"} .fold{padding-left:1.1em}
 .find input{-webkit-appearance:none;appearance:none} .chips{display:flex;flex-wrap:wrap;gap:6px} .chips .act{min-height:44px;padding:4px 12px} .chips .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
 
+/* ship overview: readings either side of the ship, or under it where there is no room */
+.over{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:10px;container-type:inline-size}
+.over .states{display:flex;flex-wrap:wrap;gap:6px;justify-content:center} .over .states span{flex:0 1 auto;min-width:58px;padding:4px 8px;text-align:center;font-size:13px;line-height:1.2;border:1px solid var(--edge);border-radius:min(var(--r,3px),8px);color:var(--dim);text-transform:var(--case,none)}
+.over .states .on{background:var(--accent);border-color:var(--accent);color:var(--ink)} .over .states .busy{border-color:var(--caution);color:var(--caution)}
+.around{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"mid mid" "left right";gap:12px 22px}
+.around .mid{grid-area:mid;min-width:0;display:grid;align-content:center;justify-items:center} .around .left{grid-area:left} .around .right{grid-area:right} .around :is(.left,.right){display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:9px;min-width:0}
+.mid .course{padding:1px 14px;border:2px solid var(--accent);color:var(--accent);font-size:19px;font-weight:600;line-height:1.3} .mid .tape{max-width:440px;margin-top:4px} .mid .doing{color:var(--accent);letter-spacing:.08em;text-transform:var(--case,none)}
+.scene{display:block;width:100%;max-height:56vh} .scene path{stroke-linejoin:round} .scene .cut{fill:var(--key);stroke:var(--accent);stroke-width:.7} .scene .off{fill:var(--accent);fill-opacity:.1;stroke:var(--accent);stroke-opacity:.35;stroke-width:.4} .scene .lit{fill:var(--accent)} .scene .low{fill:var(--caution)} .scene .bad{fill:var(--danger)}
+.meter{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px 6px} .meter span{color:var(--dim);font-size:14px;text-transform:var(--case,none)} .meter b{font-weight:500;font-size:19px;line-height:1.1;white-space:nowrap} .meter b small{color:var(--dim);font-size:13px;font-weight:400}
+.meter.main{grid-template-columns:1fr} .meter.main b{font-size:clamp(32px,9cqi,46px);line-height:1;font-weight:600;color:var(--accent)}
+.meter u{grid-column:1/-1;height:7px;background:var(--key);overflow:hidden} .meter.main u{height:12px} .meter u i{display:block;height:100%;background:var(--accent)} .meter.low u i{background:var(--caution)} .meter.bad u i{background:var(--danger)} .meter.low b{color:var(--caution)} .meter.bad b{color:var(--danger)}
+@container (max-width:330px){.around{column-gap:16px} .meter:not(.main) small{display:none} .meter span{font-size:13px;letter-spacing:0}}
+@container (min-width:600px){.around{grid-template-columns:minmax(120px,1fr) minmax(0,3.6fr) minmax(120px,1fr);grid-template-areas:"left mid right"} .meter.main b{font-size:clamp(34px,5.4cqi,56px)}}
+
 .log{display:grid;gap:14px;container-type:inline-size} .log .stack{min-width:0} .log .pairs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))} .log .rows{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))} .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} .seg .act{min-height:46px;padding:0 4px} .seg .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
 .take{color:var(--dim)} .take b{font-size:clamp(28px,11cqi,54px);line-height:1.1;font-weight:600;color:var(--accent);margin-right:4px} .date{color:var(--text)}
 .entry{width:100%;align-items:center;justify-content:flex-start;text-align:left} button.entry{background:none;border-width:0 0 1px;border-style:solid;min-height:48px}
@@ -167,6 +182,37 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 [data-skin=hornet] :is(.modes,.pad) .key{padding-inline:0} [data-skin=hornet] .modes .key{font-size:14px;letter-spacing:0} [data-skin=hornet] :is(.modes,.pad) .key span{overflow-wrap:normal}
 .mine .state .row span:last-child{white-space:normal;text-align:right}
 .sig{display:grid;gap:8px} .sig output{font-size:34px;line-height:1.2;font-weight:600;color:var(--accent);min-height:42px} .pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px} .pad .key{min-height:50px;padding:0;font-size:20px} .pad .key small{display:none}
+
+/* ---------- the player's own pages: a grid of tiles, each holding one button or readout ---------- */
+.own{--row-least:44px;flex:1 0 auto;display:flex;flex-direction:column;gap:10px;container:own/inline-size}
+.grid{position:relative;flex:1 0 auto;display:grid;grid-auto-flow:row dense;gap:8px} .slots{display:contents}
+.tile{position:relative;min-width:0;min-height:0;container-type:size} .grip{display:none}
+.own .tile>.key{width:100%;height:100%;min-height:0;padding:2px 4px;font-size:max(11px,min(var(--unit),160cqi/var(--n)));letter-spacing:0} .own .tile>.key span{overflow-wrap:normal} .own .tile>.key small{font-size:.86em} @container (max-height:50px){.own .tile>.key{padding-block:0;line-height:1.05}}
+.readout{height:100%;display:flex;flex-direction:column;overflow:hidden;padding:.3em 4px 0;border-top:1px solid var(--edge)}
+.readout>span{font-size:max(11px,min(var(--unit)*.92,138cqi/var(--l)));line-height:1.25;color:var(--dim);letter-spacing:0;text-transform:var(--case,none);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readout>b{font-size:clamp(13px,min(150cqi/var(--n),88cqb - var(--unit)*1.6),84px);line-height:1.08;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .readout>b small{font-size:max(.42em,12px);font-weight:400;color:var(--dim);margin-left:.3em}
+.readout.value>b{display:flex;flex-wrap:wrap;align-items:baseline;height:1.08em} /* a unit without room wraps out of sight */ .readout.value>b,.readout>.lit{color:var(--accent)} .readout.state>b:not(.lit){color:var(--dim)}
+.readout.words{justify-content:end;border:solid var(--edge);border-width:0 0 2px} .readout h2{font-size:clamp(13px,min(170cqi/var(--n),62cqb),44px);line-height:1.15;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readout.html{padding:0;border:0} .readout.html:has(>b){padding:.3em 4px 0;border-top:1px solid var(--edge)} .own .tile :is(.dial,.tape){flex:1;width:100%;height:100%;min-height:0;max-height:none} .own .tile .graph{height:100%}
+.own .tile .bar{grid-template:auto auto/minmax(0,1fr) auto;gap:.3em 8px;font-size:var(--unit)} .own .tile .bar u{grid-area:2/1/3/3} .own .tile .bar span{grid-row:1;font-size:max(11px,min(var(--unit)*.92,110cqi/var(--l)));letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .own .tile .bar span:last-child{--l:5;font-size:min(var(--unit)*1.1,110cqi/var(--l));overflow:visible}
+.lights{height:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px} .own .lights .lamp{height:auto;min-height:0;font-size:min(var(--unit),14px)} [data-skin=hornet] .lights .lamp.ok{background:var(--lit);box-shadow:inset 0 0 0 2px var(--accent)}
+.own .cells{height:100%;grid-template-columns:repeat(auto-fit,minmax(max(23%,80px),1fr))} .own .cells div{padding:2px 8px;display:flex;flex-direction:column;justify-content:center;overflow:hidden} .own .cells span{font-size:calc(var(--unit)*.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lines{height:100%;overflow:auto;scrollbar-width:none;font-size:var(--unit)} .own .lines .row{padding-block:.35em} .lines .row span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job{display:grid;gap:2px;font-size:var(--unit);line-height:1.25} .job b{font-weight:600} .job span{color:var(--dim)}
+.panel,.panel>*{height:100%} .panel :is(.over,.around,.mid){display:block;height:100%} .panel .over :is(.states,.left,.right,.mid>:not(.scene)){display:none} .panel .scene{height:100%;max-height:none} .panel>.power{display:flex;flex-direction:column} .panel .cols{flex:1;min-height:0} .panel .col{grid-template-rows:auto minmax(0,1fr) auto;min-height:0} .panel .track{height:auto;min-height:0} .panel .head{font-size:min(16px,5.4cqi);letter-spacing:0} .own .panel .ends .key{font-size:min(14px,5cqi);letter-spacing:0;padding:0} .panel>.power>:is(.hint,.cells){display:none}
+.panel .map{grid-template-rows:auto minmax(0,1fr)} .panel .map>:not(.fix,.sky){display:none} .panel .fix{flex-wrap:nowrap;font-size:var(--unit);min-height:0;overflow:hidden;white-space:nowrap} .panel .fix b{font-size:inherit} .panel .fix span{min-width:0;overflow:hidden;text-overflow:ellipsis} .panel .sky{height:auto;min-height:0}
+/* while a page is being changed */
+.bench{display:grid;gap:8px} .bench .act{min-height:46px;padding:0 10px;flex:1;min-width:0} .bench .acts{flex-wrap:nowrap;gap:6px} .bench :disabled{opacity:.4;cursor:default}
+.chosen{display:flex;align-items:center;gap:6px;min-height:46px} .chosen b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .chosen .act{flex:none}
+.editing .tile{cursor:grab;touch-action:none;outline:1px dashed var(--edge);outline-offset:2px} .editing .tile>:first-child{pointer-events:none} .editing .tile.picked{outline:2px solid var(--accent)} .editing .tile:focus-visible{outline:2px solid var(--text)}
+.editing .grip{display:block;position:absolute;right:-6px;bottom:-6px;width:36px;height:36px;cursor:nwse-resize;touch-action:none} .grip::after{content:"";position:absolute;right:0;bottom:0;width:16px;height:16px;border:solid var(--accent);border-width:0 4px 4px 0}
+.editing .tile.held{z-index:3;cursor:grabbing;opacity:.86} .ghost{border:2px dashed var(--accent);pointer-events:none}
+.slot{min-width:0;padding:0;border:1px dashed var(--edge);background:none;color:var(--dim);font-size:20px;opacity:.55} .grid:has(.held) .slot{visibility:hidden}
+@container own (min-width:620px){.bench{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:center;gap:16px}}
+@media (max-height:560px){.picker{height:98vh;max-height:none;scroll-padding-top:130px} .picker .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:10px 0 8px} .picker .heads{display:contents} .picker .heads .act{grid-area:1/2} .picker .top .hint{grid-area:3/1/4/3} .own{--row-least:36px;gap:6px} .own .bench .act,.own .chosen{min-height:40px}}
+#ownPages{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))} .both{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:4px} .both .act:last-child{display:grid;place-items:center;padding:0} .both svg{width:20px;height:20px}
+.popup .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)} .popup .pick .act{min-width:0;overflow-wrap:anywhere} .popup h2{margin:0 0 8px} .act.danger{border-color:var(--danger);color:var(--danger)}
+.picker{width:min(860px,96vw);height:92vh;padding-top:0;scroll-padding-top:230px} .top{position:sticky;top:0;z-index:1;padding:16px 0 10px;background:var(--glass)} .heads{display:flex;align-items:center;justify-content:space-between;gap:12px}
 
 /* ---------- F7 Hornet Mk II skin, after the in-game screens of Alpha 4.7 ---------- */
 [data-skin=hornet]{--hull:#05090b;--glass:#0b1c25;--key:#16323a;--edge:#3d7f78;--dim:#86b5ae;--text:#c9f3ea;--accent:#6fdcc0;--ink:#062a26;--caution:#f5d970;--danger:#ff5138;
@@ -382,7 +428,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
     <label class="check"><input type="checkbox" id="powerKeys"><span>Power priority keys<br><small>Lets the Power page press F5 to F8 in the game, the default power keys. Works only while the game is the active window.</small></span></label>
     <label class="check"><input type="checkbox" id="locate"><span>Location button<br><small>One tap on the Star map types /showlocation into the game's chat and reads the coordinates the game copies. That replaces what you last copied. Not part of the game's official app support, so using it is your choice.</small></span></label>
     <label class="check"><input type="checkbox" id="readScreen"><span>Read my position from the screen<br><small>Reads the text of the game's r_DisplayInfo 2 view, top right, every two seconds. Pictures are never saved or sent. Needs borderless window mode. Also not official.</small></span></label>
-    <div id="picBox" class="stack"><h2>Planet pictures</h2><p class="hint" id="picText" role="status"></p><p class="hint"><a href="https://github.com/aonedott/GlassMFD#planet-pictures" target="_blank" rel="noopener">Where to find them</a></p>
+    <div id="picBox" class="stack"><h2>Planet pictures</h2><p class="hint" id="picText" role="status"></p><p class="hint" id="picWhere"><a href="https://github.com/aonedott/GlassMFD#planet-pictures" target="_blank" rel="noopener">Where to find them</a></p>
       <div class="acts"><button class="act" type="button" id="picAdd">Add pictures or a zip</button><button class="act" type="button" id="picClear">Remove them</button></div><input type="file" id="picFile" multiple accept=".zip,.png,.jpg,.jpeg,.webp" hidden></div>
     <label class="check"><input type="checkbox" id="keepTrips"><span>Keep a trip history<br><small>Saves the time, money, ships and places of each trip in the history folder beside the hub. It stays on this PC, and your paired devices can look at it.</small></span></label>
     <button class="act" type="button" id="forget">Delete all trips</button>
@@ -392,12 +438,14 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
   <label id="countBox">Screens on this device<select id="count"><option value="0">Automatic</option><option value="-1">One MFD filling the window</option><option>1</option><option>2</option><option>3</option></select></label>
   <label>Style<select id="skin"><option value="ship">Match the ship I fly</option></select><small>Each maker's style is our own drawing, not a copy of the game's screens.</small></label>
   <label>Color<select id="theme"><option value="">Automatic</option></select></label>
+  <button class="act" type="button" id="ownOpen">Your own pages</button>
   <button class="act" type="button" id="warnOpen">Warnings and sounds</button>
   <div class="acts"><button class="act main" value="save">Save</button><button class="act" value="cancel" formnovalidate>Cancel</button><button class="act" type="button" id="full">Full screen</button></div>
   <p class="hint" id="sleep" hidden>If this screen goes dark while you play, turn off auto-lock in the device settings.</p>
   <p class="hint">Unofficial fan project, not affiliated with Cloud Imperium Games.</p>
 </form></dialog>
 <dialog id="menu"><div class="stack">
+  <div id="ownBox" hidden><h2>Your pages</h2><div class="pick" id="ownPages"></div></div>
   <div><h2>Screens the game has</h2><div class="pick" id="inGame"></div></div>
   <div><h2>More</h2><div class="pick" id="extra"></div></div>
   <div class="acts"><button class="act" id="menuClose">Close</button><button class="act" id="menuSettings">Settings</button><button class="act" id="menuWindow">Open in its own window</button></div>
@@ -429,6 +477,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 <script src="ships.js"></script>
 <script src="mining.js"></script>
 <script src="warnings.js"></script>
+<script src="custom.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search), panel = query.get('panel'); // the id of a window that never takes focus from the game
@@ -536,6 +585,90 @@ function shields() {
   const middle = ship ? `<g class="hull" transform="translate(150 130) scale(.94)"><path d="${ship[1]}"/><path class="in" d="${ship[2]}"/></g>` :
     `<text x="150" y="134" font-size="42" font-weight="600" style="fill:var(--accent)">${level}</text><text class="soft" x="150" y="156" font-size="15">${n ? 'shields' : 'no shields'}</text>`;
   return `<svg class="dial" viewBox="-36 -18 372 296" role="img" aria-label="${esc(V().name)}, shields ${level}">${g}${middle}</svg>` + (ship ? n ? bar('Shields', s.level) : missing('This one has no shields.') : '') + bar('Hull', V().health, .4);
+}
+
+/* ---------- ship overview ---------- */
+// The ship from behind and a little above, inside its ring of shields. x is to starboard, y to the nose and z up, in the units of ships.js.
+const TILT = 21 * Math.PI / 180, AWAY = 560, RING = 126, LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const seen = (x, y, z) => { const s = AWAY / (AWAY + y * Math.cos(TILT) - z * Math.sin(TILT)); return (x * s).toFixed(1) + ' ' + (-(y * Math.sin(TILT) + z * Math.cos(TILT)) * s).toFixed(1) };
+const flat = path => { // the closed shapes of an outline as lists of points
+  const shapes = []; let x = 0, y = 0;
+  for (const [, c, n] of path.matchAll(/([Mlz])([^Mlz]*)/g)) (n.match(/-?\d*\.?\d+/g) || []).forEach((v, i, all) => {
+    if (i % 2) return; const first = c === 'M' && !i; if (first) shapes.push([]);
+    x = first ? +v : x + +v; y = first ? +all[i + 1] : y + +all[i + 1]; shapes[shapes.length - 1].push([x, y]);
+  });
+  return shapes;
+};
+const solids = new Map();
+// ships.js has the shape from above and the heights along and across the ship. Together they give a slice every few feet;
+// each is filled, so drawing them from the nose back hides what is behind.
+function solid(ship) {
+  if (!ship) return `<path class="cut" d="M${[[0, 80], [55, -60], [0, -35], [-55, -60]].map(([x, y]) => seen(x, y, 0)).join('L')}z"/>`; // an unknown ship gets an arrow that points forward
+  if (solids.has(ship)) return solids.get(ship);
+  const shapes = flat(ship[1]), all = shapes.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), tall = ship[3], mid = tall / 2, steps = 56, fit = Math.min(1, 76 / tall); // a very tall ship is drawn smaller, to stay inside the ring
+  const at = (line, t, top) => { const n = line.length / 2, f = Math.max(0, Math.min(n - 1, t * n - .5)), i = Math.floor(f), v = k => LETTERS.indexOf(line[Math.min(k, n - 1) * 2 + top]) / 63; return (v(i) + (v(i + 1) - v(i)) * (f - i)) * tall - mid };
+  let out = '';
+  for (let k = 0; k < steps; k++) {
+    const y = y0 + (k + .5) / steps * (y1 - y0), cuts = [];
+    for (const s of shapes) s.forEach(([ax, ay], i) => { const [bx, by] = s[(i + 1) % s.length]; if (ay <= y !== by <= y) cuts.push(ax + (y - ay) / (by - ay) * (bx - ax)) });
+    cuts.sort((a, b) => a - b);
+    let d = '';
+    for (let i = 0; i + 1 < cuts.length; i += 2) {
+      const [a, b] = [cuts[i], cuts[i + 1]], n = Math.max(2, Math.ceil((b - a) / 3)), top = [], low = [];
+      for (let j = 0; j <= n; j++) {
+        const x = a + (b - a) * j / n, along = (y - y0) / (y1 - y0), across = (x - x0) / (x1 - x0);
+        let h = Math.min(at(ship[4], along, 1), at(ship[5], across, 1)), l = Math.max(at(ship[4], along, 0), at(ship[5], across, 0));
+        if (h < l) h = l = (h + l) / 2;
+        top.push(seen(x * fit, -y * fit, h * fit)); low.unshift(seen(x * fit, -y * fit, l * fit));
+      }
+      d += 'M' + top.concat(low).join('L') + 'z';
+    }
+    if (d) out += `<path class="cut" d="${d}"/>`;
+  }
+  solids.set(ship, out); return out;
+}
+// Where each shield face sits, in degrees from the nose to starboard. The game sends front, back, left, right.
+const SIDES = { 4: [['Front', 0], ['Rear', 180], ['Left', 270], ['Right', 90]], 2: [['Front', 0], ['Rear', 180]], 1: [['All round', 0]] };
+const weak = v => v < .25 ? 'bad' : v < .5 ? 'low' : '';
+function ring(faces) {
+  const sides = SIDES[faces.length] || [], far = [], near = [], n = sides.length === 4 ? 13 : 52 / (sides.length || 1), wide = sides.length === 4 ? 78 : sides.length === 2 ? 170 : 360;
+  const p = (deg, z) => { const t = deg * Math.PI / 180; return seen(RING * Math.sin(t), RING * Math.cos(t), z) };
+  sides.forEach(([, turn], f) => {
+    const v = Math.max(0, Math.min(1, faces[f] ?? 0)), lit = v > .01 ? Math.max(1, Math.round(v * n)) : 0;
+    // The strength that is left stays in the middle of the face, as on the Shields page.
+    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2)), on = new Set(order.slice(0, lit));
+    for (let i = 0; i < n; i++) {
+      const a = turn - wide / 2 + i * wide / n, b = a + wide / n * .86, m = (a + b) / 2;
+      (Math.cos(m * Math.PI / 180) > 0 ? far : near).push(`<path class="${on.has(i) ? weak(v) || 'lit' : 'off'}" d="M${p(a, 13)}L${p(m, 13)}L${p(b, 13)}L${p(b, -13)}L${p(m, -13)}L${p(a, -13)}z"/>`);
+    }
+  });
+  return [far.join(''), near.join('')];
+}
+const meter = (name, value, v, kind = '', unit = '') => value == null ? '' : `<div class="meter ${kind}"><span>${name}</span><b>${value}${unit && ` <small>${unit}</small>`}</b>${v == null ? '' : `<u><i style="width:${Math.max(0, Math.min(1, v)) * 100}%"></i></u>`}</div>`;
+function mountShip(m) {
+  const box = document.createElement('div'); box.className = 'over';
+  box.innerHTML = '<div class="states"></div><div class="around"><div class="left"></div><div class="mid"><b class="course"></b><div></div><span class="doing"></span><svg class="scene" viewBox="-138 -66 276 142" role="img"><g></g><g></g><g></g></svg></div><div class="right"></div></div>';
+  const q = s => box.querySelector(s), html = new Map(), put = (el, h) => { if (html.get(el) !== h) { html.set(el, h); el.innerHTML = h } };
+  const scene = q('.scene'), [far, middle, near] = scene.children;
+  const chip = (name, on) => on == null ? '' : `<span class="${on === 'busy' ? 'busy' : on ? 'on' : ''}">${name}</span>`;
+  m.view.append(box);
+  m.keys.push({ update() {
+    const v = V(); box.hidden = !v; if (!v) return;
+    const i = I() || {}, d = v.doors, s = v.shields || {}, faces = s.faces || [], sides = SIDES[faces.length] || [], w = S.weapons, climb = i.vertical_speed_indicator, h = i.heading;
+    const count = t => w ? w.countermeasures.filter(c => c.type === t).reduce((a, c) => a + c.amount, 0) : null;
+    put(q('.states'), chip('Gear', moving('gear')()) + chip('VTOL', moving('vtol')()) + chip('Doors open', d?.open_state ? d.open_state === 1 : null) + chip('Locked', d?.lock_state ? d.lock_state === 2 : null) + chip('Lights', v.lights_enabled));
+    const order = faces.length === 4 ? [0, 3, 1, 2] : faces.length === 2 ? [0, 1] : [], fuel = x => x < .25 ? 'bad' : '';
+    put(q('.left'), (sides.length ? meter('Shields', pct(s.level), s.level, 'main ' + weak(s.level)) : meter('Shields', 'None')) + order.map(f => meter(sides[f][0], pct(faces[f]), faces[f], weak(faces[f]))).join('') + meter('Hull', v.health == null ? null : pct(v.health), v.health, v.health < .4 ? 'bad' : '') +
+      (P() && sides.length ? `<div class="states">${chip('Gen', P().shield_generators)}${chip('Emit', P().shield_emitters)}</div>` : ''));
+    const [speed, unit] = fast(i.speed);
+    put(q('.right'), meter('Speed', speed, null, 'main', unit) + meter('Climb', climb == null ? null : (Math.round(climb) ? climb > 0 ? '\u25b2 ' : '\u25bc ' : '') + num(Math.abs(climb)), null, '', 'm/s') + meter('G-force', i.g_meter ? num(i.g_meter.current, 1) : null) +
+      meter('Hydrogen', i.hydrogen_fuel == null ? null : pct(i.hydrogen_fuel), i.hydrogen_fuel, fuel(i.hydrogen_fuel)) + meter('Quantum', i.quantum_fuel == null ? null : pct(i.quantum_fuel), i.quantum_fuel, fuel(i.quantum_fuel)) + meter('Boost', i.boost ? pct(i.boost.reserves) : null, i.boost?.reserves, fuel(i.boost?.reserves)) + meter('Decoys', count(1)) + meter('Noise', count(2)));
+    const course = q('.course'); course.hidden = h == null; put(course, h == null ? '' : String(Math.round(h) % 360).padStart(3, '0')); put(course.nextElementSibling, tape(h));
+    put(q('.doing'), [v.master_mode && ['', 'NAV', 'SCM', 'Stealth'][v.master_mode.mode], MODES[S.actor?.state?.operator_mode || 1]].filter(x => x && x !== 'None').join(' '));
+    const [a, b] = ring(faces); put(far, a); put(near, b); put(middle, solid(outline(v.class_name)));
+    scene.setAttribute('aria-label', `${v.name}, shields ${sides.length ? pct(s.level) : 'none'}`);
+  } });
 }
 
 function quantum() {
@@ -1359,6 +1492,7 @@ const PAGES = {
       return `<div class="rows">${rows((l?.hierarchy || []).map((p, i, all) => [i === all.length - 1 ? 'You are at' : i ? 'Near' : 'System', p.display_name]))}${rows([['Law', l?.jurisdiction?.display_name || 'None'], ['Armistice zone', l?.armistice_zone ? 'Yes' : 'No', l?.armistice_zone], ['CrimeStat', a.crime_stat]])}</div>` + missing("The contact list and incoming calls aren't sent to other apps.") },
     keys: [go('Landing request', 'v_atc_request'), go('Loading area', 'v_atc_loading_area_request'), go('Docking', 'v_toggle_docking_request'), go('Hail target', 'v_target_hail'), go('FOIP channel', 'foip_cyclechannel')]
   },
+  SHIP: { mount: mountShip, read: () => V() ? '' : '<p class="empty">Take a pilot seat to see this page.</p>', keys: [sw('Shields', power('shield_generators'), 'v_power_set_shields_on', 'v_power_set_shields_off'), SCM, NAV, GEAR, LIGHTS] },
   FLT: {
     read: needShip(() => { const i = I() || {}; return `<div class="big">${fast(i.speed)[0]}<small>${fast(i.speed)[1]}</small></div>` + tape(i.heading) +
       pairs({ 'Above ground': i.radar_altitude ? dist(i.radar_altitude) : '--', Altitude: i.altitude == null ? null : dist(i.altitude), Climb: num(i.vertical_speed_indicator) + ' m/s', 'G (peak)': i.g_meter ? num(i.g_meter.current, 1) + ' (' + num(i.g_meter.max, 1) + ')' : null }) +
@@ -1485,13 +1619,14 @@ function follow(v) {
 let menuFor;
 function openMenu(m) {
   menuFor = m;
-  for (const [box, ids] of [['inGame', IN_GAME], ['extra', ORDER.slice(IN_GAME.length)]])
+  custom.menu(m);
+  for (const [box, ids] of [['inGame', IN_GAME], ['extra', ORDER.filter(id => !IN_GAME.includes(id) && !custom.is(id))]])
     $(box).replaceChildren(...ids.map(id => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = `${TITLES[id]}<small>${id}</small>`; b.setAttribute('aria-pressed', id === m.page); b.onclick = () => { $('menu').close(); m.show(id) }; return b }));
   $('menu').showModal();
 }
-const TITLES = { FLT: 'Flight', LOG: 'Trip log', WARN: 'Warnings', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
+const TITLES = { SHIP: 'Ship overview', FLT: 'Flight', LOG: 'Trip log', WARN: 'Warnings', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
 const IN_GAME = ['SELF', 'TGT', 'PWR', 'SHLD', 'WPN', 'IFCS', 'SCAN', 'COM', 'DIAG', 'CONF']; // the game's own MFD views, as of Alpha 5.0
-const ORDER = [...IN_GAME, ...Object.keys(PAGES).filter(p => !IN_GAME.includes(p))];
+const ORDER = [...IN_GAME, ...Object.keys(PAGES).filter(p => !IN_GAME.includes(p))]; // the player's own pages come before these once the hub has sent them
 const LAMPS_L = ['pwr', 'wpn', 'thr', 'shld', 'cool'], LAMPS_R = ['qdrv', 'radr', 'prox', 'hit', 'misl'];
 const lamp = l => `<div class="lamp" data-lamp="${l}">${l === 'qdrv' ? 'QTM' : l.toUpperCase()}</div>`;
 // Styles by ship maker. All but Plain share the Hornet's layout, so skin() only tells those two apart.
@@ -1508,12 +1643,12 @@ function style() {
 }
 const skin = () => style() === 'plain' ? 'plain' : 'hornet';
 function openPage(m, id) {
-  m.page = id;
+  custom.leave(m, id); m.page = id;
   const p = PAGES[id];
   m.view.replaceChildren(); m.view.scrollTop = 0; m.keys = []; m.last = null; m.read = null;
   p.mount?.(m);
   if (p.read) { m.read = document.createElement('div'); m.read.className = 'read'; m.view.append(m.read) }
-  const add = defs => { const g = document.createElement('div'); g.className = 'keys'; for (const d of defs) { const k = makeKey(d); g.append(k); m.keys.push(k) } m.view.append(g) };
+  const add = defs => { if (!defs.length) return; const g = document.createElement('div'); g.className = 'keys'; for (const d of defs) { const k = makeKey(d); g.append(k); m.keys.push(k) } m.view.append(g) };
   if (id === 'ALL') {
     const groups = {};
     for (const a of actions.values()) (groups[a.category] ||= []).push(a);
@@ -1523,11 +1658,17 @@ function openPage(m, id) {
       add(list.map(a => go(pretty(a.action_name), a.action_name, { hold: a.holdable })));
     }
   } else add([...p.keys, ...p.more?.() || []]);
-  m.title.textContent = TITLES[id]; m.title.setAttribute('aria-label', TITLES[id] + ', show all pages');
-  if (single() && named) document.title = TITLES[id] + ' - Glasspit';
-  for (const t of m.tabs.children) t.setAttribute('aria-pressed', t.textContent === id);
-  const now = [...m.tabs.children].find(t => t.textContent === id); if (now) { m.tabs.scrollTop = now.offsetTop - m.tabs.offsetTop - m.tabs.clientHeight / 2; m.tabs.scrollLeft = now.offsetLeft - m.tabs.offsetLeft - m.tabs.clientWidth / 2 }
-  paint(m);
+  markPage(m); paint(m);
+}
+function fillTabs(m) {
+  m.tabs.replaceChildren(...ORDER.map(id => { const t = document.createElement('button'); t.innerHTML = '<i></i>' + esc(custom.tag(id)); t.dataset.page = id; if (custom.is(id)) t.setAttribute('aria-label', TITLES[id]); t.onclick = () => m.show(id); return t }));
+}
+// Shows which page is open in the title bar and on the page keys.
+function markPage(m) {
+  const title = TITLES[m.page]; m.title.textContent = title; m.title.setAttribute('aria-label', title + ', show all pages');
+  if (single() && named) document.title = title + ' - Glasspit';
+  for (const t of m.tabs.children) t.setAttribute('aria-pressed', t.dataset.page === m.page);
+  const now = [...m.tabs.children].find(t => t.dataset.page === m.page); if (now) { m.tabs.scrollTop = now.offsetTop - m.tabs.offsetTop - m.tabs.clientHeight / 2; m.tabs.scrollLeft = now.offsetLeft - m.tabs.offsetLeft - m.tabs.clientWidth / 2 }
 }
 function paint(m) {
   if (m.read) { const h = PAGES[m.page].read(); if (h !== m.last) { m.read.innerHTML = h; m.last = h } }
@@ -1548,20 +1689,16 @@ function layout() {
     const lamps = n === 1 ? [...LAMPS_L, ...LAMPS_R] : i === 0 ? LAMPS_L : i === n - 1 ? LAMPS_R : [];
     el.innerHTML = `<div class="strip">${lamps.map(lamp).join('')}</div><div class="view"></div><div class="foot"><button class="step" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><button class="title" aria-label="All pages"></button><button class="step" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button></div><nav class="tabs"></nav>`;
     const m = { el, view: el.querySelector('.view'), tabs: el.lastChild, title: el.querySelector('.title') };
-    const show = m.show = id => { openPage(m, id); choose(i, id) };
+    m.show = id => { openPage(m, id); choose(i, id) };
     el.querySelectorAll('.foot .step').forEach((b, k) => b.onclick = () => step(m, k ? 1 : -1));
     m.title.onclick = () => openMenu(m);
     let x0 = null, y0;
     m.view.addEventListener('touchstart', e => { x0 = e.touches.length === 1 && !e.target.closest('[data-drag]') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY }, { passive: true });
     m.view.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 != null) swipe(m, t.clientX - x0, t.clientY - y0); x0 = null });
-    for (const id of ORDER) {
-      const t = document.createElement('button'); t.innerHTML = '<i></i>' + id; t.onclick = () => show(id);
-      m.tabs.append(t);
-    }
-    $('deck').append(el); mfds.push(m); openPage(m, pages[i]);
+    fillTabs(m); $('deck').append(el); mfds.push(m); openPage(m, pages[i]);
   }
 }
-function swipe(m, dx, dy) { if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) step(m, dx < 0 ? 1 : -1) }
+function swipe(m, dx, dy) { if (!custom.editing(m) && Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) step(m, dx < 0 ? 1 : -1) }
 
 /* ---------- header and theme ---------- */
 const THEMES = { Amber: '#f0a63c', Green: '#8fd694', Blue: '#7fb8ff', Teal: '#5fd3c4', Violet: '#c3a6ff', White: '#e8ece6', Orange: '#ff8a5b' };
@@ -1607,7 +1744,7 @@ function listen() {
       actionsVersion = S.link.actions;
       api('actions').then(r => { actions = new Map(r.actions.map(a => [a.action_name, a])); for (const m of mfds) if (m.page === 'ALL' || PAGES[m.page].more) openPage(m, m.page) }).catch(() => { actionsVersion = -1 });
     }
-    follow(S.view); follows(S.pictures); gate(false); header(); sample(); warnings.update(S); mfds.forEach(paint); if ($('trips').open) shelf.keys.forEach(k => k.update());
+    custom.follow(S.own_pages); follow(S.view); follows(S.pictures); gate(false); header(); sample(); warnings.update(S); mfds.forEach(paint); if ($('trips').open) shelf.keys.forEach(k => k.update());
   };
 }
 setInterval(() => { if (source && Date.now() - lastSeen > 4000) { gate(true); if (role !== 'pc') stillPaired(); if (source?.readyState === 2 || Date.now() - lastSeen > 12000) { lastSeen = Date.now() - 4001; listen() } } }, 1500);
@@ -1698,7 +1835,7 @@ async function openSettings() {
       $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; $('locate').checked = s.locate; $('readScreen').checked = s.read_screen; $('keepTrips').checked = s.history; $('forget').hidden = s.demo; pictureText(); showDevices(s.devices);
     } catch { return note('Lost contact with the hub.') }
   }
-  $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = store.get('skin', 'hornet');
+  $('ownOpen').hidden = !custom.works; $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = store.get('skin', 'hornet');
   $('dlg').returnValue = ''; $('dlg').showModal();
 }
 $('dlg').addEventListener('close', async () => {
@@ -1720,11 +1857,12 @@ $('dlg').addEventListener('close', async () => {
     await api('settings', change);
   } catch { note("Couldn't save. Check the passphrase and try again.") }
 });
-// Choosing files needs a real click, which the full-screen panel can't pass on.
-$('picBox').hidden = panel;
+// Choosing files needs a real click, which the panel windows can't pass on, so they say where it works.
+$('picAdd').hidden = $('picWhere').hidden = !!panel;
 function pictureText(t) {
   const n = Object.keys(own).filter(k => !k.endsWith('-small')).length; $('picClear').hidden = !n;
-  $('picText').textContent = t || (n ? `The globes use ${n} of your own pictures.` : 'The globes show our own terrain maps. Have flat maps of the planets? Add them here to use them instead. They stay on this PC and your paired devices.');
+  $('picText').textContent = t || (n ? `The globes use ${n} of your own pictures.` : 'The globes show our own terrain maps. Have flat maps of the planets? Add them here to use them instead. They stay on this PC and your paired devices.')
+    + (panel ? ' To add some, right-click the Glasspit icon by the clock, choose Open in the browser and use the settings there.' : '');
 }
 $('picAdd').onclick = () => $('picFile').click();
 $('picFile').onchange = async () => {
@@ -1745,9 +1883,10 @@ $('forget').onclick = () => {
   if (again) forgetSure = setTimeout(() => { $('forget').textContent = FORGET }, 4000); else api('forget', { all: true }).then(() => note('All trips deleted.')).catch(() => note("Couldn't delete them."));
 };
 $('menuClose').onclick = () => $('menu').close();
+$('ownOpen').onclick = () => { $('dlg').close(); openMenu(mfds[0]) };
 $('menuSettings').onclick = () => { $('menu').close(); openSettings() };
 $('menuWindow').onclick = () => { $('menu').close(); if (role === 'pc' || role === 'companion') api('window', { page: menuFor.page }).catch(() => note("Couldn't open a window.")); else open('?single=' + menuFor.page, '_blank', 'popup,noopener,width=560,height=680') };
-addEventListener('keydown', e => { if (!single() || !mfds.length || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowLeft') step(mfds[0], -1); else if (e.key === 'ArrowRight') step(mfds[0], 1) });
+addEventListener('keydown', e => { if (!single() || !mfds.length || custom.editing(mfds[0]) || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowLeft') step(mfds[0], -1); else if (e.key === 'ArrowRight') step(mfds[0], 1) });
 $('full').onclick = () => { $('dlg').close(); if (panel) return void api('closepanel', { id: panel }).catch(() => {}); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => note('Full screen is not available here.')) };
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', () => { if (mfds.length) layout() });
@@ -1775,7 +1914,7 @@ function showDevices(list) {
   $('devices').innerHTML = list.length ? '' : '<p class="hint">None yet.</p>';
   for (const d of list) {
     const row = document.createElement('div'); row.className = 'dev';
-    row.innerHTML = `<span>${esc(d.name)}<small>${d.kind === 'companion' ? 'Companion app' : 'Browser'}, ${d.online ? 'connected now' : 'not connected'}${d.view.pages ? '. ' + showing(d.view) : ''}</small></span>`;
+    row.innerHTML = `<span>${esc(d.name)}<small>${d.kind === 'companion' ? 'Companion app' : 'Browser'}, ${d.online ? 'connected now' : 'not connected'}${d.view.pages ? '. ' + esc(showing(d.view)) : ''}</small></span>`;
     const set = document.createElement('button'); set.type = 'button'; set.className = 'act'; set.textContent = 'Set up'; set.setAttribute('aria-label', 'Set up ' + d.name);
     set.onclick = () => { const open = row.nextElementSibling?.className === 'setup'; $('devices').querySelector('.setup')?.remove(); if (!open) row.after(setup(d)) };
     const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + d.name);
@@ -1870,6 +2009,7 @@ async function start() {
   } catch { gate(true); return setTimeout(start, 2000) }
   $('pair').hidden = true;
   if (panel) await api('prefs').then(p => Object.assign(prefs, p)).catch(() => {});
+  await custom.load().catch(() => {}); // an older hub doesn't keep pages
   lastSeen = Date.now(); layout(); report(); header(); gate(false); listen();
   if (role === 'pc' && new URLSearchParams(location.search).has('add')) { history.replaceState(null, '', '/'); openAdd() }
 }

@@ -46,6 +46,8 @@ pub struct Data {
     window: String,            // where the last small window stood
     pub game_port: u16,
     pub devices: Vec<Device>,
+    pub own_pages: Vec<Value>, // the pages the player put together, the same for every device
+    pub own_version: i64,      // changes with them, so the devices know to fetch them again
 }
 
 pub struct Settings {
@@ -54,11 +56,48 @@ pub struct Settings {
     certificate: Vec<u8>,
 }
 
+/// Whether this is the id of one of the player's own pages, such as OWN123.
+fn own(id: &str) -> bool {
+    id.strip_prefix("OWN").is_some_and(|n| (1..=6).contains(&n.len()) && n.bytes().all(|c| c.is_ascii_digit()))
+}
+
+/// Counts up by the time, so a new number also differs from any that a device saw before the settings were lost.
+fn next(last: i64) -> i64 {
+    (last + 1).max(crate::atlas::now() as i64)
+}
+
 /// Devices send this, so keep only what makes sense.
 fn clean_view(m: &Value) -> Value {
-    let name = |p: &&str| (2..=5).contains(&p.len()) && p.bytes().all(|c| c.is_ascii_uppercase());
+    let name = |p: &&str| own(p) || (2..=5).contains(&p.len()) && p.bytes().all(|c| c.is_ascii_uppercase());
     let pages: Vec<&str> = m["pages"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(name).take(3).collect();
     json!({ "screens": m["screens"].as_i64().filter(|n| (-1..=3).contains(n)).unwrap_or(0), "pages": pages })
+}
+
+/// One of the player's own pages: a name, up to four letters for its key, a number of columns, and what stands where.
+/// Any paired device can send one, and every other one shows it.
+fn clean_page(m: &Value) -> Option<Value> {
+    let text = |m: &Value, key: &str, most: usize| -> String {
+        let s: String = m[key].as_str().unwrap_or("").chars().filter(|c| !c.is_control()).collect();
+        s.trim().chars().take(most).collect()
+    };
+    let number = |m: &Value, key: &str, least: i64, most: i64| m[key].as_i64().unwrap_or(least).clamp(least, most);
+    let or = |s: String, other: &str| if s.is_empty() { other.into() } else { s };
+    let id = Some(text(m, "id", 20)).filter(|id| own(id))?;
+    let cols = number(m, "cols", 2, 8);
+    let item = |i: &Value| {
+        let id = text(i, "id", 80);
+        if id.is_empty() || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b':') {
+            return None;
+        }
+        let (w, label) = (number(i, "w", 1, cols), text(i, "label", 20));
+        let mut c = json!({ "id": id, "x": number(i, "x", 0, cols - w), "y": number(i, "y", 0, 400), "w": w, "h": number(i, "h", 1, 8) });
+        if !label.is_empty() {
+            c["label"] = label.into();
+        }
+        Some(c)
+    };
+    let items: Vec<Value> = m["items"].as_array().into_iter().flatten().filter_map(item).take(40).collect();
+    Some(json!({ "id": id, "name": or(text(m, "name", 24), "My page"), "tag": or(text(m, "tag", 4), "PAGE"), "cols": cols, "items": items }))
 }
 
 fn short(name: &str) -> String {
@@ -92,6 +131,8 @@ impl Settings {
             window: f.text("window").into(),
             game_port: f.number("game_port").and_then(|n| n.try_into().ok()).unwrap_or(2942),
             devices: f.list("devices").iter().filter_map(device).collect(),
+            own_pages: f.list("own_pages").iter().filter_map(clean_page).collect(),
+            own_version: f.number("own_version").unwrap_or(0),
         };
         let mut certificate = secret::unprotect(f.text("certificate"));
         if certificate.is_empty() {
@@ -110,6 +151,7 @@ impl Settings {
         let device = |d: &Device| json!({ "id": d.id, "name": d.name, "kind": d.kind, "token_hash": d.token_hash, "view": d.view, "view_version": d.view_version });
         let all = json!({ "passphrase": secret::protect(d.passphrase.as_bytes()), "certificate": secret::protect(&self.certificate), "demo": d.demo, "lan": d.lan,
             "power_keys": d.power_keys, "locate": d.locate, "read_screen": d.read_screen, "history": d.history, "game_port": d.game_port, "panel": d.panel, "window": d.window,
+            "own_pages": d.own_pages, "own_version": d.own_version,
             "devices": d.devices.iter().map(device).collect::<Vec<_>>() });
         let _ = Store::save(&self.file, &all);
     }
@@ -277,6 +319,14 @@ impl HubServer {
                 self.report(&d, &r.json()?);
                 return reply_json(out, &json!({}));
             }
+            ("GET", "/api/pages", _) => {
+                let all = {
+                    let s = self.settings.lock();
+                    json!({ "version": s.own_version, "pages": s.own_pages })
+                };
+                return reply_json(out, &all);
+            }
+            ("POST", "/api/page", _) => return reply_json(out, &self.save_page(&r.json()?)),
             ("GET", "/api/history", _) => return reply_json(out, &self.link.log().list()),
             ("POST", "/api/history", _) => {
                 let b = r.json()?;
@@ -312,6 +362,21 @@ impl HubServer {
                 d.view = clean_view(m);
             }
         });
+    }
+
+    /// Adds, replaces or removes one of the player's own pages.
+    fn save_page(&self, m: &Value) -> Value {
+        let Some(page) = clean_page(m) else { return json!({ "error": "That page can't be saved." }) };
+        self.settings.change(|s| {
+            match s.own_pages.iter().position(|p| p["id"] == page["id"]) {
+                at if m["remove"] == true => _ = at.map(|at| s.own_pages.remove(at)),
+                Some(at) => s.own_pages[at] = page,
+                None if s.own_pages.len() < 20 => s.own_pages.push(page),
+                None => return json!({ "error": "There can be 20 of your own pages. Delete one first." }),
+            }
+            s.own_version = next(s.own_version);
+            json!({ "version": s.own_version })
+        })
     }
 
     fn pair(&self, r: &Request, out: Out, tls: bool) -> io::Result<()> {
@@ -359,20 +424,21 @@ impl HubServer {
         online.0.iter().for_each(|o| _ = o.fetch_add(1, SeqCst));
 
         web::start_events(out)?;
-        let (mut before, mut picked, mut quiet) = (Arc::<str>::from(""), (0, 0), 0);
+        let (mut before, mut picked, mut quiet) = (Arc::<str>::from(""), (0, 0, 0), 0);
         loop {
-            let mut view = None;
+            let (mut view, s) = (None, self.settings.lock());
             if let Some(d) = &device {
                 // Removing a device, or closing the hub to the network, ends its stream at once.
-                let s = self.settings.lock();
                 let Some(d) = s.devices.iter().find(|x| s.lan && x.id == d.id) else { return Ok(()) };
                 view = Some(d).filter(|d| d.view_version != 0).map(|d| (d.view_version, d.view.clone()));
             }
-            let (now, version) = (self.link.text(), (view.as_ref().map_or(0, |v| v.0), self.pictures.version()));
+            let version = (view.as_ref().map_or(0, |v| v.0), self.pictures.version(), s.own_version);
+            drop(s);
+            let now = self.link.text();
             quiet += 1;
             if *now != *before || version != picked || quiet >= 10 {
-                // What differs per device goes in front of what all of them get.
-                let mut own = String::new();
+                // The hub's own part, some of it only for this device, goes in front of what the game sent.
+                let mut own = format!("{{\"own_pages\":{},", version.2);
                 if let Some((version, mut view)) = view {
                     view["version"] = version.into();
                     own += &format!("\"view\":{view},");
@@ -380,7 +446,7 @@ impl HubServer {
                 if version.1 != 0 {
                     own += &format!("\"pictures\":{},", version.1);
                 }
-                if own.is_empty() { web::event(out, &now)? } else { web::event(out, &format!("{{{own}{}", &now[1..]))? }
+                web::event(out, &(own + &now[1..]))?;
                 (before, picked, quiet) = (now, version, 0);
             }
             thread::sleep(Duration::from_millis(100));
@@ -406,8 +472,7 @@ impl HubServer {
                     }
                     if m.get("pages").is_some() {
                         d.view = clean_view(&m);
-                        // The time makes it differ from any earlier pick, also after pairing again.
-                        d.view_version = (d.view_version + 1).max(crate::atlas::now() as i64);
+                        d.view_version = next(d.view_version);
                     }
                 });
             }

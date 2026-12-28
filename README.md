@@ -58,7 +58,7 @@ On the gaming PC, use the full-screen panel or single MFD windows. Taps, swipes,
 - The companion's connection is encrypted and tied to your hub's certificate when it pairs.
 - The browser connection is plain HTTP, so someone on the same network could read it and reuse its pairing. Use it on a network you trust, or open the address with `https://` and accept the certificate warning.
 - The clipboard and the screen are never read unless you turn on the star map's options, and only the position found is shared with your paired devices.
-- Paired devices see telemetry and can press buttons. They can't see the passphrase or change the hub's settings.
+- Paired devices see telemetry, can press buttons, and can add, change and delete [your own pages](#your-own-pages). They can't see the passphrase or change the hub's settings.
 
 ## Several devices at once
 
@@ -90,6 +90,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | COM Comms | Landing, loading area, docking and hail buttons, location and law | Contact list and calls |
 | DIAG Diagnostics | Hull, the ten warning systems, doors, gear, VTOL, wings | Health, wear and heat of single parts; Repair All |
 | CONF Configuration | HUD, IFCS and aiming settings | Settings without a button are view only |
+| SHIP Ship overview | The ship from behind inside its ring of shields, with shield faces, hull, heading, speed, climb, G-force, fuel, boost, countermeasures and doors | Heat, armor and damage to single parts |
 | FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
 | QTM Quantum | Spool, calibration, destination, time left | Setting a route |
 | MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
@@ -104,6 +105,23 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 
 Main power off, opening or unlocking doors, and jettisoning cargo need a press and hold.
 Eject, emergency exit and self-destruct are deliberately left out.
+
+## Your own pages
+
+Put the buttons and readouts you use most on a page of your own.
+
+1. Tap the page name at the bottom of an MFD and choose **New page**. Start blank, or from Cockpit, Combat, Landing, Travel or Mining.
+2. Choose **Add** and tap what you want. There are about 60 readouts, from speed and shields to profit per hour, and every button the game offers.
+3. Drag things into place and pull a corner to resize them. Whatever is in the way moves aside, and **Undo** takes back the last step.
+4. Tap **Done**. The page gets a key of its own and shows up on every paired device.
+
+- **Change it later:** tap the pencil beside it in the page list. **Page** holds its name, the letters on its key, the number of columns, and buttons to copy or delete it.
+- **Rename or remove one thing:** tap it while you change the page.
+- **With a keyboard:** arrow keys move what is selected, Shift and arrow keys resize it, and Delete removes it.
+- Buttons send nothing to the game while you change a page. After that, one tap is one action. There are no macros.
+- A narrow screen shows fewer columns, in the same order.
+
+You can have 20 pages with 40 things on each. The hub keeps them in `settings.json`, so keep that file when you update. Replace the hub and the companion together, because an older one doesn't know these pages.
 
 ## Styles
 
@@ -192,7 +210,7 @@ The map is from Alpha 5.0 (build in `src/map.json`), and a patch can move things
 
 ## Planet pictures
 
-The globes can use flat maps of the planets and moons in place of the built-in ones. In the hub's settings, under **Planet pictures**, choose **Add pictures or a zip**.
+The globes can use flat maps of the planets and moons in place of the built-in ones. Right-click the icon by the clock, choose **Open in the browser**, and in the settings there, under **Planet pictures**, choose **Add pictures or a zip**.
 
 Glasspit doesn't include or download any, because the known maps are made from Star Citizen's own artwork, which belongs to Cloud Imperium Games and which this project has no permission to share. Players have put sets online. Whether and how you may use them is between you and their owners:
 
@@ -234,7 +252,7 @@ After a game patch, refresh `src/mining.js` with `tools/mining.py`. Its data com
 ## Ship outlines
 
 The Shields page picks the outline by the class name the game sends, and covers 250 ships and vehicles, with similar versions sharing one.
-A ship that isn't in the list yet shows its shield level instead. `src/ships.js` holds simplified outlines measured from the top views on
+A ship that isn't in the list yet shows its shield level instead. The Ship overview page draws the same ships at an angle: `tools/heights.py` measures their heights from the side and front views there and adds them to the same file. `src/ships.js` holds simplified outlines measured from the top views on
 [Fleetyards](https://fleetyards.net), with no game files or pictures. The ship designs belong to Cloud Imperium Games.
 
 ## Changing it
@@ -244,7 +262,7 @@ This branch holds the programs in Rust, which use less memory and processor time
 `build.cmd` rebuilds both programs. It needs [Rust](https://rustup.rs) with the C++ build tools that its installer offers. `test.cmd` runs the tests (one part contacts nghttp2.org), and `node tests/warnings.mjs` checks the warning rules.
 After it, `cargo test --test touch` checks with simulated fingers that the panels leave a stand-in game in front. It uses the screen for a minute.
 `tools/measure.ps1` compares the memory and processor use of two builds, and `tools/compat.ps1` checks that this version and the C# one work together.
-The pages are in `src/index.html`. The website is in `site/`: `node site/build.mjs` puts it together, with the same pages running on a pretend ship.
+The pages are in `src/index.html`, and your own pages with their list of readouts in `src/custom.js`. The website is in `site/`: `node site/build.mjs` puts it together, with the same pages running on a pretend ship.
 If a game patch changes the API, update the field list in `src/schema.rs`
 from the .proto files at https://github.com/cig-oss/starcitizen-sdk.
 

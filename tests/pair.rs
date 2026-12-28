@@ -63,6 +63,7 @@ fn pairing() {
     assert!(get(HOME, "/ships.js", "").1.contains("anvl_hornet_f7c_mk2"), "ship outlines are served");
     assert!(get(HOME, "/guide.json", "").1.contains("\"RR_MIC_LEO\""), "the place guide is served");
     assert!(get(HOME, "/warnings.js", "").1.contains("'Missile warning'"), "warnings are served");
+    assert!(get(HOME, "/custom.js", "").1.contains("const custom"), "the page editor is served");
     assert!(get(HOME, "/mining.js", "").1.contains("Quantainium"), "mining rocks are served");
     assert!(!dir.join("history").exists(), "the demo's trips never reach the real history");
     assert_eq!([(0, 43), (43, 45), (45, 43), (45, 0)].map(|(a, b)| panel::settle(a, b)), [43, 45, 45, 0], "panel frame settles");
@@ -131,6 +132,30 @@ fn pairing() {
     assert_eq!(screens("web"), -1, "a late report doesn't undo the hub's pick");
     assert_eq!(post(LAN, "/api/device", json!({ "id": device("companion").id, "name": "x" }), cookie).0, 404);
     assert_ne!(device("companion").name, "x", "a device can't set up another");
+
+    // The player's own pages, made on any device and shown on all of them.
+    let mut mine = json!({ "id": "OWN123456", "name": " Land\ning ", "tag": "LAND", "cols": 4, "items": [
+        { "id": "speed", "x": 3, "y": 0, "w": 2, "h": 1, "label": "<b>" }, { "id": "key:v_lights_on", "x": -5, "y": 1, "w": 99, "h": 99 }, { "id": "<script>" }, 5] });
+    let pages = || s.lock().own_pages.clone();
+    assert!(post(LAN, "/api/page", mine.clone(), "").0 == 401 && get(LAN, "/api/pages", "").0 == 401 && pages().is_empty(), "an unpaired browser can't see or change pages");
+    assert_eq!(post(VIA, "/api/page", mine.clone(), "").0, 200);
+    let version = s.lock().own_version;
+    assert!(get(LAN, "/api/pages", cookie).1.contains("\"name\":\"Landing\""), "a page made on one device reaches the others");
+    assert!(first_event(VIA, "").contains(&format!("\"own_pages\":{version},")));
+    let kept = json!([{ "id": "speed", "x": 2, "y": 0, "w": 2, "h": 1, "label": "<b>" }, { "id": "key:v_lights_on", "x": 0, "y": 1, "w": 4, "h": 8 }]);
+    assert_eq!(pages()[0]["items"], kept, "only what fits the grid is kept");
+    assert!(post(HOME, "/api/page", json!({ "id": "FLT", "name": "x" }), "").1.contains("error") && pages().len() == 1, "a page needs an id of its own");
+    mine["tag"] = "PADS".into();
+    post(LAN, "/api/page", mine, cookie);
+    assert!(pages().len() == 1 && pages()[0]["tag"] == "PADS" && s.lock().own_version > version, "sending it again replaces it");
+    post(VIA, "/api/view", json!({ "version": 0, "screens": 1, "pages": ["OWN123456", "own1", "OWN1234567"] }), "");
+    assert_eq!(device("companion").view["pages"], json!(["OWN123456"]), "a device can show one");
+    let again = Settings::load(dir.join("settings.json"));
+    assert!(again.lock().own_pages == pages() && again.lock().own_version > version, "own pages survive a restart");
+    let last = (0..25).map(|i| post(HOME, "/api/page", json!({ "id": format!("OWN{i}"), "name": "Page" }), "").1).last().unwrap();
+    assert!(pages().len() == 20 && last.contains("20 of your own pages"), "there is a limit to them");
+    post(VIA, "/api/page", json!({ "id": "OWN123456", "remove": true }), "");
+    assert!(pages().len() == 19 && !get(HOME, "/api/pages", "").1.contains("OWN123456"), "a page can be deleted");
 
     let code = new_code(HOME);
     for _ in 0..6 {
