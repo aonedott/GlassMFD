@@ -3,7 +3,7 @@
 `src/map.json`, which is built into both programs, holds the names and positions of planets, moons, stations and places. It was made from
 [StarOrg Lab](https://github.com/voidput/starorg-lab) (`public/map.json`) and [StarOrg Codex](https://github.com/voidput/starorg-codex)
 (`places.json` and `turn-offsets.json`), rounded and shortened. 
-`src/planets` was drawn by `tools/planets.py` from the terrain heights, and average colors, in StarOrg Lab's `public/terrain` and `public/globe`. None of the game's pictures is included.
+`src/planets` was drawn by `tools/planets.py` from the terrain heights in StarOrg Lab's `public/terrain`. Its colors are averages by latitude and height, measured from the globe pictures in [VerseTime](https://github.com/dydrmr/VerseTime). None of the game's pictures is included.
 
 The places and the terrain are facts about the game, which belongs to Cloud Imperium Games. This is an unofficial fan project. Both projects use this license:
 

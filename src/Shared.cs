@@ -56,7 +56,8 @@ class Request
         }
     }
 
-    public static Request Read(Stream s)
+    // picture: how large a planet picture may be; everything else is small.
+    public static Request Read(Stream s, int picture = 0)
     {
         int budget = 16384, length;
         string[] first = ReadLine(s, ref budget).Split(' ');
@@ -69,7 +70,7 @@ class Request
             if (i > 0) r.Headers[line.Substring(0, i).ToLowerInvariant()] = line.Substring(i + 1).Trim();
         }
         int.TryParse(r.Header("content-length"), out length);
-        if (length < 0 || length > 8192) return null;
+        if (length < 0 || length > (r.Route.StartsWith("POST /api/picture/", StringComparison.Ordinal) ? Math.Max(8192, picture) : 8192)) return null;
         r.Body = new byte[length];
         for (int got = 0; got < length; ) { int n = s.Read(r.Body, got, length - got); if (n <= 0) return null; got += n; }
         return r;
@@ -83,7 +84,7 @@ static class Web
     public static void Reply(Stream s, string status, string type, byte[] body, string extra = "")
     {
         byte[] h = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.Length + "\r\n" + extra +
-            "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
+            (extra.StartsWith("Cache-Control") ? "" : "Cache-Control: no-store\r\n") + "Referrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
         s.Write(h, 0, h.Length); s.Write(body, 0, body.Length); s.Flush();
     }
 

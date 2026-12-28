@@ -1,4 +1,9 @@
 **New in this version**
+- Your own planet pictures: add flat maps of the planets, as files or a zip, under **Planet pictures** in the hub's settings. Glasspit lines them up with the terrain. None are included: see [Planet pictures](https://github.com/aonedott/GlassMFD#planet-pictures).
+- The built-in planets and moons have colors closer to the game's.
+- Nine new styles named after ship makers, and **Match the ship I fly**, which changes the style when you board. Pick one under **Style** in Settings.
+
+**From v0.4.0**
 - The star map is in 3D. Planets and moons show the game's real terrain, drawn from its height data, and turn when you drag them. The whole system can be turned too.
 
 **From v0.3.0**

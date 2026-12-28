@@ -110,6 +110,7 @@ class HubServer
 {
     readonly Settings settings;
     readonly GameLink link;
+    readonly Pictures pictures;
     readonly int port;
     readonly IPAddress only; // tests use this instead of the real network addresses
     readonly X509Certificate2 certificate;
@@ -118,8 +119,9 @@ class HubServer
     readonly Dictionary<string, TcpListener> lan = new Dictionary<string, TcpListener>();
     UdpClient finder;
 
-    public HubServer(Settings s, GameLink l, int port, IPAddress only)
+    public HubServer(Settings s, GameLink l, int port, IPAddress only, string dir)
     {
+        pictures = new Pictures(Path.Combine(dir, "pictures"), new Atlas());
         settings = s; link = l; this.port = port; this.only = only;
         certificate = new X509Certificate2(s.Certificate, "");
         fingerprint = Secret.Hash(certificate.RawData);
@@ -186,7 +188,7 @@ class HubServer
             ssl.AuthenticateAsServer(certificate, false, SslProtocols.Tls12, false);
             raw = ssl;
         }
-        Request r = Request.Read(new BufferedStream(raw));
+        Request r = Request.Read(new BufferedStream(raw), local ? Pictures.Largest : 0);
         if (r == null) return;
         if ((local && !r.LoopbackHost) || !r.FromOurPage) { Web.Refuse(r.Out, "403 Forbidden", "Not allowed"); return; }
         if (Web.Static(r)) return;
@@ -201,6 +203,7 @@ class HubServer
         if (!local && device == null) { Web.Refuse(r.Out, "401 Unauthorized", "Pair this device first"); return; }
 
         if (r.Route == "GET /events") Events(r.Out, device);
+        else if (pictures.Read(r)) { }
         else if (r.Route == "GET /api/actions") Web.ReplyJson(r.Out, link.Actions());
         else if (r.Route == "POST /api/action")
         {
@@ -209,7 +212,7 @@ class HubServer
             Web.ReplyJson(r.Out, link.Trigger(name as string ?? "", hold is int ? (int)hold : 0));
         }
         else if (r.Route == "POST /api/view" && device != null) { Report(device, r.Json()); Web.ReplyJson(r.Out, new Map()); }
-        else if (local && Manage(r)) { }
+        else if (local && (Manage(r) || pictures.Write(r))) { }
         else if (local && LocalUi.Handle(r, delegate { return settings.PanelPrefs; }, delegate(Map m) { lock (settings) { settings.PanelPrefs = m; settings.Save(); } })) { }
         else Web.Refuse(r.Out, "404 Not Found", "");
     }
@@ -271,6 +274,7 @@ class HubServer
             {
                 var state = link.Snapshot();
                 if (d != null) lock (settings) if (d.ViewVersion != 0) state["view"] = new Map(d.View) { { "version", d.ViewVersion } };
+                if (pictures.Version != 0) state["pictures"] = pictures.Version;
                 string now = Web.Json(state);
                 if (now != before || ++quiet >= 10) { Web.Event(s, now); before = now; quiet = 0; }
                 Thread.Sleep(100);
@@ -370,7 +374,7 @@ static class HubProgram
         bool headless = Array.IndexOf(args, "--headless") >= 0;
         string bind = Ui.Arg(args, "bind"), spot = Ui.Arg(args, "panel"), url = "http://127.0.0.1:" + port + "/";
         var settings = Settings.Load(Path.Combine(dir, "settings.json"));
-        try { var link = new GameLink(settings); new HubServer(settings, link, port, bind == null ? null : IPAddress.Parse(bind)); if (!headless) link.Watch(); }
+        try { var link = new GameLink(settings); new HubServer(settings, link, port, bind == null ? null : IPAddress.Parse(bind), dir); if (!headless) link.Watch(); }
         catch (SocketException)
         {
             if (!headless) MessageBox.Show("Glasspit is already running, or something else uses port " + port + ".\n\nLook for its icon by the clock.", "Glasspit Hub");

@@ -7,3 +7,6 @@ settings.json*
 companion.json*
 pair-error.txt
 _site/
+
+# Planet pictures a player added; the artwork is not ours to share
+/pictures/
