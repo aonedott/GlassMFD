@@ -17,6 +17,7 @@ pub const LOOKS: &str = "
 .letters{position:fixed;left:0;right:0;bottom:0;z-index:60;height:262px;zoom:var(--big,1);padding:8px;background:var(--glass);border-top:1px solid var(--edge);display:flex;flex-direction:column;align-items:center;gap:6px}
 .letters div{display:flex;gap:6px;width:100%;max-width:640px;justify-content:center;flex:1} .letters .act{flex:1 1 0;min-width:0;min-height:0;max-width:60px;padding:0;font-size:19px;text-transform:none!important} .letters .wide{flex:1.6 1 0;max-width:100px;font-size:15px} .letters .space{flex:5 1 0;max-width:none}
 [data-letters] .veil{bottom:calc(262px*var(--big,1))} [data-letters] .veil dialog{max-height:100%}
+.about [aria-expanded] span:first-child{display:flex}
 #warnBar.calm{background:var(--glass);color:var(--c)}
 ";
 
@@ -168,6 +169,7 @@ impl Face {
     }
     fn done_writing(&mut self) {
         self.write_in(None, "");
+        self.wrote_find(None);
         self.draw_all();
     }
     /// What was copied, for a field that asked for it.
@@ -190,6 +192,9 @@ impl Face {
         }
     }
     fn wrote(&mut self, name: &str, text: String) {
+        if name == "find" && self.dialogs.is_empty() {
+            return self.wrote_find(Some(text));
+        }
         if let Some(mut d) = self.dialogs.pop() {
             d.vals.insert(name.into(), text.into());
             self.form_changed(&mut d, name);

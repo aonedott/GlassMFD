@@ -4,6 +4,7 @@ pub mod css;
 mod flow;
 mod letters;
 mod paint;
+pub mod slate;
 pub mod style;
 mod system;
 
@@ -84,6 +85,7 @@ struct Node {
     stamp: u64,
     turn: u32, // goes up when it has to be painted again
     drawing: Option<Box<paint::Drawing>>,
+    slate: Option<Box<slate::Slate>>,
 }
 
 type Text2 = &'static str;
@@ -314,6 +316,10 @@ impl Doc {
         new
     }
 
+    /// For rules that ask what is deeper in an element than the change was.
+    pub fn look_again(&mut self, n: usize) {
+        self.restyle.push((n, false));
+    }
     pub fn remove(&mut self, n: usize) {
         self.leave(n);
         self.drop(n);
@@ -584,7 +590,7 @@ impl Doc {
         }
         let p = node.at;
         let mine = x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h && node.clip.cut(Area { l: x as i32, t: y as i32, r: x as i32 + 1, b: y as i32 + 1 }).size() > 0;
-        (mine && node.tag != PART && node.tag != RUN && node.style.as_ref().is_some_and(|s| s.letters.seen)).then_some(n)
+        (mine && node.tag != PART && node.tag != RUN && node.style.as_ref().is_some_and(|s| s.letters.seen && s.letters.touch)).then_some(n)
     }
 
     /* ---------- working out how it looks ---------- */

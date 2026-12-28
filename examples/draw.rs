@@ -26,7 +26,16 @@ fn main() {
         f.down(1, x, y);
         f.up(1, x, y);
         answers(&mut f, &frames[0]);
+        while !f.resting() {
+            std::thread::sleep(Duration::from_millis(10));
+            f.held();
+        }
         f.draw(&mut Canvas { px: &mut px, at });
+    }
+    // The star map loads its planets while it is shown.
+    while !f.resting() {
+        std::thread::sleep(Duration::from_millis(20));
+        f.held();
     }
     let (mut busy, mut most, mut painted) = (Duration::ZERO, Duration::ZERO, 0);
     let mut updating = Duration::ZERO;

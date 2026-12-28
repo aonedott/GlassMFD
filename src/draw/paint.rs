@@ -38,14 +38,14 @@ impl Piece {
     }
 }
 
-fn times(c: u32, by: u32) -> u32 {
+pub(super) fn times(c: u32, by: u32) -> u32 {
     let two = |v: u32| {
         let t = (v & 0xff00ff) * by + 0x800080;
         ((t + ((t >> 8) & 0xff00ff)) >> 8) & 0xff00ff
     };
     two(c) | two(c >> 8) << 8
 }
-fn over(under: u32, c: u32) -> u32 {
+pub(super) fn over(under: u32, c: u32) -> u32 {
     match c >> 24 {
         255 => c,
         0 => under,
@@ -62,13 +62,13 @@ fn mix(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
 }
 
 impl Canvas<'_> {
-    fn row(&mut self, y: i32, l: i32, r: i32) -> &mut [u32] {
+    pub(super) fn row(&mut self, y: i32, l: i32, r: i32) -> &mut [u32] {
         let wide = (self.at.r - self.at.l) as usize;
         let from = (y - self.at.t) as usize * wide;
         &mut self.px[from + (l - self.at.l) as usize..from + (r - self.at.l) as usize]
     }
 
-    fn fill(&mut self, a: Area, c: u32) {
+    pub(super) fn fill(&mut self, a: Area, c: u32) {
         let a = a.cut(self.at);
         if a.empty() || c >> 24 == 0 {
             return;
@@ -120,7 +120,7 @@ impl Canvas<'_> {
         }
     }
 
-    fn path(&mut self, p: &Path, dx: f32, dy: f32, area: Area, rule: FillRule, c: u32) {
+    pub(super) fn path(&mut self, p: &Path, dx: f32, dy: f32, area: Area, rule: FillRule, c: u32) {
         let b = p.bounds();
         let a = Area { l: (b.left() + dx).floor() as i32, t: (b.top() + dy).floor() as i32, r: (b.right() + dx).ceil() as i32, b: (b.bottom() + dy).ceil() as i32 }.cut(area).cut(self.at);
         if a.empty() || c >> 24 == 0 {
@@ -309,14 +309,13 @@ fn shadow(s: &Shadow, shape: &Round, area: Area, to: &mut Canvas) {
     let (l, t, r, b) = (a.l as f32 + s.x - grow, a.t as f32 + s.y - grow, a.r as f32 + s.x + grow, a.b as f32 + s.y + grow);
     let snapped = Round::new(Area { l: l.round() as i32, t: t.round() as i32, r: r.round() as i32, b: b.round() as i32 }, shape.r.map(|r| if r > 0. { (r + grow).max(0.) } else { 0. }));
     let deep = s.blur / 2. * std::f32::consts::SQRT_2;
-    let there = |x: i32, y: i32| {
-        if s.blur <= 0. {
-            return snapped.cover(x, y);
-        }
-        let (x, y) = (x as f32 + 0.5, y as f32 + 0.5);
-        let along = |v: f32, a: f32, b: f32| (erf((v - a) / deep) - erf((v - b) / deep)) / 2.;
-        (along(x, l, r) * along(y, t, b) * 255.).round() as u32
+    // How much of it there is along each side. The two together say how much there is at a pixel.
+    let along = |from: i32, to: i32, a: f32, b: f32| -> Vec<f32> {
+        let to = if s.blur <= 0. { from } else { to };
+        (from..to).map(|v| v as f32 + 0.5).map(|v| (erf((v - a) / deep) - erf((v - b) / deep)) / 2.).collect()
     };
+    let (across, down) = (along(area.l, area.r, l, r), along(area.t, area.b, t, b));
+    let there = |x: i32, y: i32| if s.blur <= 0. { snapped.cover(x, y) } else { (across[(x - area.l) as usize] * down[(y - area.t) as usize] * 255.).round() as u32 };
     let far = s.blur.ceil() as i32;
     let round = shape.r.iter().chain(&snapped.r).fold(0f32, |a, r| a.max(*r)).ceil() as i32;
     let less = |a: Area, by: i32| Area { l: a.l + by, t: a.t + by, r: a.r - by, b: a.b - by };
@@ -335,7 +334,7 @@ fn shadow(s: &Shadow, shape: &Round, area: Area, to: &mut Canvas) {
 }
 
 /// The parts of an area that lie around a hole.
-fn around(a: Area, hole: Area, mut each: impl FnMut(Area)) {
+pub(super) fn around(a: Area, hole: Area, mut each: impl FnMut(Area)) {
     let h = hole.cut(a);
     if h.empty() {
         return each(a);
@@ -348,7 +347,7 @@ fn around(a: Area, hole: Area, mut each: impl FnMut(Area)) {
 }
 
 /// Softens a mask, by averaging three times, which is close to how browsers do it.
-fn soften(m: &mut [u8], w: usize, h: usize, blur: f32) {
+pub(super) fn soften(m: &mut [u8], w: usize, h: usize, blur: f32) {
     let wide = ((blur / 2. * 1.88).floor() as usize).max(1);
     if wide < 2 {
         return;
@@ -379,6 +378,19 @@ fn soften(m: &mut [u8], w: usize, h: usize, blur: f32) {
     }
 }
 
+impl super::Node {
+    /// The part of an element where nothing is painted, if only its edges show, with the shadow inside them.
+    pub(super) fn hole(&self) -> Option<Area> {
+        let s = self.style.as_deref()?;
+        if !(s.back.is_empty() && s.round.iter().all(|r| *r == Len::ZERO) && self.boxes.is_empty() && self.run.is_none() && self.slate.is_none() && self.tag != "svg") {
+            return None;
+        }
+        let far = s.shadow.iter().filter(|s| s.inside).map(|s| s.blur + s.spread.abs() + s.x.abs().max(s.y.abs())).fold(0., f32::max) + 1.;
+        let (a, w) = (self.at, s.line.map(|w| w + far));
+        Some(Area { l: (a.x + w[3]).ceil() as i32, t: (a.y + w[0]).ceil() as i32, r: (a.x + a.w - w[1]).floor() as i32, b: (a.y + a.h - w[2]).floor() as i32 })
+    }
+}
+
 impl Doc {
     /// Paints an element and what is in it, but only the part within the area.
     pub(super) fn paint(&mut self, n: usize, area: Area, to: &mut Canvas) {
@@ -396,6 +408,9 @@ impl Doc {
         }
         if s.opacity <= 0. {
             return;
+        }
+        if let Some(h) = node.hole().filter(|h| !h.cut(area).empty()) {
+            return around(area, h, |part| self.paint(n, part, to));
         }
         // Painted apart first, then put on as a whole.
         let (opacity, bright, mask) = (s.opacity, s.bright, s.mask.clone());
@@ -443,6 +458,8 @@ impl Doc {
         if s.letters.seen && !mine.empty() {
             if self.nodes[n].tag == "svg" {
                 self.sketch(n, mine, to);
+            } else if self.nodes[n].slate.is_some() {
+                self.slated(n, mine, to);
             } else if let Some(run) = self.nodes[n].run.take() {
                 self.text(n, &run, mine, to);
                 self.nodes[n].run = Some(run);
@@ -471,18 +488,19 @@ impl Doc {
         }
     }
 
-    /// Whether this element's own background covers all of an area.
+    /// Whether this element, or one in it, covers all of an area.
     fn hides(&self, n: usize, area: Area) -> bool {
         let node = &self.nodes[n];
         let s = node.style.as_deref().unwrap();
         let at = whole(node.at);
-        if s.back.is_empty() || at.cut(area).cut(node.clip) != area || !s.letters.seen || s.opacity < 1. || s.bright != 1. || s.mask.is_some() || !s.clip.is_empty() || s.skew != 0. {
+        if at.cut(area).cut(node.clip) != area || !s.letters.seen || s.opacity < 1. || s.bright != 1. || s.mask.is_some() || !s.clip.is_empty() || s.skew != 0. {
             return false;
         }
         let full = |stops: &[(Color, Option<Len>)]| stops.iter().all(|s| s.0.0[3] == 255);
         let covers = s.back.iter().any(|b| match &b.picture { Picture::Plain(c) => c.0[3] == 255, Picture::Linear(_, stops, _) | Picture::Radial(_, _, stops) => !b.once && full(stops) });
         let r = (0..4).map(|i| s.round[i].of(node.at.w)).fold(0., f32::max).ceil() as i32;
-        covers && (r == 0 || Area { l: at.l + r, r: at.r - r, ..at }.cut(area) == area || Area { t: at.t + r, b: at.b - r, ..at }.cut(area) == area)
+        let whole_of = r == 0 || Area { l: at.l + r, r: at.r - r, ..at }.cut(area) == area || Area { t: at.t + r, b: at.b - r, ..at }.cut(area) == area;
+        covers && whole_of || node.slate.is_some() || (whole_of || !s.hides) && node.boxes.iter().any(|&k| self.hides(k, area))
     }
 
     fn box_of(&self, n: usize, s: &Style, shape: &Round, area: Area, to: &mut Canvas) {
@@ -811,7 +829,7 @@ fn moves(s: &str) -> Transform {
 }
 
 /// Reads the d of a path.
-fn outline(d: &str) -> Option<Path> {
+pub(super) fn outline(d: &str) -> Option<Path> {
     let b = d.as_bytes();
     let mut p = PathBuilder::new();
     let (mut i, mut op) = (0, b'M');

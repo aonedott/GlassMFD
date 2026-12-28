@@ -184,6 +184,7 @@ pub struct Letters {
     pub color: Color,
     pub shadow: Rc<[Shadow]>,
     pub seen: bool,
+    pub touch: bool, // whether a finger finds it
     pub fill: Option<Color>,
     pub stroke: Option<Color>,
     pub fill_opacity: f32,
@@ -247,7 +248,7 @@ impl Letters {
     fn plain() -> Letters {
         Letters {
             size: 16., family: "".into(), weight: 400, tall: Tall::Normal, gap: 0., upper: false, side: Side::Start, one_line: false, break_words: false, balance: false,
-            color: Color([0, 0, 0, 255]), shadow: Rc::new([]), seen: true, fill: Some(Color([0, 0, 0, 255])), stroke: None, fill_opacity: 1., stroke_opacity: 1., stroke_width: 1.,
+            color: Color([0, 0, 0, 255]), shadow: Rc::new([]), seen: true, touch: true, fill: Some(Color([0, 0, 0, 255])), stroke: None, fill_opacity: 1., stroke_opacity: 1., stroke_width: 1.,
             round: false, round_ends: false, dash: None, even_odd: false, middle: false,
         }
     }
@@ -765,6 +766,7 @@ impl Style {
             "contain" => self.thin = v == "inline-size",
             "text-overflow" => self.ellipsis = v == "ellipsis",
             "visibility" => t.seen = v == "visible",
+            "pointer-events" => t.touch = v != "none",
             "opacity" => self.opacity = r.px(v)?,
             "filter" => self.bright = v.strip_prefix("brightness(").and_then(|v| v.strip_suffix(')')?.parse().ok()).unwrap_or(1.),
             "translate" => {

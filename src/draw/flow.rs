@@ -170,7 +170,11 @@ impl Doc {
             stamp = mix(stamp, v as u32 as u64);
         }
         if stamp != node.stamp {
-            spots.extend([node.ink, ink]);
+            if node.ink == ink && let Some(hole) = node.hole() {
+                super::paint::around(ink, hole, |part| spots.push(part));
+            } else {
+                spots.extend([node.ink, ink]);
+            }
             (node.stamp, node.ink) = (stamp, ink);
         }
         if s.opacity < 1. || s.bright != 1. || !s.clip.is_empty() || s.mask.is_some() {

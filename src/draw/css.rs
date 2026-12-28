@@ -383,7 +383,7 @@ impl Simple {
             Simple::Attr(k, v) => t.attr(n, k).is_some_and(|a| v.as_ref().is_none_or(|v| a == &**v)),
             Simple::Is(l) => l.iter().any(|s| s.matches(t, n)),
             Simple::Not(l) => !l.iter().any(|s| s.matches(t, n)),
-            Simple::Has(l) => l.iter().any(|s| inside(t, n, s, s.parts.last().is_some_and(|p| p.0 == '>'))),
+            Simple::Has(l) => l.iter().any(|s| inside(t, n, s, if s.parts.last().is_some_and(|p| p.0 == '>') { s.parts.len() } else { 0 })),
             Simple::First => t.parent(n).is_some_and(|p| t.elements(p).first() == Some(&n)),
             Simple::Last => t.parent(n).is_some_and(|p| t.elements(p).last() == Some(&n)),
             Simple::Empty => t.is_empty(n),
@@ -393,6 +393,7 @@ impl Simple {
     }
 }
 
-fn inside(t: &impl Tree, n: usize, s: &Selector, direct: bool) -> bool {
-    t.elements(n).into_iter().any(|e| s.matches(t, e) || !direct && inside(t, e, s, false))
+/// Whether something in an element fits, at any depth or, for a list that starts with >, exactly this far down.
+fn inside(t: &impl Tree, n: usize, s: &Selector, deep: usize) -> bool {
+    t.elements(n).into_iter().any(|e| deep < 2 && s.matches(t, e) || deep != 1 && inside(t, e, s, deep.saturating_sub(1)))
 }

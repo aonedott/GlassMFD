@@ -38,6 +38,7 @@ static WINDOW: Mutex<isize> = Mutex::new(0);
 
 const NEWS: u32 = WM_APP + 1;
 const ANSWER: u32 = WM_APP + 2;
+const PICTURE: u32 = WM_APP + 3; // one of a planet came in
 type Answer = (Ask, Option<Value>);
 
 /// Asks the program that this panel belongs to, hub or companion, the same way as its web pages do.
@@ -227,6 +228,18 @@ impl Glass {
             // If the window went at once, Windows would finish the touch on whatever is behind it.
             Ask::Close => _ = unsafe { SetTimer(Some(h), 2, 400, None) },
             Ask::Browser => ui::open(&format!("http://127.0.0.1:{}/", self.port)),
+            Ask::Picture(name) => {
+                let (port, h, name) = (self.port, h.0 as isize, name.clone());
+                thread::spawn(move || {
+                    let mut file = vec![];
+                    if request(port, "GET", &format!("/api/picture/{name}"), "").is_ok_and(|mut r| r.read_to_end(&mut file).is_ok()) {
+                        let all: *mut (String, Vec<u8>) = Box::into_raw(Box::new((name, file)));
+                        if unsafe { PostMessageW(Some(HWND(h as _)), PICTURE, WPARAM(0), LPARAM(all as isize)) }.is_err() {
+                            drop(unsafe { Box::from_raw(all) });
+                        }
+                    }
+                });
+            }
             // Some actions wait for the game, and the rest goes on meanwhile.
             Ask::Post(p, _) if p == "action" => {
                 let (port, h) = (self.port, h.0 as isize);
@@ -287,6 +300,13 @@ unsafe extern "system" fn act(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT 
             let (ask, r) = *unsafe { Box::from_raw(l.0 as *mut Answer) };
             with(|g| {
                 g.face.answered(&ask, r);
+                g.show(h);
+            });
+        }
+        PICTURE => {
+            let (name, file) = *unsafe { Box::from_raw(l.0 as *mut (String, Vec<u8>)) };
+            with(|g| {
+                g.face.pictured(&name, file);
                 g.show(h);
             });
         }

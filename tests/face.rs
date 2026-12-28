@@ -102,6 +102,16 @@ fn touches() {
     f.held();
     f.up(2, doors.0, doors.1);
     assert_eq!(f.asks(), [Ask::action("v_open_all_doors", 0)], "once is enough");
+    // A serious warning makes the edge of the whole screen flash, which fingers go through.
+    let mut hit = state(0);
+    hit["vehicle"]["state"]["health"] = json!(0.1);
+    f.update(hit.clone());
+    std::thread::sleep(std::time::Duration::from_millis(320));
+    f.update(hit);
+    f.held();
+    assert!(f.doc.says(TOP).contains("Hull critical"), "{}", f.doc.says(TOP));
+    assert!(f.doc.value(f.doc.by_id("warnEdge").unwrap(), "hidden").is_none(), "it flashes");
+    assert!(tap(&mut f, lights).contains(&Ask::action("v_lights_off", 0)));
     // A swipe goes to the next page, and one that starts on a key doesn't press it.
     f.down(3, lights.0, lights.1);
     f.up(3, lights.0 - 120.0, lights.1);
@@ -333,4 +343,78 @@ fn own_pages() {
     let at = near(&mut f, "own done");
     assert_eq!(saved(&mut f).len(), 2);
     let _ = at;
+}
+
+#[test]
+fn star_map() {
+    let mut f = Face::new(prefs("hornet", 1, "MAP"));
+    let mut s = state(0);
+    let turned = json!({ "Stanton1": 40.0, "Stanton4": 10.0 });
+    s["position"] = json!({ "system": "Stanton", "body": "Stanton4", "how": "exact", "read_by": "screen", "read_age": 3, "error": 5, "at": [22462016306.0f64, 37185625645.0f64, 1000000.0], "local": [0.0, 0.0, 1000000.0], "turned": turned });
+    f.resize(900, 900, 1.0);
+    f.update(s.clone());
+    f.asks();
+    let mut px = vec![0u32; 900 * 900];
+    let at = Area { l: 0, t: 0, r: 900, b: 900 };
+    let wait = |f: &mut Face, px: &mut [u32]| {
+        for _ in 0..400 {
+            f.held();
+            f.draw(&mut Canvas { px, at });
+            if f.resting() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(15));
+        }
+        panic!("the map never comes to rest");
+    };
+    wait(&mut f, &mut px);
+    let says = |f: &Face| f.doc.says(TOP);
+    assert!(says(&f).contains("ExactRead 3 s ago from the screen, within 5 m"), "{}", says(&f));
+    assert!(says(&f).contains("Stanton\u{203a}microTech"));
+    let color = |px: &[u32], x: usize, y: usize| px[y * 900 + x];
+    let before = px.clone();
+    // Turned with a finger: other ground, and the camera no longer follows.
+    f.down(1, 600.0, 430.0);
+    (1..=10).for_each(|i| f.moved(1, 600.0 + 15.0 * i as f32, 430.0));
+    f.up(1, 750.0, 430.0);
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    wait(&mut f, &mut px);
+    assert!((0..100).filter(|i| color(&px, 550 + i, 400) != color(&before, 550 + i, 400)).count() > 50);
+    // Two fingers apart make it larger, and the edge of the globe leaves the screen.
+    f.down(1, 580.0, 430.0);
+    f.down(2, 640.0, 430.0);
+    f.moved(1, 500.0, 430.0);
+    f.moved(2, 720.0, 430.0);
+    f.up(1, 500.0, 430.0);
+    f.up(2, 720.0, 430.0);
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    wait(&mut f, &mut px);
+    // Out to the system, and a planet picked there.
+    for _ in 0..3 {
+        let at = key(&f, "Step back");
+        tap(&mut f, at);
+        wait(&mut f, &mut px);
+    }
+    assert!(says(&f).contains("Stanton system"));
+    let at = key(&f, "Hurston");
+    tap(&mut f, at);
+    wait(&mut f, &mut px);
+    assert!(says(&f).contains("Gravity"), "{}", says(&f));
+    // Looking for something.
+    let at = key(&f, "Search");
+    f.down(0, at.0, at.1);
+    f.up(0, at.0, at.1);
+    assert!(f.typing());
+    "tressler".chars().for_each(|c| f.typed(glasspit::face::forms::Press::Char(c)));
+    assert!(says(&f).contains("Port Tressler"), "{}", says(&f));
+    let at = key(&f, "Port Tressler");
+    tap(&mut f, at);
+    assert!(!f.typing());
+    wait(&mut f, &mut px);
+    assert!(says(&f).contains("Landing pads"));
+    // What changed is all that was painted.
+    let mut again = vec![0u32; px.len()];
+    f.doc.repaint();
+    f.draw(&mut Canvas { px: &mut again, at: Area { l: 0, t: 0, r: 900, b: 900 } });
+    assert!(px == again);
 }

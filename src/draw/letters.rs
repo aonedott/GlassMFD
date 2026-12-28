@@ -181,7 +181,14 @@ impl Fonts {
 
     /// Adds the letters of a text to a line that is being put together.
     pub fn lay(&self, text: &str, l: &Letters, zoom: f32, piece: u16, out: &mut Vec<Glyph>) {
-        let (font, size, gap) = (self.find(&l.family, l.weight), l.size * zoom, l.gap * zoom);
+        self.lay_in(text, l.upper, (self.find(&l.family, l.weight), l.size * zoom, l.gap * zoom), piece, out);
+    }
+    pub fn plain(&self, text: &str, font: u8, size: f32) -> Vec<Glyph> {
+        let mut out = vec![];
+        self.lay_in(text, false, (font, size, 0.), 0, &mut out);
+        out
+    }
+    fn lay_in(&self, text: &str, upper: bool, (font, size, gap): (u8, f32, f32), piece: u16, out: &mut Vec<Glyph>) {
         let mut add = |c: char| {
             if let Some(last) = out.last_mut().filter(|g| g.piece == piece)
                 && let Some(f) = self.fonts.get(font as usize)
@@ -191,7 +198,7 @@ impl Fonts {
             out.push(Glyph { c, font, size, wide: if c == BREAK { 0. } else { self.width(font, c, size) + gap }, piece });
         };
         for c in text.chars() {
-            if l.upper { c.to_uppercase().for_each(&mut add) } else { add(c) }
+            if upper { c.to_uppercase().for_each(&mut add) } else { add(c) }
         }
     }
 

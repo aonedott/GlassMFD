@@ -437,6 +437,7 @@ impl Face {
         match &*t.id {
             "scene" => self.mfds[i].over = None,
             "power" => self.mfds[i].power = None,
+            "map" => self.mfds[i].map = None,
             _ => {}
         }
         self.doc.remove(t.at);
@@ -473,6 +474,7 @@ impl Face {
                 match &*item.id {
                     "scene" => self.mfds[i].over = Some(ship::Over::new(&mut self.doc, r)),
                     "power" => self.mount_power(i, r),
+                    "map" => self.open_map(i, r),
                     _ => {}
                 }
                 let html = face(self, "", &title).0;
