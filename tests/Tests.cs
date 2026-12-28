@@ -59,6 +59,7 @@ static class Tests
         Check("optional fields stay absent", !Schema.Decode("Vehicle", new byte[0]).ContainsKey("health"));
         Check("plain fields default to false", (bool)Schema.Decode("Vehicle", new byte[0])["lights_enabled"] == false);
         Check("largest float becomes null", Schema.Decode("Gauge", Hex("0dffff7f7f"))["current"] == null);
+        Check("the stall warning is read", Math.Abs((double)((Map)Schema.Decode("Frame", Hex("3a05 2d0000003f"))["force_feedback"])["stick_shaker"] - 0.5) < 0.001);
         Check("packed shield faces", ((List<object>)Schema.Decode("Shields", Hex("1208 0000803f 0000003f"))["faces"]).Count == 2);
         bool threw = false; try { Schema.Decode("Vitals", Hex("0aff01")); } catch { threw = true; }
         Check("truncated message is rejected", threw);
@@ -142,7 +143,7 @@ static class Tests
         var s = new Settings { Demo = true };
         var link = new GameLink(s);
         Map snap = null;
-        for (int i = 0; i < 50; i++) { Thread.Sleep(100); snap = link.Snapshot(); if (((List<object>)link.Actions()["actions"]).Count > PowerKeys.Names.Length + 1) break; }
+        for (int i = 0; i < 50; i++) { Thread.Sleep(100); snap = link.Snapshot(); if (((List<object>)link.Actions()["actions"]).Count > PowerKeys.Names.Length + 2) break; }
         Check("demo goes live", (string)((Map)snap["link"])["status"] == "live");
         Check("lights turn off", (bool)link.Trigger("v_lights_off", 0)["ok"]);
         Thread.Sleep(300);
@@ -162,6 +163,8 @@ static class Tests
         Check("the location button is off until turned on", ((string)link.Trigger("show_location", 0)["text"]).StartsWith("Turn on"));
         s.Locate = true; Check("nothing is typed unless the game is in front", ((string)link.Trigger("show_location", 0)["text"]).StartsWith("Click into")); s.Locate = false;
         s.PowerKeys = false; s.Demo = true;
+        int quiet = (int)link.Snapshot()["silenced"];
+        Check("silencing warnings reaches every screen", (bool)link.Trigger("silence_warnings", 0)["ok"] && (int)link.Snapshot()["silenced"] == quiet + 1);
         Check("self-destruct is never forwarded", !(bool)link.Trigger("v_self_destruct", 0)["ok"]);
 
         var mock = new MockGame();
@@ -213,6 +216,7 @@ static class Tests
             Http("GET", lan + "/", null, null, out st);
             Check("closed to the network until a device is added", st == 0);
             Check("planet maps are served, and nothing beside them", Http("GET", pc + "/planets/index.json", null, null, out st).Contains("Stanton2b") && st == 200 && Http("GET", pc + "/planets/Stanton2b.webp", null, null, out st).Length > 1000 && Http("GET", pc + "/planets/../settings.json", null, null, out st).IndexOf("passphrase") < 0 && st != 200);
+            Check("warnings are served", Http("GET", pc + "/warnings.js", null, null, out st).Contains("'Missile warning'") && st == 200);
             Check("ship outlines are served", Http("GET", pc + "/ships.js", null, null, out st).Contains("anvl_hornet_f7c_mk2") && st == 200);
 
             string code = NewCode(P);

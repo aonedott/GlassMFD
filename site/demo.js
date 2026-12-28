@@ -11,13 +11,15 @@
   let speed = 180, heading = 40, quantum = -1, mode = 2, seat = 3, stop = 0, seq = 0, last = Date.now();
   const start = last;
 
-  const category = n => n === 'show_location' ? 'map' : n.startsWith('power_') ? 'power_priority' : n.startsWith('emote_') ? 'player_emotes' : n.startsWith('v_power') ? 'spaceship_power' : n.startsWith('v_weapon') ? 'spaceship_weapons' : /mining|jettison/.test(n) ? 'spaceship_mining' : n.startsWith('v_salvage') ? 'spaceship_salvage' : n.startsWith('v_set') ? 'seat_general' : 'spaceship_movement';
-  const actions = [...Object.values(switches).flatMap(s => [s[0] + '_on', s[0] + '_off']), ...others, ...priority, 'show_location'].map(n => ({ action_name: n, category: category(n), holdable: n === 'v_invoke_ping' || n === 'v_scanning_trigger_scan' }));
+  const category = n => n === 'show_location' ? 'map' : n === 'silence_warnings' ? 'warnings' : n.startsWith('power_') ? 'power_priority' : n.startsWith('emote_') ? 'player_emotes' : n.startsWith('v_power') ? 'spaceship_power' : n.startsWith('v_weapon') ? 'spaceship_weapons' : /mining|jettison/.test(n) ? 'spaceship_mining' : n.startsWith('v_salvage') ? 'spaceship_salvage' : n.startsWith('v_set') ? 'seat_general' : 'spaceship_movement';
+  const actions = [...Object.values(switches).flatMap(s => [s[0] + '_on', s[0] + '_off']), ...others, ...priority, 'show_location', 'silence_warnings'].map(n => ({ action_name: n, category: category(n), holdable: n === 'v_invoke_ping' || n === 'v_scanning_trigger_scan' }));
 
+  let silenced = 0;
   const moves = { weapons: [0, 0], engines: [0, 0], shields: [0, 0] };
   function trigger(n) {
     const p = n.match(/^power_(weapons|engines|shields)_(up|down|max|min)$/);
     if (n === 'show_location') fixed = Date.now();
+    if (n === 'silence_warnings') silenced++;
     if (n === 'power_reset') for (const k in moves) moves[k] = [0, 0];
     if (p) { let [from, steps] = moves[p[1]]; if (p[2] === 'max' || p[2] === 'min') { from = p[2] === 'max' ? 1 : -1; steps = 0 } else steps += p[2] === 'up' ? 1 : -1; moves[p[1]] = [from, from > 0 ? Math.min(steps, 0) : from < 0 ? Math.max(steps, 0) : steps] }
     for (const k in switches) if (n === switches[k][0] + '_on' || n === switches[k][0] + '_off') { on[k] = n.endsWith('_on'); if (k === 'vtol') moving.vtol = Date.now() + 2000 }
@@ -60,17 +62,18 @@
     speed += ((flying ? 82e6 : !thr ? 0 : on.limiter ? 60 : (mode === 1 ? 820 : 190) + 25 * sin(t / 5)) - speed) * min(1, dt * 1.2);
     heading = (heading + dt * (thr && !flying ? 5 * sin(t / 9) : 0) + 360) % 360;
     const up = on.power && on.shields && mode === 2, faces = [0, 1, 2, 3].map(i => up ? max(.05, min(1, .72 + .4 * sin(t / (7 + i * 2) + i * 2))) : 0);
+    const raid = t % 92; if (up && raid > 22 && raid < 28) faces[1] = 0; // now and then somebody attacks, for the warnings
     const lamp = ok => on.power && ok ? 1 : 2, armed = on.power && on.weapons;
     const q = { state: !on.power ? 1 : quantum < 0 ? 2 : quantum <= 8 ? 3 : flying ? 4 : 5, spool_ratio: quantum < 0 ? 0 : min(1, quantum / 5), calibration_ratio: quantum < 0 ? 0 : min(1, quantum / 8) };
     if (quantum >= 0 && quantum <= 28) q.destination = place(stops[1 - stop][1]);
     if (flying) { q.eta_seconds = 28 - quantum; q.remaining_distance_m = (28 - quantum) * 1.4e9 }
     const ms = 13.5 + 2 * sin(t / 7) + sin(t / 2.3) + (t % 23 < 1.5 ? 9 : 0);
     return {
-      power_moves: moves, position: position(q, now), link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
+      power_moves: moves, silenced, position: position(q, now), link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
       vehicle: { state: {
         name: 'Anvil F7C Hornet Mk II', class_name: 'ANVL_Hornet_F7C_Mk2', manufacturer: 'Anvil Aerospace', type: 1, lights_enabled: on.power && on.lights, health: .93,
         doors: { open_state: on.open ? 1 : 2, lock_state: on.bolted ? 2 : 1 },
-        annunciators: { pwr: lamp(true), wpn: lamp(on.weapons), thr: lamp(on.thrusters), shld: lamp(on.shields), cool: on.power ? 4 : 2, qdrv: lamp(true), radr: lamp(true), prox: 1, hit: up && t % 23 > 21 ? 5 : 1, misl: 1 },
+        annunciators: { pwr: lamp(true), wpn: lamp(on.weapons), thr: lamp(on.thrusters), shld: lamp(on.shields), cool: on.power ? 4 : 2, qdrv: lamp(true), radr: lamp(true), prox: 1, hit: up && t % 23 > 21 ? 5 : 1, misl: raid > 20 && raid < 23 ? 5 : 1 },
         power: { powerplants: on.power, engines: thr, weapons: armed, coolers: on.power, life_support: on.power, gravity_generators: on.power, sensors: on.power, shield_generators: on.power && on.shields, shield_emitters: on.power && on.shields },
         shields: { level: faces.reduce((a, b) => a + b) / 4, faces }, master_mode: { mode, spooled: true }, quantum_travel: q,
         flight: {

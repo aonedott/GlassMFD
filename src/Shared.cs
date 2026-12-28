@@ -102,7 +102,7 @@ static class Web
         s.Write(b, 0, b.Length); s.Flush();
     }
 
-    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Chart = Load("map.json");
+    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Alarms = Load("warnings.js"), Chart = Load("map.json");
     static byte[] Load(string name)
     {
         using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
@@ -116,6 +116,7 @@ static class Web
     {
         if (r.Route == "GET /") Reply(r.Out, "200 OK", "text/html; charset=utf-8", Page);
         else if (r.Route == "GET /ships.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Ships);
+        else if (r.Route == "GET /warnings.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Alarms);
         else if (r.Route == "GET /map.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Chart);
         else if (r.Route.StartsWith("GET /planets/", StringComparison.Ordinal))
         {

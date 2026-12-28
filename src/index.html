@@ -201,6 +201,24 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 @media (max-width:520px){[data-skin=hornet] .strip .lamp{flex-basis:17%}[data-skin=hornet] .bar{grid-template-columns:84px 1fr 48px;gap:8px}[data-skin=hornet] .bar u{-webkit-mask-size:auto;-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),#0000 calc(10% - 3px) 10%);mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),#0000 calc(10% - 3px) 10%)}
   [data-skin=hornet] .mfd{grid-template-columns:6px minmax(0,1fr) 66px}[data-skin=hornet] .tabs button{gap:4px;font-size:12px;letter-spacing:0}[data-skin=hornet] .foot{grid-template-columns:52px 1fr 52px}[data-skin=hornet] .title{font-size:17px}}
 @media (max-height:560px){[data-skin=hornet] .strip{min-height:38px;padding:4px 0}[data-skin=hornet] .strip .lamp{height:26px}[data-skin=hornet] .foot{height:42px}}
+/* ---------- warnings (src/warnings.js) ---------- */
+.ship,.foot{position:relative}
+#warnBar,#warnTag,.rule{--c:var(--accent);--on:var(--ink)} [data-level="2"]{--c:var(--caution)!important;--on:#1a1600!important} [data-level="3"]{--c:var(--danger)!important;--on:#1d0502!important}
+#warnBar{position:absolute;inset:-3px 0;grid-column:2/3;container-type:inline-size;z-index:3;display:flex;align-items:center;gap:10px;width:auto;padding:0 12px;border:2px solid var(--c);border-radius:4px;background:var(--c);color:var(--on);text-align:left;overflow:hidden}
+#warnBar strong{flex:0 1 auto;min-width:0;font-size:21px;font-weight:600;line-height:1.1} #warnBar :is(strong,i){white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #warnBar em{font-style:normal;font-weight:600;margin-left:auto;white-space:nowrap} #warnBar :is(i,.tap){display:none}
+@container (min-width:620px){#warnBar em{display:none} #warnBar :is(i,.tap){display:block} #warnBar i{flex:1 1 0;min-width:0;font-style:normal;margin-left:10px} #warnBar .tap{font-weight:400;font-size:14px}}
+@container (max-width:330px){#warnBar strong{font-size:18px}}
+#warnBar svg{flex:none;width:24px;height:24px;margin:0} #warnBar.flash{animation:warn 1s steps(1) infinite}
+@keyframes warn{50%{background:var(--glass);color:var(--c)}}
+#warnTag{position:absolute;right:0;top:50%;grid-column:2/3;height:44px;margin-top:-22px;padding:0 10px;display:flex;align-items:center;gap:6px;border:2px solid var(--c);border-radius:4px;background:var(--glass);color:var(--c);font-weight:600} #warnTag svg{width:20px;height:20px;margin:0}
+.foot #warnBar{inset:0;border-radius:0} .foot #warnTag{right:4px;height:40px;margin-top:-20px} .ship.warned{padding-right:76px}
+:root:not([data-skin=plain]) #warnBar{text-transform:uppercase}
+#warnEdge{position:fixed;inset:0;z-index:4;pointer-events:none;border:6px solid var(--danger);box-shadow:inset 0 0 44px var(--danger);animation:edge 1s ease-in-out infinite alternate} @keyframes edge{from{opacity:.9}to{opacity:.15}}
+.now .row{font-size:20px} .now .row.up span:first-child{color:var(--accent)} .now .row.warn span:first-child{color:var(--caution)} .now .row.bad span:first-child{color:var(--danger)}
+#warn h2{margin-bottom:4px} .rule{display:flex;gap:10px;align-items:center;min-height:48px;border-bottom:1px solid var(--key);padding:6px 0} .rule label{flex:1} .rule select{width:104px;flex:none}
+.rule small.warn{color:var(--caution)} .rule small.bad{color:var(--danger)} .rule small.up{color:var(--accent)} input[type=range]{width:100%;height:32px;accent-color:var(--accent)}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){#warnBar.flash,#warnEdge{animation:none}}
 </style>
 </head>
 <body>
@@ -237,6 +255,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
   <label id="countBox">Screens on this device<select id="count"><option value="0">Automatic</option><option value="-1">One MFD filling the window</option><option>1</option><option>2</option><option>3</option></select></label>
   <label>Style<select id="skin"><option value="hornet">F7 Hornet Mk II</option><option value="plain">Plain</option></select></label>
   <label>Color<select id="theme"><option value="">Automatic</option></select></label>
+  <button class="act" type="button" id="warnOpen">Warnings and sounds</button>
   <div class="acts"><button class="act main" value="save">Save</button><button class="act" value="cancel" formnovalidate>Cancel</button><button class="act" type="button" id="full">Full screen</button></div>
   <p class="hint" id="sleep" hidden>If this screen goes dark while you play, turn off auto-lock in the device settings.</p>
   <p class="hint">Unofficial fan project, not affiliated with Cloud Imperium Games.</p>
@@ -269,6 +288,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 <div id="note" role="status"></div>
 
 <script src="ships.js"></script>
+<script src="warnings.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search), panel = query.has('panel');
@@ -865,6 +885,7 @@ const PAGES = {
   },
   PERF: { read: perfPage, keys: [] },
   MAP: { mount: mountMap, keys: [go('Game star map', 'v_starmap'), go('Engage / stop jump', 'v_toggle_qdrive_engagement'), NAV] },
+  WARN: { mount: m => warnings.page(m), keys: [] },
   LOG: { read: logPage, keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')] },
   ALL: { read: null, keys: [] }
 };
@@ -945,7 +966,7 @@ function openMenu(m) {
     $(box).replaceChildren(...ids.map(id => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = `${TITLES[id]}<small>${id}</small>`; b.setAttribute('aria-pressed', id === m.page); b.onclick = () => { $('menu').close(); m.show(id) }; return b }));
   $('menuWindow').hidden = panel; $('menu').showModal();
 }
-const TITLES = { FLT: 'Flight', LOG: 'Trip log', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
+const TITLES = { FLT: 'Flight', LOG: 'Trip log', WARN: 'Warnings', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
 const IN_GAME = ['SELF', 'TGT', 'PWR', 'SHLD', 'WPN', 'IFCS', 'SCAN', 'COM', 'DIAG', 'CONF']; // the game's own MFD views, as of Alpha 5.0
 const ORDER = [...IN_GAME, ...Object.keys(PAGES).filter(p => !IN_GAME.includes(p))];
 const LAMPS_L = ['pwr', 'wpn', 'thr', 'shld', 'cool'], LAMPS_R = ['qdrv', 'radr', 'prox', 'hit', 'misl'];
@@ -1031,6 +1052,7 @@ function gate(lost) {
   const l = lost ? { status: 'lost' } : S.link || {}, show = l.status !== 'live';
   $('gate').classList.toggle('show', show);
   if (!show) return;
+  warnings.clear();
   $('gateTitle').textContent = { setup: 'Connect to Star Citizen', denied: 'Passphrase refused', offline: 'Waiting for Star Citizen', lost: 'Lost contact with the PC' }[l.status] || 'Connecting';
   $('gateText').textContent = lost ? 'Check that Glasspit Hub is still running and both devices are on the same network. This page reconnects by itself.' : l.message || '';
   $('gateSteps').hidden = lost || !['setup', 'denied', 'offline'].includes(l.status);
@@ -1048,7 +1070,7 @@ function listen() {
       actionsVersion = S.link.actions;
       api('actions').then(r => { actions = new Map(r.actions.map(a => [a.action_name, a])); for (const m of mfds) if (m.page === 'ALL' || PAGES[m.page].more) openPage(m, m.page) }).catch(() => { actionsVersion = -1 });
     }
-    follow(S.view); gate(false); header(); record(); sample(); mfds.forEach(paint);
+    follow(S.view); gate(false); header(); record(); sample(); warnings.update(S); mfds.forEach(paint);
   };
 }
 setInterval(() => { if (source && Date.now() - lastSeen > 4000) { gate(true); if (role !== 'pc') stillPaired(); if (source?.readyState === 2 || Date.now() - lastSeen > 12000) { lastSeen = Date.now() - 4001; listen() } } }, 1500);

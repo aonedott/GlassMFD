@@ -176,6 +176,7 @@ class GameLink
             foreach (var kv in sections)
                 if ((DateTime.UtcNow - seen[kv.Key]).TotalSeconds < 3) o[kv.Key] = kv.Value;
             o["power_moves"] = new Map(moves);
+            o["silenced"] = silenced;
             Map position = status == "live" ? locator.State(DateTime.UtcNow) : null;
             if (position != null) { position["screen"] = spotter == null ? "off" : spotter.Screen; o["position"] = position; }
             o["link"] = new Map { { "status", status }, { "message", message }, { "demo", settings.Demo }, { "actions", actionsVersion } };
@@ -191,6 +192,7 @@ class GameLink
             if (settings.PowerKeys || settings.Demo)
                 foreach (string name in PowerKeys.Names) all.Add(new Map { { "action_name", name }, { "category", "power_priority" }, { "holdable", false } });
             if (settings.Locate || settings.Demo) all.Add(new Map { { "action_name", "show_location" }, { "category", "map" }, { "holdable", false } });
+            all.Add(new Map { { "action_name", "silence_warnings" }, { "category", "warnings" }, { "holdable", false } });
             return new Map { { "version", actionsVersion }, { "actions", all } };
         }
     }
@@ -212,6 +214,9 @@ class GameLink
             moves[part[1]] = new[] { from, steps };
         }
     }
+
+    // Goes up with each tap on a warning, so that every screen goes quiet, not only the one that was touched. Nothing is sent to the game.
+    int silenced;
 
     // Makes every page fetch the action list again.
     public void Changed() { lock (gate) actionsVersion++; }
@@ -237,6 +242,7 @@ class GameLink
             string problem = ChatCommand.ShowLocation();
             return Result(problem == "", problem);
         }
+        if (name == "silence_warnings") { lock (gate) silenced++; return Result(true, ""); }
         bool known, holdable;
         lock (gate) known = actions.TryGetValue(name, out holdable);
         var c = client;
@@ -451,6 +457,8 @@ class MockGame
             bool shieldsUp = power && on["shields"] && mode == 2;
             var faces = new List<object>();
             for (int i = 0; i < 4; i++) faces.Add(shieldsUp ? Math.Max(0.05, Math.Min(1, 0.72 + 0.4 * Math.Sin(t / (7 + i * 2) + i * 2))) : 0.0);
+            // Now and then somebody attacks the pretend ship, so that the warnings have something to show.
+            double raid = t % 92; if (shieldsUp && raid > 22 && raid < 28) faces[1] = 0.0;
             double level = 0; foreach (object f in faces) level += (double)f / 4;
             bool hit = shieldsUp && t % 23 < 2;
 
@@ -465,7 +473,7 @@ class MockGame
                 { "lights_enabled", power && on["lights"] }, { "health", 0.93 }, { "doors", Pair("open_state", on["open"] ? 1 : 2, "lock_state", on["bolted"] ? 2 : 1) },
                 { "annunciators", new Map { { "pwr", lamp(true) }, { "wpn", lamp(on["weapons"]) }, { "thr", lamp(on["thrusters"]) },
                     { "shld", lamp(on["shields"]) }, { "cool", power ? 4 : 2 }, { "qdrv", lamp(true) }, { "radr", lamp(true) },
-                    { "prox", 1 }, { "hit", hit ? 5 : 1 }, { "misl", 1 } } },
+                    { "prox", 1 }, { "hit", hit ? 5 : 1 }, { "misl", raid > 20 && raid < 23 ? 5 : 1 } } },
                 { "power", new Map { { "powerplants", power }, { "engines", thr }, { "weapons", power && on["weapons"] }, { "coolers", power },
                     { "life_support", power }, { "gravity_generators", power }, { "sensors", power },
                     { "shield_generators", power && on["shields"] }, { "shield_emitters", power && on["shields"] } } },
