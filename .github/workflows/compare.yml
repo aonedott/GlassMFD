@@ -3,7 +3,7 @@ name: Compare
 on:
   push:
     branches: [rust]
-    paths: [tools/*.ps1, .github/workflows/compare.yml]
+    paths: [tools/*.ps1, src/panel.rs, .github/workflows/compare.yml]
   workflow_dispatch:
 permissions:
   contents: read
