@@ -193,7 +193,7 @@ The map is from Alpha 5.0 (build in `src/map.json`), and a patch can move things
 
 ## Planet pictures
 
-The globes can use flat maps of the planets and moons in place of the built-in ones. In the hub's settings, under **Planet pictures**, choose **Add pictures or a zip**.
+The globes can use flat maps of the planets and moons in place of the built-in ones. Right-click the icon by the clock, choose **Open in the browser**, and in the settings there, under **Planet pictures**, choose **Add pictures or a zip**.
 
 Glasspit doesn't include or download any, because the known maps are made from Star Citizen's own artwork, which belongs to Cloud Imperium Games and which this project has no permission to share. Players have put sets online. Whether and how you may use them is between you and their owners:
 
