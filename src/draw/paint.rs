@@ -496,9 +496,12 @@ impl Doc {
                     let c = match &b.picture { Picture::Plain(c) => *c, Picture::Linear(_, stops, _) | Picture::Radial(_, _, stops) => stops[0].0 };
                     to.path(&p, 0., 0., area, FillRule::Winding, ready(c, 1.));
                 }
-                if s.line[0] > 0. {
-                    let around = p.stroke(&Stroke { width: s.line[0], ..Default::default() }, 1.);
-                    around.iter().for_each(|p| to.path(p, 0., 0., area, FillRule::Winding, ready(s.edge[0], 1.)));
+            }
+            let (w, mid) = (s.line, (t + b) / 2.);
+            for (i, (l, t, r, b)) in [(l, t, r, t + w[0]), (r - w[1], t, r, b), (l, b - w[2], r, b), (l, t, l + w[3], b)].into_iter().enumerate() {
+                let lean = |x: f32, y: f32| (x + (y - mid) * s.skew, y);
+                if let Some(p) = lines(&[lean(l, t), lean(r, t), lean(r, b), lean(l, b)]).filter(|_| w[i] > 0.) {
+                    to.path(&p, 0., 0., area, FillRule::Winding, ready(s.edge[i], 1.));
                 }
             }
             return;
@@ -549,7 +552,25 @@ impl Doc {
                 (if s.letters.seen { ready(s.letters.color, 1.) } else { 0 }, s.letters.shadow.clone(), s.struck, s.zoom)
             })
             .collect();
+        // Text in a slanted box leans with it.
+        let (mut slant, mut middle, mut up) = (0., 0., Some(n));
+        while let Some(p) = up.filter(|_| slant == 0.) {
+            let node = &self.nodes[p];
+            (slant, middle) = (node.style.as_deref().unwrap().skew, node.at.y + node.at.h / 2.);
+            up = node.up;
+        }
         for line in &run.lines {
+            if slant != 0. {
+                let mut pen = x + line.x;
+                for g in &run.glyphs[line.from..line.to] {
+                    let lean = Transform::from_row(1., 0., slant, 1., pen + (y + line.base - middle) * slant, (y + line.base).round());
+                    if let Some(p) = self.fonts.outline(g).and_then(|p| p.transform(lean)) {
+                        to.path(&p, 0., 0., area, FillRule::Winding, looks[g.piece as usize].0);
+                    }
+                    pen += g.wide;
+                }
+                continue;
+            }
             self.line_of(run, line, x, y, &looks, area, to);
         }
     }
