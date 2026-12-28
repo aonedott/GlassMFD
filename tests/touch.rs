@@ -98,6 +98,9 @@ fn soon(f: impl Fn() -> bool) -> bool {
         false
     })
 }
+fn there(h: HWND) -> bool {
+    unsafe { IsWindow(Some(h)) }.as_bool()
+}
 fn front() -> HWND {
     unsafe { GetForegroundWindow() }
 }
@@ -249,7 +252,6 @@ fn touches(game: HWND, seen: &dyn Fn() -> Vec<i64>) {
     wait_ms(1000);
     let Some(two) = titled("Flight") else { return };
     let a = pane(two).area();
-    let there = |h: HWND| unsafe { IsWindow(Some(h)) }.as_bool();
     tap(a.x + a.w - scale(20), a.y - scale(20));
     check("its cross closes it", soon(|| panel::all().len() == 1 && !there(two)) && there(one));
     wait_ms(500);

@@ -334,6 +334,11 @@ impl GameLink {
         json!({ "version": s.actions_version, "actions": all })
     }
 
+    /// Is the game on, whether it lets us in or not?
+    pub fn playing(&self) -> bool {
+        game_runs(None) || self.state.lock().unwrap().status == "live" && !self.settings.lock().demo
+    }
+
     /// Makes every page fetch the action list again, and the readers look at their settings.
     pub fn changed(&self) {
         self.change(|s| s.actions_version += 1);
@@ -456,18 +461,27 @@ pub const POWER_KEYS: [&str; 13] = [
 pub static GAME: Mutex<&str> = Mutex::new("StarCitizen.exe");
 
 pub fn game_in_front() -> bool {
-    let (mut id, mut found) = (0, false);
+    let mut id = 0;
+    unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut id)) };
+    game_runs(Some(id))
+}
+
+/// Is the game on, as the program with this number if one is given?
+fn game_runs(id: Option<u32>) -> bool {
+    let mut found = false;
     unsafe {
-        GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut id));
         // Reads the list of programs instead of opening the game, which its protection could refuse.
         let Ok(list) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return false };
         let mut p = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
         let mut more = Process32FirstW(list, &mut p);
         while more.is_ok() {
-            if p.th32ProcessID == id {
+            if id.is_none_or(|id| p.th32ProcessID == id) {
                 let name = String::from_utf16_lossy(&p.szExeFile);
-                found = name.trim_end_matches('\0').eq_ignore_ascii_case(&GAME.lock().unwrap());
-                break;
+                let name = name.split('\0').next().unwrap_or_default();
+                found = name.eq_ignore_ascii_case(&GAME.lock().unwrap());
+                if found || id.is_some() {
+                    break;
+                }
             }
             more = Process32NextW(list, &mut p);
         }

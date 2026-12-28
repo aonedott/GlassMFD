@@ -322,7 +322,12 @@ impl HubServer {
         let device = if local { None } else { self.find(r.cookie("glasspit")) };
         if r.is("GET", "/api/me") {
             let (paired, role) = (local || device.is_some(), if local { "pc" } else if device.is_some() { "device" } else { "none" });
-            return reply_json(out, &json!({ "role": role, "hub": self.machine, "paired": paired }));
+            let mut me = json!({ "role": role, "hub": self.machine, "paired": paired });
+            // A companion from the C# branch goes to this version, and waits while the game runs.
+            if paired {
+                (me["version"], me["ready"], me["playing"]) = (web::NOW.into(), true.into(), self.link.playing().into());
+            }
+            return reply_json(out, &me);
         }
         if r.is("POST", "/api/pair") && !local {
             return self.pair(r, out, tls);

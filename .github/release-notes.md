@@ -1,4 +1,7 @@
 **New in this version**
+- Glasspit now keeps itself up to date from GitHub, never while Star Citizen is running. Companions follow the hub's version. If a new version doesn't start, the old one comes back. Turn it off in the hub's settings and the companion's window. Replace both programs by hand this one last time. See [Updates](https://github.com/aonedott/GlassMFD#updates).
+
+**From v0.8.2**
 - Warnings flash twice, sound once and go away by themselves. The warning lamps blink twice, then stay lit. What is still wrong is listed on the WARN page.
 
 **From v0.8.1**
@@ -55,4 +58,4 @@ There is nothing to install. The [README](https://github.com/aonedott/GlassMFD#s
 - Shop goods and prices are reported by players through [UEX](https://uexcorp.space), so they can be out of date.
 - The star map's data is from [StarOrg](https://github.com/voidput/starorg-lab) under the [MIT license](https://github.com/aonedott/GlassMFD/blob/main/THIRD-PARTY.md).
 - They have been tested with the built-in demo ship, not yet with the real game.
-- **Updating:** quit both programs and replace the files. Replace both, because they work as a pair. Keep `settings.json` and `companion.json` so your devices stay paired, and the `history` and `pictures` folders.
+- **Updating:** from v0.9.0 on, both programs update themselves. To go from an older version to this one, quit both programs and replace both files. Keep `settings.json` and `companion.json` so your devices stay paired, and the `history` and `pictures` folders.

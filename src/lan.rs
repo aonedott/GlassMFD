@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use std::thread;
 use std::time::Duration;
+use windows::Win32::Foundation::{HANDLE, HANDLE_FLAG_INHERIT, HANDLE_FLAGS, SetHandleInformation};
 use windows::Win32::NetworkManagement::IpHelper::*;
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows::Win32::Networking::WinSock::*;
@@ -36,6 +37,7 @@ pub fn listen(ip: Ipv4Addr, port: u16, exclusive: bool, serve: impl Fn(TcpStream
                 thread::sleep(Duration::from_millis(50));
                 continue;
             };
+            own(&c);
             if open.load(SeqCst) > 60 {
                 continue;
             }
@@ -56,11 +58,17 @@ pub fn listen(ip: Ipv4Addr, port: u16, exclusive: bool, serve: impl Fn(TcpStream
     Ok(closer)
 }
 
+/// Edge is started by us and would inherit our connections. The port then stays taken until Edge closes, also after we have quit.
+fn own(s: &impl AsRawSocket) {
+    let _ = unsafe { SetHandleInformation(HANDLE(s.as_raw_socket() as _), HANDLE_FLAG_INHERIT.0, HANDLE_FLAGS(0)) };
+}
+
 fn bind_alone(ip: Ipv4Addr, port: u16) -> io::Result<TcpListener> {
     let check = |r: i32| if r == 0 { Ok(()) } else { Err(io::Error::from_raw_os_error(unsafe { WSAGetLastError() }.0)) };
     unsafe {
         check(WSAStartup(0x202, &mut WSADATA::default()))?;
         let l = TcpListener::from_raw_socket(socket(AF_INET.0 as i32, SOCK_STREAM, 0)?.0 as u64); // closes the socket on the way out
+        own(&l);
         let s = SOCKET(l.as_raw_socket() as usize);
         check(setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, Some(&1i32.to_ne_bytes())))?;
         let at = SOCKADDR_IN::from(SocketAddrV4::new(ip, port));

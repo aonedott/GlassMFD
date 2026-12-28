@@ -84,6 +84,9 @@ fn pairing() {
     link.pair("127.0.0.2", 18970, &code.to_lowercase()).unwrap();
     assert!(link.settings.lock().paired());
     assert_eq!(link.check(), Some(true), "companion pairs");
+    let me = get(HOME, "/api/me", "").1;
+    assert!(me.contains(&format!("\"version\":\"{}\"", glasspit::web::NOW)) && me.contains("\"playing\":false"), "the hub tells its version");
+    assert!(!get(LAN, "/api/me", "").1.contains("version"), "but not to an unpaired browser");
     refuses(&link, 18970, &code); // a code works once
 
     let me = link.clone();

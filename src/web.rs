@@ -11,6 +11,8 @@ use std::thread;
 use std::time::Duration;
 
 include!(concat!(env!("OUT_DIR"), "/files.rs"));
+/// The version of these programs, as in the file VERSION.
+pub const NOW: &str = env!("GLASSPIT_VERSION");
 pub static PAGE: &[u8] = include_bytes!("index.html");
 static ICON: &[u8] = include_bytes!("icon.png");
 

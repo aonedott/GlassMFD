@@ -21,6 +21,25 @@ Download them from the [latest release](https://github.com/aonedott/GlassMFD/rel
 
 They aren't code-signed, so Windows may warn that the publisher is unknown. GitHub builds them from this code; to build them yourself, install [Rust](https://rustup.rs) and run `build.cmd`.
 
+## Updates
+
+The programs on this branch can't do this yet. Replace them by hand. The rest of this section is about the ones on `main`.
+
+Glasspit keeps itself up to date. A few times a day the hub looks at this repository's [releases](https://github.com/aonedott/GlassMFD/releases). It downloads a newer one and installs it by itself.
+
+- **Never while Star Citizen is running.** It waits until the game is closed and nobody has pressed anything for a minute. The panels close, and open again a few seconds later.
+- **Companions follow the hub.** They go to exactly the version the hub has, so the two always match. Phones and other browsers load the new pages by themselves.
+- **Your files stay:** settings, paired devices, trips and planet pictures.
+- **If a new version doesn't start,** the one before comes back by itself, with the settings as they were, and Glasspit waits for the next version.
+- **Update now:** in the hub's settings, or right-click its icon and choose **Check for updates**.
+- **Turn it off** with **Keep Glasspit up to date** in the hub's settings, and **Update by itself together with the hub** in the companion's window.
+
+Versions up to 0.8.2 can't do this yet. Replace both programs by hand one last time: quit them, download both and put them where the old ones are.
+
+A download is used only if its size and SHA-256 are the ones GitHub lists for that release. That proves it is the file published here. The programs aren't code-signed, so it can't prove more than that.
+GitHub sees your internet address, as with any download, and nothing else about you or your PC. The program before the last update is kept in the `update` folder, which you can delete.
+If you changed the code and built your own, turn updates off, or the next release replaces it.
+
 ## Start
 
 1. In Star Citizen: Options > Comms, FOIP, VR & Head Tracking. Set **Game Telemetry** and **Game Telemetry Actions** to **Yes**, then copy the **Game Telemetry Passphrase**.

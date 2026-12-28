@@ -24,6 +24,9 @@ fn add(dir: &Path, at: &str, list: &mut String) {
 }
 
 fn main() {
+    // The number in VERSION goes into the programs, so that a hub can tell its companions and pages.
+    println!("cargo:rerun-if-changed=VERSION");
+    println!("cargo:rustc-env=GLASSPIT_VERSION={}", fs::read_to_string("VERSION").unwrap().trim().trim_start_matches('v'));
     let mut list = String::new();
     add(Path::new("src"), "/", &mut list);
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("files.rs"), format!("static FILES: &[(&str, &str, &[u8])] = &[\n{list}];\n")).unwrap();
