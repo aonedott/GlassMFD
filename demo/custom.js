@@ -182,7 +182,7 @@ const custom = (() => {
     const head = `<span style="--l:${Math.max(6, title.length)}">${esc(title)}</span>`; // the lengths set the letter sizes, see .readout in the styles
     if (d.kind === 'words') return `<h2 style="--n:${Math.max(4, title.length)}">${esc(title)}</h2>`;
     if (d.kind === 'html' && v) return v;
-    if (d.kind === 'gauge') return `<div class="bar${v != null && v < d.low ? ' low' : ''}">${head}<u><b style="width:${within(v || 0, 0, 1) * 100}%"></b></u><span>${pct(v)}</span></div>`;
+    if (d.kind === 'gauge') return `<div class="bar${v != null && v < d.low ? ' low' : ''}">${head}<u><b style="width:${(within(v || 0, 0, 1) * 100).toFixed(2)}%"></b></u><span>${pct(v)}</span></div>`;
     const [text, more] = d.kind !== 'html' && v || ['--'], unit = d.kind === 'value' && more, long = text.length + (unit ? unit.length * .5 + .5 : 0);
     return head + `<b class="${d.kind === 'state' && more ? 'lit' : ''}" style="--n:${Math.max(4, d.kind === 'text' ? Math.min(long, 22) : long)}">${esc(text)}${unit ? `<small>${esc(unit)}</small>` : ''}</b>`;
   }
@@ -287,9 +287,9 @@ const custom = (() => {
       else if (d.kind === 'mount') {
         const r = el('div', 'panel'), none = el('div', 'readout'), inner = { view: r, keys: [] }; none.innerHTML = face({}, title); // for when there is no ship
         try { d.show(inner) } catch (e) { console.error('Panel ' + title, e) } r.append(none); t.append(r);
-        t.update = () => { for (const b of inner.keys) b.update(); none.hidden = r.firstChild !== none && !r.firstChild.hidden };
+        t.update = () => { for (const b of inner.keys) b.update(); const shown = r.firstChild !== none && !r.firstChild.hidden; if (none.hidden !== shown) none.hidden = shown };
       }
-      else { const r = el('div', 'readout ' + d.kind); let last; t.append(r); t.update = () => { const h = face(d, title); if (h !== last) r.innerHTML = last = h } }
+      else { const r = el('div', 'readout ' + d.kind); let last; t.append(r); t.update = () => { const h = face(d, title); if (h !== last) swap(r, last = h) } }
       grip.dataset.drag = ''; t.append(grip);
       t.addEventListener('pointerdown', e => { if (editing()) grab(e, k, t, false) });
       grip.addEventListener('pointerdown', e => { if (editing()) { e.stopPropagation(); grab(e, k, grip, true) } });

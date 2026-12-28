@@ -621,16 +621,43 @@ const store = { get(k, d) { if (panel) return prefs[k] ?? d; try { return JSON.p
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 const api = (path, body) => fetch('/api/' + path, body ? { method: 'POST', headers: { 'X-Glasspit': '1' }, body: JSON.stringify(body) } : {}).then(r => { if (!r.ok) throw new Error(r.status); return r.json() });
 
+// Puts new contents in an element, but touches only the texts and attributes that differ. The readings change ten times a second, and
+// replacing everything would have the browser lay out and draw all of it again each time.
+const sheet = document.createElement('template');
+function swap(el, html) {
+  const drawn = el instanceof SVGElement; sheet.innerHTML = drawn ? '<svg>' + html + '</svg>' : html; // parts of a drawing are only read right inside one
+  blend(el, drawn ? sheet.content.firstChild : sheet.content);
+}
+function blend(to, from) {
+  let a = to.firstChild, b = from.firstChild;
+  while (b) {
+    const next = b.nextSibling, after = a && a.nextSibling;
+    if (!a) to.append(b);
+    else if (a.nodeName !== b.nodeName) a.replaceWith(b);
+    else if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data }
+    else {
+      for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+      if (a.attributes.length > b.attributes.length) for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+      blend(a, b);
+    }
+    a = after; b = next;
+  }
+  while (a) { const after = a.nextSibling; a.remove(); a = after }
+}
+const write = (el, text) => { if (el.textContent !== text) el.textContent = text };
+
 let S = {}, actions = new Map(), actionsVersion = -1;
 const V = () => S.vehicle?.state, F = () => V()?.flight, I = () => F()?.instruments, FS = () => F()?.settings, P = () => V()?.power;
 
 /* ---------- formatting ---------- */
 const fast = v => v >= 1e5 ? [num(v / 1000), 'km/s'] : [num(v), 'm/s'];
-const num = (v, d = 0) => v == null ? '--' : v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+const digits = []; // kept, because making one takes far longer than using it
+const num = (v, d = 0) => v == null ? '--' : (digits[d] ||= new Intl.NumberFormat('en-US', { maximumFractionDigits: d, minimumFractionDigits: d })).format(v);
 const pct = v => v == null ? '--' : Math.round(v * 100) + '%';
 const dist = m => m == null ? '--' : m >= 1e9 ? num(m / 1e9, 1) + ' Gm' : m >= 1e6 ? num(m / 1e6, 1) + ' Mm' : m >= 1e4 ? num(m / 1e3, 1) + ' km' : num(m) + ' m';
 const clock = s => s == null ? '--' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-const bar = (name, v, low = .25) => v == null ? '' : `<div class="bar${v < low ? ' low' : ''}"><span>${name}</span><u><b style="width:${Math.max(0, Math.min(1, v)) * 100}%"></b></u><span>${pct(v)}</span></div>`;
+const part = v => +(Math.max(0, Math.min(1, v)) * 100).toFixed(2); // for a bar: finer steps than this can't be seen
+const bar = (name, v, low = .25) => v == null ? '' : `<div class="bar${v < low ? ' low' : ''}"><span>${name}</span><u><b style="width:${part(v)}%"></b></u><span>${pct(v)}</span></div>`;
 const pairs = o => '<div class="pairs">' + Object.entries(o).filter(e => e[1] != null).map(e => `<div><span>${e[0]}</span>${esc(e[1])}</div>`).join('') + '</div>';
 const ratio = g => g && g.max ? g.current / g.max : null;
 
@@ -665,10 +692,10 @@ function tape(h) {
   if (h == null) return '';
   let t = '';
   for (let d = Math.ceil((h - 40) / 10) * 10; d <= h + 40; d += 10) {
-    const x = 200 + (d - h) * 5, n = (d + 360) % 360;
+    const x = d * 5, n = (d + 360) % 360;
     t += `<path d="M${x} 0v${n % 30 ? 7 : 12}" stroke="var(--dim)" stroke-width="1.5"/>` + (n % 30 ? '' : `<text x="${x}" y="29" font-size="15">${{ 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[n] || n}</text>`);
   }
-  return `<svg class="tape" viewBox="0 0 400 42" role="img" aria-label="Heading ${Math.round(h)}">${t}<path d="M200 32l-7 9h14z" fill="var(--accent)"/></svg>`;
+  return `<svg class="tape" viewBox="0 0 400 42" role="img" aria-label="Heading ${Math.round(h)}"><g transform="translate(${200 - h * 5})">${t}</g><path d="M200 32l-7 9h14z" fill="var(--accent)"/></svg>`;
 }
 const arc = (r, a, b) => { const p = d => { const t = (d - 90) * Math.PI / 180; return (150 + r * Math.cos(t)).toFixed(1) + ' ' + (130 + r * Math.sin(t)).toFixed(1) }; return `M${p(a)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${p(b)}` };
 
@@ -729,14 +756,14 @@ function ring(faces) {
   });
   return [far.join(''), near.join('')];
 }
-const meter = (name, value, v, kind = '', unit = '') => value == null ? '' : `<div class="meter ${kind}"><span>${name}</span><b>${value}${unit && ` <small>${unit}</small>`}</b>${v == null ? '' : `<u><i style="width:${Math.max(0, Math.min(1, v)) * 100}%"></i></u>`}</div>`;
+const meter = (name, value, v, kind = '', unit = '') => value == null ? '' : `<div class="meter ${kind}"><span>${name}</span><b>${value}${unit && ` <small>${unit}</small>`}</b>${v == null ? '' : `<u><i style="width:${part(v)}%"></i></u>`}</div>`;
 const ALERTS = { pwr: 'Power', wpn: 'Weapons', thr: 'Thrusters', shld: 'Shields', cool: 'Cooling', qdrv: 'Quantum', radr: 'Radar', prox: 'Proximity', hit: 'Hits', misl: 'Missiles' };
 // Each warning lamp as a name, a row class and a word.
 const systems = () => { const a = V().annunciators || {}; return Object.entries(ALERTS).map(([k, n]) => { const x = a[k] || 0; return [n, x === 1 ? 'up' : x > 4 ? 'bad' : x > 2 ? 'warn' : '', ['--', 'Normal', 'Off', 'Caution', 'Caution', 'Critical', 'Critical'][x]] }) };
 function mountShip(m) {
   const box = document.createElement('div'), pads = document.createElement('div'); box.className = 'over'; pads.className = 'keys';
   box.innerHTML = '<div class="states"></div><div class="left"></div><div class="mid"><b class="course"></b><div></div><span class="doing"></span><svg class="scene" viewBox="-138 -76 276 170" role="img"><g></g><g></g><g></g></svg></div><div class="right"></div><div class="systems"></div>';
-  const q = s => box.querySelector(s), html = new Map(), put = (el, h) => { if (html.get(el) !== h) { html.set(el, h); el.innerHTML = h } };
+  const q = s => box.querySelector(s), html = new Map(), put = (el, h) => { if (html.get(el) !== h) { html.set(el, h); swap(el, h) } };
   const scene = q('.scene'), [far, middle, near] = scene.children;
   const chip = (name, on) => on == null ? '' : `<span class="${on === 'busy' ? 'busy' : on ? 'on' : ''}">${name}</span>`;
   for (const d of [sw('Shields', power('shield_generators'), 'v_power_set_shields_on', 'v_power_set_shields_off'), SCM, NAV, GEAR, LIGHTS, go('Flight ready', 'v_flightready'), go('Open doors', 'v_open_all_doors'), go('Close doors', 'v_close_all_doors'),
@@ -838,7 +865,7 @@ function refitted(change) {
   const ship = V()?.class_name; if (!ship) return;
   const all = { ...fitted.ships[ship], ...change }; for (const k in all) if (all[k] === undefined) delete all[k];
   fitted.ships = { ...fitted.ships, [ship]: all };
-  for (const m of mfds) paint(m);
+  drawAll();
   api('loadout', { ship, fit: all }).then(r => { fitted.version = r.version }).catch(() => { fitted.version = null; note("Couldn't save that.") });
 }
 const GEAR_NAMES = { plant: ['Power plant', 'power plants'], weapons: ['Weapons', 'guns'], shields: ['Shields', 'shield generators'], quantum: ['Quantum drive', 'quantum drives'], radar: ['Radar', 'radars'], life: ['Life support', 'life support units'], cooler: ['Cooler', 'coolers'], tractor: ['Tractor beam', 'tractor beams'], tow: ['Tow beam', 'tow beams'], mining: ['Mining laser', 'mining lasers'], salvage: ['Salvage', 'salvage heads'], snare: ['Quantum snare', 'quantum snares'], engines: ['Thrusters', 'flight blades'] };
@@ -938,7 +965,7 @@ function mountPower(m) {
   const box = document.createElement('div'); box.className = 'power';
   box.innerHTML = '<div class="pw"><div class="signs"></div><div class="plant"><h2>' + icon('plant') + 'Output</h2><p class="out"></p><div class="gives"></div></div><div class="strip2"><div class="cols"></div></div><u class="pan"><b></b></u><div class="tell"></div><div class="keys"></div></div>';
   const q = s => box.querySelector(s), strip = q('.strip2'), pan = q('.pan b'), ready = () => actions.has('power_reset');
-  const put = (el, h) => { if (el.was !== h) el.innerHTML = el.was = h };
+  const put = (el, h) => { if (el.was !== h) swap(el, el.was = h) };
   const fixed = [MAIN[0], { ...go('Reset pips', 'power_reset'), label: 'Reset pips' }, go('Flight ready', 'v_flightready'), SCM, NAV, go('Open doors', 'v_open_all_doors'), go('Close doors', 'v_close_all_doors'), go('Lock doors', 'v_lock_all_doors'), go('Unlock doors', 'v_unlock_all_doors'), ...morePower()].map(makeKey);
   q('.keys').append(...fixed);
   const slide = () => { const more = strip.scrollWidth > strip.clientWidth + 2; pan.parentNode.classList.toggle('on', more); strip.toggleAttribute('data-pan', more); if (more) { pan.style.width = strip.clientWidth / strip.scrollWidth * 100 + '%'; pan.style.left = strip.scrollLeft / strip.scrollWidth * 100 + '%' } };
@@ -980,11 +1007,11 @@ function mountPower(m) {
       t.addEventListener('pointerup', drop(true)); t.addEventListener('pointercancel', drop(false));
       t.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); move(e.key === 'ArrowUp') } });
       const ends = document.createElement('div'); ends.className = 'ends';
-      for (const [label, how, say] of [['Min', 'min', 'minimum'], ['Max', 'max', 'maximum']]) { const b = makeKey(go(label, `power_${c.id}_${how}`)); b.setAttribute('aria-label', `${name} power to ${say}`); mine.push({ update() { b.update(); if (c.shut) b.disabled = true } }); ends.append(b) }
+      for (const [label, how, say] of [['Min', 'min', 'minimum'], ['Max', 'max', 'maximum']]) { const b = makeKey(go(label, `power_${c.id}_${how}`)); b.setAttribute('aria-label', `${name} power to ${say}`); mine.push({ update() { b.update(c.shut) } }); ends.append(b) }
       el.append(ends); if (line) hang(el, dropdown(c.kind, c.kind === 'engines' ? thrusters() : slotsOf(c))); return el;
     }));
   }
-  new ResizeObserver(slide).observe(strip);
+  const resized = new ResizeObserver(slide); resized.observe(strip); resized.observe(q('.cols'));
   m.keys.push({ update() {
     const p = P(); box.hidden = !p; if (!p) return;
     const now = JSON.stringify([V().class_name, fitted.ships[V().class_name], gunNames()]); if (now !== was) { was = now; build() }
@@ -1006,7 +1033,6 @@ function mountPower(m) {
     put(q('.out'), !stock ? `<b>${dead ? 'Offline' : 'Online'}</b>` : dead ? '<b>Offline</b>' : `<b>${free}</b> / ${stock[0]}<small>pips free</small>`);
     const note = !stock ? "There are no power figures for this ship yet, so the bars only count the moves made here. " : 'Pips are an estimate for the parts shown' + (list.some(s => s.from === 'game') ? ', with the guns the game names' : '') + ', plus the moves made here. Fitted something else? Pick it under its column. ';
     put(q('.tell'), `<p class="hint">${note}${ready() ? 'Drag a column to move power.' : role === 'pc' ? 'To move power from here, let the hub press the game\u2019s keys, F5 to F8.' : 'To move power from here, turn on <b>Power priority keys</b> in the hub settings on the gaming PC.'}</p>${!ready() && role === 'pc' ? '<button class="act">Turn on power keys</button>' : ''}`);
-    slide();
   } });
   q('.tell').addEventListener('click', e => { if (e.target.closest('button')) api('settings', { power_keys: true }).catch(() => note("Couldn't save that.")) });
   m.view.append(box);
@@ -1042,7 +1068,7 @@ const span = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : n
 const plus = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + num(Math.abs(n));
 const short = n => { const a = Math.abs(n); return (n < 0 ? '\u2212' : '') + (a >= 1e6 ? num(a / 1e6, a < 1e7 ? 1 : 0) + 'M' : a >= 1e4 ? num(a / 1e3) + 'K' : num(a)) };
 const day = (at, more) => new Date(at * 1000).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', ...more });
-const hour = at => new Date(at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const hours = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }), hour = at => Number.isFinite(at) ? hours.format(at * 1000) : '--';
 const profit = t => t.earned - t.spent;
 const rate = t => t.seconds < 600 ? null : plus(Math.round(profit(t) / t.seconds * 3600)); // a few minutes say nothing about an hour
 const book = { key: '', trips: null, full: new Map(), busy: new Set() };
@@ -1101,7 +1127,7 @@ function mountLog(m, first = 'now') {
   box.innerHTML = '<div class="seg">' + [['now', 'This trip'], ['past', 'Past trips'], ['sums', 'Totals']].map(([v, t]) => `<button class="act" data-view="${v}">${t}</button>`).join('') + '</div><div class="stack"></div><div class="stack"></div><p class="hint" role="status"></p><div class="stack"></div>';
   // Numbers that change all the time are apart from what can be tapped, so a tap never lands on something just replaced.
   const [tabs, head, chart, says, list] = box.children, html = new Map(); let view = first, days = 30, bar = null, shown = 20, sure = false;
-  const put = (el, h) => { if (html.get(el) !== h) { html.set(el, h); el.innerHTML = h; el.hidden = !h } };
+  const put = (el, h) => { if (html.get(el) !== h) { html.set(el, h); if (el === head) swap(el, h); else el.innerHTML = h; el.hidden = !h } };
   const turnTo = v => { view = v; bar = null; shown = 20; sure = false; const up = box.closest('dialog,.view'); if (up) up.scrollTop = 0; tick() };
   const empty = t => `<p class="empty">${t}</p>`, entries = f => { const l = f.entries.slice().reverse(); return (l.some(e => e.kind === 'money') ? '<p class="hint">Tap a payment to leave it out of the profit, such as a new ship.</p>' : '') + '<div>' + l.slice(0, shown).map(entry).join('') + '</div>' + more(l.length) };
   const more = n => n > shown ? `<button class="act" data-more>Show ${Math.min(50, n - shown)} more</button>` : '';
@@ -2004,14 +2030,14 @@ function makeKey(def) {
     if (GUARDED.test(t)) { if (performance.now() - down < 650) note('Hold to confirm.'); return }
     send(t, def.hold && e.detail ? Math.round(performance.now() - down) : 0);
   });
-  b.update = () => {
-    const st = def.state ? def.state() : undefined;
-    b.disabled = !actions.has(target()) || st === null;
+  b.update = shut => {
+    const st = def.state ? def.state() : undefined, off = shut === true || !actions.has(target()) || st === null;
+    if (b.disabled !== off) b.disabled = off;
     b.classList.toggle('on', st === true); b.classList.toggle('busy', st === 'busy');
-    if (def.state) b.setAttribute('aria-pressed', st === true);
+    if (def.state && b.ariaPressed !== String(st === true)) b.setAttribute('aria-pressed', st === true);
     const w = def.words || ['Off', 'On', 'Moving'];
     const text = st === true ? w[1] : st === false ? w[0] : st === 'busy' ? w[2] : def.hold ? def.hold === true ? 'Hold, then let go' : def.hold : GUARDED.test(def.on) ? 'Hold' : '';
-    if (small.textContent !== text) small.textContent = text;
+    write(small, text);
   };
   return b;
 }
@@ -2116,7 +2142,7 @@ function openPage(m, id) {
       add(list.map(a => go(pretty(a.action_name), a.action_name, { hold: a.holdable })));
     }
   } else add([...p.keys, ...p.more?.() || []]);
-  markPage(m); paint(m);
+  markPage(m); paint(m); settle(m);
 }
 function fillTabs(m) {
   m.tabs.replaceChildren(...ORDER.map(id => { const t = document.createElement('button'); t.innerHTML = '<i></i>' + esc(custom.tag(id)); t.dataset.page = id; if (custom.is(id)) t.setAttribute('aria-label', TITLES[id]); t.onclick = () => m.show(id); return t }));
@@ -2168,12 +2194,17 @@ function fit(m) {
   set(low); if (view.scrollHeight > view.clientHeight + 1 && low <= 1) { const w = view.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight); m.arrange?.(w, 0); set(1, w) }
   m.scroll.scrollTop = at;
 }
-const refit = () => mfds.forEach(m => { m.fitted = ''; paint(m) });
+const drawAll = () => { mfds.forEach(paint); mfds.forEach(settle) };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) drawAll() }); // nothing is drawn while nobody can see it
+const refit = () => mfds.forEach(m => { m.fitted = ''; paint(m); settle(m) });
 document.fonts?.addEventListener('loadingdone', refit); // letters of another style have other widths
 function paint(m) {
-  for (const r of m.reads) { const h = r.read(); if (h !== r.last) { r.box.innerHTML = h; r.last = h } }
-  if (m.read) { const h = PAGES[m.page].read(); if (h !== m.last) { m.read.innerHTML = h; m.last = h } }
+  for (const r of m.reads) { const h = r.read(); if (h !== r.last) { swap(r.box, h); r.last = h } }
+  if (m.read) { const h = PAGES[m.page].read(); if (h !== m.last) { swap(m.read, h); m.last = h } }
   for (const k of m.keys) k.update();
+}
+// Apart from paint, because measuring makes the browser lay out what was just written: all MFDs are written first and then measured.
+function settle(m) {
   // Fit again when the page gets other contents, and when longer text no longer fits.
   const kind = [!!V(), V()?.class_name, !!S.weapons, !!S.actor, !!S.game?.debug, actionsVersion, m.scroll.clientWidth, m.scroll.clientHeight, m.view.querySelectorAll('.block .row').length].join(), now = Date.now();
   if (kind !== m.fitted) { m.fitted = kind; m.checked = now; fit(m) }
@@ -2221,13 +2252,13 @@ const LAMP_CLASS = ['', 'ok', '', 'minor flash', 'minor', 'major flash', 'major'
 
 function header() {
   const v = V(), a = S.actor?.state, places = a?.location?.hierarchy || [];
-  $('ship').textContent = v ? v.name || v.class_name : ['', 'On foot', 'EVA', 'Seated'][a?.locomotion] || 'Glasspit';
-  $('where').textContent = [S.link?.demo && 'Demo', places.length && places[places.length - 1].display_name, a?.location?.armistice_zone && 'Armistice zone'].filter(Boolean).join(', ');
+  write($('ship'), v ? v.name || v.class_name : ['', 'On foot', 'EVA', 'Seated'][a?.locomotion] || 'Glasspit');
+  write($('where'), [S.link?.demo && 'Demo', places.length && places[places.length - 1].display_name, a?.location?.armistice_zone && 'Armistice zone'].filter(Boolean).join(', '));
   for (const e of document.querySelectorAll('.lamp')) { const c = 'lamp ' + (LAMP_CLASS[v?.annunciators?.[e.dataset.lamp] ?? 0] ?? ''); if (e.className !== c) e.className = c }
   const theme = store.get('theme', '') || MAKER[(v?.class_name || '').split('_')[0]] || 'Amber';
   const root = document.documentElement;
   // Every style but Plain has its own color unless one was picked.
-  if (skin() === 'hornet' && !store.get('theme', '')) root.style.removeProperty('--accent'); else root.style.setProperty('--accent', THEMES[theme]);
+  const accent = skin() === 'hornet' && !store.get('theme', '') ? '' : THEMES[theme]; if (root.style.getPropertyValue('--accent') !== accent) root.style.setProperty('--accent', accent);
   root.toggleAttribute('data-demo', !!S.link?.demo);
   const look = style(); if (root.dataset.look !== look) { root.dataset.look = look; root.dataset.lamps = STYLES[look][2]; root.dataset.skin = skin(); refit(); for (const f of balls.wake) f() } // the star map is a drawing, so it needs the new colors
 }
@@ -2254,7 +2285,7 @@ function listen() {
       actionsVersion = S.link.actions;
       api('actions').then(r => { actions = new Map(r.actions.map(a => [a.action_name, a])); for (const m of mfds) if (m.page === 'ALL' || PAGES[m.page].more) openPage(m, m.page) }).catch(() => { actionsVersion = -1 });
     }
-    custom.follow(S.own_pages); fitted.follow(S.loadouts); follow(S.view); follows(S.pictures); gate(false); header(); sample(); warnings.update(S); mfds.forEach(paint); if ($('trips').open) shelf.keys.forEach(k => k.update());
+    custom.follow(S.own_pages); fitted.follow(S.loadouts); follow(S.view); follows(S.pictures); gate(false); header(); sample(); warnings.update(S); if (!document.hidden) drawAll(); if ($('trips').open) shelf.keys.forEach(k => k.update());
   };
 }
 setInterval(() => { if (source && Date.now() - lastSeen > 4000) { gate(true); if (role !== 'pc') stillPaired(); if (source?.readyState === 2 || Date.now() - lastSeen > 12000) { lastSeen = Date.now() - 4001; listen() } } }, 1500);
