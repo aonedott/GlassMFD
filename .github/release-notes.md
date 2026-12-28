@@ -1,4 +1,5 @@
 **New in this version**
+- Power (PWR) is laid out like the game's own Power Management screen, with columns for the quantum drive, radar, life support, coolers and gear beside weapons, thrusters and shields. It shows your ship's power plants, their output and the pips each system takes, for 333 ships and vehicles with stock parts. The lit pips are an estimate, because the game doesn't send the real split. See [Power management](https://github.com/aonedott/GlassMFD#power-management).
 - Touching the app on the gaming PC no longer takes focus from the game. Single MFD windows and settings now work like the full-screen panel, with a bar to move, resize and close each window. A normal browser tab still takes focus on touch, so it offers to open a panel instead. See [Touching it while you fly](https://github.com/aonedott/GlassMFD#touching-it-while-you-fly).
 - Ship overview (SHIP): your ship from behind inside its ring of shields, with shield faces, hull, heading, speed, climb, G-force, fuel, boost, decoys and noise on one page.
 

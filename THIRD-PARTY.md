@@ -10,7 +10,9 @@ Shop goods, prices, and the services and pads marked as reported by players come
 `src/planets` was drawn by `tools/planets.py` from the terrain heights in StarOrg Lab's `public/terrain`. Its colors are averages by latitude and height, measured from the globe pictures in [VerseTime](https://github.com/dydrmr/VerseTime). None of the game's pictures is included.
 `src/mining.js`, the rocks on the Mining page, was made by `tools/mining.py` from the mining part of StarOrg Lab's `public/map.json`.
 
-The places, the terrain and the rocks are facts about the game, which belongs to Cloud Imperium Games. This is an unofficial fan project. Both projects use this license:
+`src/power.js`, the stock power figures of each ship, was made by `tools/power.py` from the game data the [Star Citizen Wiki](https://github.com/StarCitizenWiki/scunpacked-data) unpacks after each patch. It holds numbers and part names only.
+
+The places, the terrain, the rocks and the power figures are facts about the game, which belongs to Cloud Imperium Games. This is an unofficial fan project. Both projects use this license:
 
 ```
 MIT License
