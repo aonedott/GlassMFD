@@ -254,7 +254,15 @@ static class Tests
             Http("GET", lan + "/api/picture/Stanton2", null, null, out st); bool closed = st == 401;
             Http("POST", lan + "/api/picture/Stanton2", picture, cookie, out st); closed &= st != 200; Http("POST", lan + "/api/nopictures", "{}", cookie, out st);
             Check("nobody else gets it, and devices can't change it", closed && st == 404);
-            Http("POST", pc + "/api/picture/..%5Csettings", picture, null, out st); bool odd = st == 400; Http("POST", pc + "/api/picture/Stanton1", "hello", null, out st);
+            // Sent by hand, because Windows' web client tidies such an address before sending it.
+            bool odd = true; int at = new Uri(pc).Port;
+            foreach (string name in new[] { "..\\settings", "../settings", "..%5Csettings", "settings" })
+                using (var raw = new System.Net.Sockets.TcpClient("127.0.0.1", at))
+                {
+                    byte[] ask = Encoding.ASCII.GetBytes("POST /api/picture/" + name + " HTTP/1.1\r\nHost: 127.0.0.1:" + at + "\r\nX-Glasspit: 1\r\nContent-Length: 13\r\n\r\nRIFF1234WEBPx");
+                    raw.GetStream().Write(ask, 0, ask.Length); odd &= new StreamReader(raw.GetStream()).ReadLine().Contains(" 400 ");
+                }
+            Http("POST", pc + "/api/picture/Stanton1", "hello", null, out st);
             Check("only pictures of known planets are taken", odd && st == 400 && !File.Exists(Path.Combine(dir, "pictures", "Stanton1.img")));
             Http("POST", pc + "/api/nopictures", "{}", null, out st); Check("the PC can remove them", st == 200 && Http("GET", pc + "/api/pictures", null, null, out st) == "{}");
 
