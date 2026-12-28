@@ -10,7 +10,7 @@ Shop goods, prices, and the services and pads marked as reported by players come
 `src/planets` was drawn by `tools/planets.py` from the terrain heights in StarOrg Lab's `public/terrain`. Its main colors, and how much there is of each by latitude and height, were measured from the planet pictures in [sc-fleet-starmap-data](https://github.com/elios134/sc-fleet-starmap-data) and [VerseTime](https://github.com/dydrmr/VerseTime). The patches are placed by our own noise. None of the game's pictures is included.
 `src/mining.js`, the rocks on the Mining page, was made by `tools/mining.py` from the mining part of StarOrg Lab's `public/map.json`.
 
-`src/power.js`, the stock power figures of each ship, was made by `tools/power.py` from the game data the [Star Citizen Wiki](https://github.com/StarCitizenWiki/scunpacked-data) unpacks after each patch. It holds numbers and part names only.
+`src/power.js`, the power figures of each ship and of the parts that fit it, was made by `tools/power.py` from the game data the [Star Citizen Wiki](https://github.com/StarCitizenWiki/scunpacked-data) unpacks after each patch. It holds numbers and part names only.
 
 `src/fonts` holds the lettering of the styles: Barlow Semi Condensed, Chakra Petch, Exo 2, Oxanium, Quantico, Rajdhani, Saira Semi Condensed, Share Tech, Tektur, Titillium Web and VT323, unchanged from [Fontsource](https://fontsource.org). They are under the SIL Open Font License 1.1: see [`src/fonts/OFL.txt`](src/fonts/OFL.txt) for it and the names of their makers.
 
