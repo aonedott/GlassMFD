@@ -382,7 +382,7 @@ impl super::Node {
     /// The part of an element where nothing is painted, if only its edges show, with the shadow inside them.
     pub(super) fn hole(&self) -> Option<Area> {
         let s = self.style.as_deref()?;
-        if !(s.back.is_empty() && s.round.iter().all(|r| *r == Len::ZERO) && self.boxes.is_empty() && self.run.is_none() && self.slate.is_none() && self.tag != "svg") {
+        if !(s.back.is_empty() && s.round.iter().all(|r| *r == Len::ZERO) && self.boxes.is_empty() && self.run.as_ref().is_none_or(|r| r.glyphs.is_empty()) && self.slate.is_none() && self.tag != "svg") {
             return None;
         }
         let far = s.shadow.iter().filter(|s| s.inside).map(|s| s.blur + s.spread.abs() + s.x.abs().max(s.y.abs())).fold(0., f32::max) + 1.;
