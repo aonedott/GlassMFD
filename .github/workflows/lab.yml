@@ -1,0 +1,20 @@
+name: Lab
+on: { push: { branches: [rust-lab] } }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: actions/cache@v4, with: { path: "~/.cargo/registry\ntarget", key: "build-${{ hashFiles('Cargo.lock') }}" } }
+      - { shell: cmd, run: build.cmd }
+      - { uses: actions/upload-artifact@v4, with: { name: exe, path: GlasspitHub.exe } }
+  edge:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4] } }
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: actions/download-artifact@v4, with: { name: exe } }
+      - { shell: pwsh, run: "./lab.ps1 -Part ${{ matrix.part }}" }
