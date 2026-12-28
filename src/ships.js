@@ -1,4 +1,5 @@
-// Simple outlines of the ships seen from above, nose up, for the Shields page. Each line: class names in the game, hull, inner line.
+// Simple outlines of the ships seen from above, nose up, for the Shields page. Each line: class names in the game, hull, inner line,
+// then height, side and front for the angled drawing on Ship overview, added by tools/heights.py.
 // The shapes were measured from top views on fleetyards.net and cut down to a few dozen points. Ship designs belong to Cloud Imperium Games.
 const SHIPS = [
 ['orig_100i','M0-100l-10 15-5 23-7 2-1 4 6 2-7 43 0 27-11 15-24 17 0 12 3 18 37 15 8 6 17 1 50-22 3-26-2-6-26-18-7-12-1-26-6-44 6-2-1-4-7-2-6-24z','M0-47l-6 34-3 38-11 16-21 17 1 8 36 17 7 0 37-17 2-8-23-18-10-15-3-38z',32,'WXIdIgHiFlFqFwFzF2F5F7E8C9C8C7C6C5C5C6B7B7B7C8C8C8C8C8A8B8F7G7H7F6E7E7K4L3M9P/Xl','biblPua3amEmKoVoUpUqTqSrQxQ0B6C9F+C+C/B/B/C/C+F+C9O6Q0QxSrTqUqUpVoKoEmama3Ptblbi'],
