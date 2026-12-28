@@ -70,9 +70,29 @@ static class Panel
             var s = Screen.PrimaryScreen.WorkingArea; int w = (int)(560 * zoom), h = Math.Min((int)(680 * zoom), s.Height - (int)(80 * zoom));
             area = new Rectangle(s.X + (s.Width - w) / 2, s.Y + (s.Height - h) / 2, w, h);
         }
-        foreach (var p in All()) if (p.Small && Math.Abs(p.Area.X - area.X) < 20 && Math.Abs(p.Area.Y - area.Y) < 20) area.Offset((int)(48 * zoom), (int)(48 * zoom));
-        if (!Seen(area)) area.Location = Screen.PrimaryScreen.WorkingArea.Location + new Size(0, (int)(48 * zoom));
+        if (Array.Exists(All(), delegate(Pane p) { return p.Small && Math.Abs(p.Area.X - area.X) < 20 && Math.Abs(p.Area.Y - area.Y) < 20; })) area.Location = Free(area, (int)(48 * zoom));
         Start(url, page, area, true);
+    }
+
+    // Where the last window's place is taken: the spot on the same screen that covers the least of the others, the nearest of those.
+    // All of the window stays on the screen, with room for its bar above.
+    static Point Free(Rectangle area, int bar)
+    {
+        var s = Screen.FromRectangle(area).WorkingArea; int right = Math.Max(s.X, s.Right - area.Width), low = Math.Max(s.Y + bar, s.Bottom - area.Height);
+        var taken = Array.FindAll(All(), delegate(Pane p) { return p.Small; });
+        Point best = new Point(right, low); double least = double.MaxValue;
+        for (int y = s.Y + bar; ; y = Math.Min(y + bar, low))
+        {
+            for (int x = s.X; ; x = Math.Min(x + bar, right))
+            {
+                var spot = new Rectangle(x, y, area.Width, area.Height); double cost = (Math.Abs(x - area.X) + Math.Abs(y - area.Y)) / 1e6;
+                foreach (var p in taken) { var both = Rectangle.Intersect(spot, new Rectangle(p.Area.X, p.Area.Y - bar, p.Area.Width, p.Area.Height + bar)); cost += (double)both.Width * both.Height; }
+                if (cost < least) { least = cost; best = spot.Location; }
+                if (x >= right) break;
+            }
+            if (y >= low) break;
+        }
+        return best;
     }
 
     // The open panels in one word, so that they can be opened again after an update: FULL or the page, then the place.

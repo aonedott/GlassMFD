@@ -2,6 +2,7 @@
 - The page keys down the sides are gone in every style, and each page uses the space. The page name at the bottom, with an arrow on each side, is now there in every style. Tap it for the full page list.
 - Small windows show much more of each page. The warning lamps take one row, and Ship overview keeps its readings beside the ship. On tall screens Power is larger.
 - Fixed: with a few MFD windows open, the full-screen panel could sit a little too high and its buttons could stop answering.
+- A new MFD window opens beside the others where there is room, and always fully on the screen.
 - Fixed: a Star map panel on your own pages stayed black.
 - Fixed: the Trip log was slightly too wide on some screens, and place names on the star map ran under the zoom buttons.
 

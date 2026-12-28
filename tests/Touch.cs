@@ -119,7 +119,8 @@ static class Touch
             // A browser has six connections for one address, so with a few windows open there must still be one left for the last of them.
             foreach (string page in new[] { "PWR", "CHAR", "WPN" }) Panel.Window(url, page);
             check("three more windows open", Wait(delegate { return Titled("Weapons") != IntPtr.Zero; }) && Panel.All().Length == 4); Thread.Sleep(1500);
-            var last = pane("Weapons"); Tap(last.Area.Right - (int)(30 * zoom), last.Area.Bottom - (int)(28 * zoom));
+            var last = pane("Weapons"); check("every window is all on the screen", Array.TrueForAll(Panel.All(), delegate(Pane x) { return Screen.PrimaryScreen.WorkingArea.Contains(x.Area); }));
+            Tap(last.Area.Right - (int)(30 * zoom), last.Area.Bottom - (int)(28 * zoom));
             check("the last one still reaches the hub", Wait(delegate { return last.Page != "WPN"; })); check("and fits its frame", last.Covered); Shot("four");
             back.Invoke((Action)Panel.CloseAll); check("all windows close", Wait(delegate { return !Win.IsWindow(one); }));
 
