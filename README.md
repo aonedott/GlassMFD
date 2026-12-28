@@ -80,28 +80,20 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 
 | Page | Shows | What the game doesn't share |
 |---|---|---|
-| SELF Self status | Hull, shields, fuel, boost, and details that follow the operator mode | Missile counts and locks |
-| TGT Target status | Hail and ping buttons only | All target data |
+| SHIP Ship overview | The ship from behind inside its ring of shields, with shield faces, hull, the ten warning systems, heading, speed, climb, G-force, fuel, boost, countermeasures and doors | Heat, armor and damage to single parts; moving strength between faces |
+| FLT Flight | Speed, heading, altitude and fuel; gear, VTOL, lights and landing; flight assists; quantum spool, calibration and destination; HUD settings | Setting a route |
 | PWR Power management | The game's own power screen: a column of pips for weapons, thrusters, shields, quantum drive, radar, life support, coolers and gear, with the power plants and their output; switches; doors. See [Power management](#power-management) | Real pip levels, heat, live emissions |
-| SHLD Shields | The ship you're in, its shield faces and hull | Moving strength between faces |
-| WPN Weapon config | Weapons, active group, decoys and noise, gimbals | Ammo counts, changing groups |
-| IFCS | Flight assists and G-force | |
-| SCAN Scanning | Scan, focus and ping buttons, radar state, surroundings | Scan results and contacts |
-| COM Comms | Landing, loading area, docking and hail buttons, location and law | Contact list and calls |
-| DIAG Diagnostics | Hull, the ten warning systems, doors, gear, VTOL, wings | Health, wear and heat of single parts; Repair All |
-| CONF Configuration | HUD, IFCS and aiming settings | Settings without a button are view only |
-| SHIP Ship overview | The ship from behind inside its ring of shields, with shield faces, hull, heading, speed, climb, G-force, fuel, boost, countermeasures and doors | Heat, armor and damage to single parts |
-| FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
-| QTM Quantum | Spool, calibration, destination, time left | Setting a route |
+| WPN Weapons | Weapons, active group, gimbals, decoys and noise, aiming marks; scan, focus, ping and hail buttons, radar state, surroundings | Ammo, missile counts and locks, changing groups; targets, contacts and scan results |
+| CHAR Crew | Vitals, balance, tracked contract and mobiGlas; location, law, landing and docking requests; seat, operator modes and remote turrets | Contact list and calls |
 | MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
-| MINE Mining | Ship, vehicle and hand mining, each with its own buttons, the rocks found where you are, and a scan signature lookup: see [Mining](#mining) | Laser power, rock and cargo readings; any control of the multi-tool |
-| SALV Salvage | Salvage mode, heads, modifiers, beam spacing | Beam output and cargo readings |
-| CREW Crew seat | Seat, role, operator modes, remote turrets | |
-| CHAR Character | Vitals, balance, tracked contract, mobiGlas | |
-| PERF Performance | Frame rate, video memory, server, connection (needs **Game Telemetry Debug Info** set to Yes in the game) | |
-| WARN Warnings | What is wrong right now and what was earlier, with buttons to silence and choose them | See [Warnings](#warnings) |
+| MINE Mining | Ship, vehicle and hand mining and salvage, each with its own buttons, the rocks found where you are, and a scan signature lookup: see [Mining](#mining) | Laser power, beam output, rock and cargo readings; any control of the multi-tool |
+| WARN Warnings | What is wrong right now and what was earlier, with buttons to silence and choose them: see [Warnings](#warnings). The ten warning systems, hull, doors, gear, VTOL and wings | Health, wear and heat of single parts; Repair All |
 | LOG Trip log | This trip and past ones: profit, money per hour, payments, time played, distance, ships; totals for 7 days, 30 days or all, see [Trip history](#trip-history) | What a payment was for |
+| PERF Performance | Frame rate, time per frame, video memory, server, connection (needs **Game Telemetry Debug Info** set to Yes in the game) | |
 | ALL All actions | Every action the game offers right now | |
+
+Pages grow to fill their display, from a small window to a 4K monitor, and put their parts in as many columns as fit. A phone scrolls.
+A device that had one of the older single pages open, such as Shields or Quantum, now opens the page that took it in.
 
 Main power off, opening or unlocking doors, and jettisoning cargo need a press and hold.
 Eject, emergency exit and self-destruct are deliberately left out.
@@ -264,9 +256,9 @@ After a game patch, refresh `src/mining.js` with `tools/mining.py`. Its data com
 
 ## Ship outlines
 
-The Shields page picks the outline by the class name the game sends, and covers 250 ships and vehicles, with similar versions sharing one.
-A ship that isn't in the list yet shows its shield level instead. The Ship overview page draws the same ships at an angle: `tools/heights.py` measures their heights from the side and front views there and adds them to the same file. `src/ships.js` holds simplified outlines measured from the top views on
-[Fleetyards](https://fleetyards.net), with no game files or pictures. The ship designs belong to Cloud Imperium Games.
+The Ship overview page picks the drawing by the class name the game sends, and covers 250 ships and vehicles, with similar versions sharing one.
+A ship that isn't in the list yet shows an arrow instead. `src/ships.js` holds two simplified line drawings of each: the outline from above, used on your own pages, and the ship from behind at an angle, which `tools/ships.py` works out from the outlines of the top, side and front views on
+[Fleetyards](https://fleetyards.net). There are no game files or pictures in it. The ship designs belong to Cloud Imperium Games.
 
 ## Changing it
 

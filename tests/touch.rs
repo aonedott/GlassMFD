@@ -149,10 +149,10 @@ fn touches(game: HWND, seen: &dyn Fn() -> Vec<i64>) {
     give_focus(game);
     check("the stand-in game is in front", soon(in_front));
 
-    panel::window(url, "SELF");
-    check("a small window opens", soon(|| titled("Self status").is_some()));
+    panel::window(url, "SHIP");
+    check("a small window opens", soon(|| titled("Ship overview").is_some()));
     wait_ms(1500);
-    let Some(one) = titled("Self status") else { return };
+    let Some(one) = titled("Ship overview") else { return };
     check("and hands focus back to the game", in_front());
     let pane = |h: HWND| -> Arc<Pane> { panel::all().into_iter().find(|p| p.window() == h).unwrap() };
     let p = pane(one);
@@ -163,7 +163,7 @@ fn touches(game: HWND, seen: &dyn Fn() -> Vec<i64>) {
 
     let a = p.area();
     tap(a.x + a.w - scale(30), a.y + a.h - scale(28));
-    check("a tap turns the page", title(one).starts_with("Target status"));
+    check("a tap turns the page", title(one).starts_with("Flight"));
     let mid = (a.x + a.w / 2, a.y + a.h / 2);
     stroke((mid.0 + 120, mid.1), (mid.0 - 120, mid.1), 8);
     check("a swipe turns the page", title(one).starts_with("Power"));
@@ -224,10 +224,10 @@ fn touches(game: HWND, seen: &dyn Fn() -> Vec<i64>) {
     // The same touch on a plain Edge window, to show that this test would notice.
     let profile = env::temp_dir().join("glasspit-test-plain");
     let edge = panel::edge_path().unwrap();
-    let args = [&format!("--app={url}?single=SELF"), "--inprivate", "--no-first-run", &format!("--user-data-dir={}", profile.display()), "--window-position=300,100", "--window-size=500,500"];
+    let args = [&format!("--app={url}?single=SHIP"), "--inprivate", "--no-first-run", &format!("--user-data-dir={}", profile.display()), "--window-position=300,100", "--window-size=500,500"];
     let _ = Command::new(edge).args(args).spawn();
-    check("a plain Edge window opens", soon(|| titled("Self status").is_some()));
-    let Some(plain) = titled("Self status") else { return };
+    check("a plain Edge window opens", soon(|| titled("Ship overview").is_some()));
+    let Some(plain) = titled("Ship overview") else { return };
     wait_ms(1500);
     give_focus(game);
     soon(in_front);
