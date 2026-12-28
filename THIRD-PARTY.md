@@ -1,4 +1,4 @@
-# Third-party data
+# Third-party data and code
 
 `src/map.json`, which is built into both programs, holds the names and positions of planets, moons, stations and places. It was made from
 [StarOrg Lab](https://github.com/voidput/starorg-lab) (`public/map.json`) and [StarOrg Codex](https://github.com/voidput/starorg-codex)
@@ -36,3 +36,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Rust libraries
+
+The programs contain these libraries, all used under the MIT license, whose text is above:
+
+- [windows](https://github.com/microsoft/windows-rs) and its parts, Copyright (c) Microsoft Corporation
+- [schannel](https://github.com/steffengy/schannel-rs), Copyright (c) 2015 steffengy
+- [serde_json](https://github.com/serde-rs/json), [serde_core](https://github.com/serde-rs/serde), [itoa](https://github.com/dtolnay/itoa) and [zmij](https://github.com/dtolnay/zmij), by David Tolnay, Erick Tryzelaar and others
+- [regex-lite](https://github.com/rust-lang/regex), Copyright (c) 2014 The Rust Project Developers
+- [memchr](https://github.com/BurntSushi/memchr), Copyright (c) 2015 Andrew Gallant

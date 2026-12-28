@@ -19,7 +19,7 @@ Download them from the [latest release](https://github.com/aonedott/GlassMFD/rel
 - [GlasspitHub.exe](https://github.com/aonedott/GlassMFD/releases/latest/download/GlasspitHub.exe) for the gaming PC
 - [GlasspitCompanion.exe](https://github.com/aonedott/GlassMFD/releases/latest/download/GlasspitCompanion.exe) for another Windows device
 
-They aren't code-signed, so Windows may warn that the publisher is unknown. GitHub builds them from this code; to build them yourself, run `build.cmd`, which uses the compiler included in Windows.
+They aren't code-signed, so Windows may warn that the publisher is unknown. GitHub builds them from this code; to build them yourself, install [Rust](https://rustup.rs) and run `build.cmd`.
 
 ## Start
 
@@ -148,7 +148,7 @@ The API can only switch systems on and off. For priority, the hub presses the ga
 - Drag a column on the PWR page: each notch is one press. Tapping above or below the middle is one press too, and **Min** and **Max** hold the key.
 - Coolers, radar, life support and the quantum drive have no keys, so the page shows them on or off. Change their share on the ship's own screen.
 - Nothing is sent unless Star Citizen is the active window.
-- If you changed those keys in the game, set them back to the defaults. The keys are in `PowerKeys` in `src/Game.cs`.
+- If you changed those keys in the game, set them back to the defaults. The keys are in `press` in `src/game.rs`.
 - If the game runs as administrator, Windows drops the presses unless the hub does too.
 - The game doesn't report the current split. The bars count the moves made from Glasspit since you boarded or pressed **Reset**; the real levels are on the ship's own power screen.
 
@@ -239,10 +239,13 @@ A ship that isn't in the list yet shows its shield level instead. `src/ships.js`
 
 ## Changing it
 
-`build.cmd` rebuilds both programs with the compiler included in Windows. `test.cmd` runs the tests (one part contacts nghttp2.org), and `node tests/warnings.mjs` checks the warning rules.
-After it, `tests\Tests.exe touch` checks with simulated fingers that the panels leave a stand-in game in front. It uses the screen for a minute.
+This branch holds the programs in Rust, which use less memory and processor time. Branch `main` holds the same programs in C#, which build with the compiler included in Windows. Both read each other's settings files, and either companion works with either hub.
+
+`build.cmd` rebuilds both programs. It needs [Rust](https://rustup.rs) with the C++ build tools that its installer offers. `test.cmd` runs the tests (one part contacts nghttp2.org), and `node tests/warnings.mjs` checks the warning rules.
+After it, `cargo test --test touch` checks with simulated fingers that the panels leave a stand-in game in front. It uses the screen for a minute.
+`tools/measure.ps1` compares the memory and processor use of two builds, and `tools/compat.ps1` checks that this version and the C# one work together.
 The pages are in `src/index.html`. The website is in `site/`: `node site/build.mjs` puts it together, with the same pages running on a pretend ship.
- If a game patch changes the API, update the field list in `src/Schema.cs`
+If a game patch changes the API, update the field list in `src/schema.rs`
 from the .proto files at https://github.com/cig-oss/starcitizen-sdk.
 
 `settings.json` (hub) and `companion.json` (companion) sit next to the programs. The passphrase, certificate key and
