@@ -113,7 +113,8 @@ fn off_the_screen() {
     use windows::core::w;
     let Some(engine) = screen_text::engine() else { return println!("skipped: no text recognition on this machine") };
     let atlas = Atlas::load();
-    for size in [12, 14, 20] {
+    // Windows misreads thinner letters drawn this way. The game draws its own, larger on anything above 1080p.
+    for size in [14, 16, 20] {
         let (width, height, text) = (size * 60, size * 26, debug_text(&atlas));
         let shot = screen_text::draw(width, height, |dc| unsafe {
             let part = |x: i32, a: i32, b: i32| (a + (b - a) * x / width) as u32;
