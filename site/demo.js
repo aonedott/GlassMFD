@@ -79,6 +79,15 @@
     return id ? full(find(id)) || {} : { version, trips: trips.map(summary) };
   }
 
+  // Pages the player puts together, which the hub keeps in the app and this browser keeps here. It starts with one to look at.
+  let own = { version: 1, pages: [{ id: 'OWN1', name: 'Cockpit', tag: 'CKPT', cols: 4, items: [['scene', 0, 0, 4, 3], ['speed', 0, 3, 2, 1], ['ground', 2, 3, 2, 1], ['shields', 0, 4, 2, 1], ['hydrogen', 2, 4, 2, 1],
+    ...['master_mode_set_scm', 'master_mode_set_nav', 'deploy_landing_system', 'lights_on'].map((n, i) => ['key:v_' + n, i, 5, 1, 1]), ['key:v_atc_request', 0, 6, 2, 1], ['key:v_toggle_qdrive_engagement', 2, 6, 2, 1]].map(([id, x, y, w, h]) => ({ id, x, y, w, h })) }] };
+  const kept = () => { try { own = JSON.parse(localStorage.getItem('demo pages')) || own } catch {} }; kept(); addEventListener('storage', kept);
+  function savePage({ remove, ...page }) {
+    const at = own.pages.findIndex(p => p.id === page.id); if (remove) own.pages.splice(at, at < 0 ? 0 : 1); else if (at < 0) own.pages.push(page); else own.pages[at] = page;
+    own.version++; try { localStorage.setItem('demo pages', JSON.stringify(own)) } catch {} return { version: own.version };
+  }
+
   const { sin, cos, abs, min, max } = Math, place = n => ({ id: n, display_name: n }), avail = active => ({ enabled: true, active });
   const deploy = k => { const busy = moving[k] > Date.now(); return on[k] ? busy ? 2 : 3 : busy ? 4 : 1 };
   function frame() {
@@ -97,7 +106,7 @@
     if (flying) { q.eta_seconds = 28 - quantum; q.remaining_distance_m = (28 - quantum) * 1.4e9 }
     const ms = 13.5 + 2 * sin(t / 7) + sin(t / 2.3) + (t % 23 < 1.5 ? 9 : 0);
     return {
-      log: { version, count: trips.length, saving: 'demo', now: trip && summary(trip) }, power_moves: moves, silenced, position: position(q, now), link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
+      own_pages: own.version, log: { version, count: trips.length, saving: 'demo', now: trip && summary(trip) }, power_moves: moves, silenced, position: position(q, now), link: { status: 'live', message: '', demo: true, actions: 1 }, header: { sequence: ++seq, game_time_unix_ms: now },
       vehicle: { state: {
         name: 'Anvil F7C Hornet Mk II', class_name: 'ANVL_Hornet_F7C_Mk2', manufacturer: 'Anvil Aerospace', type: 1, lights_enabled: on.power && on.lights, health: .93,
         doors: { open_state: on.open ? 1 : 2, lock_state: on.bolted ? 2 : 1 },
@@ -127,8 +136,9 @@
   window.fetch = async (url, options) => {
     if (!String(url).startsWith('/api/')) return web(url, options);
     const body = options?.body ? JSON.parse(options.body) : {}, path = String(url).replace('/api/', '');
-    const answer = path === 'me' ? { role: 'device', hub: 'Demo', paired: true } : path === 'actions' ? { version: 1, actions } : path === 'action' ? trigger(body.name) : /^history/.test(path) ? history(path.slice(8), options?.body && body) : {};
+    const answer = path === 'me' ? { role: 'device', hub: 'Demo', paired: true } : path === 'actions' ? { version: 1, actions } : path === 'action' ? trigger(body.name) : path === 'pages' ? own : path === 'page' ? savePage(body) : /^history/.test(path) ? history(path.slice(8), options?.body && body) : {};
     return new Response(JSON.stringify(answer), { headers: { 'Content-Type': 'application/json' } });
   };
   window.showPage = id => mfds[0]?.show(id); // the site's tiles use this
+  window.newPage = () => { if (mfds[0] && !document.querySelector('dialog[open]')) custom.create(mfds[0]) }; // and its button for own pages
 })();

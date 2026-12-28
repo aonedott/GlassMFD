@@ -39,8 +39,9 @@ header{display:flex;align-items:center;gap:8px 16px;padding:8px 12px;flex-wrap:w
 
 main{flex:1;min-height:0;display:grid;gap:10px;padding:0 10px 10px}
 .mfd{min:0;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--glass);border-radius:14px;border:2px solid var(--edge);overflow:hidden}
-.view{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.view{flex:1;min-height:0;overflow:auto;touch-action:pan-y;padding:14px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
 .read{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.read>*,.readout>:not(.lines){pointer-events:none} /* these are redrawn all the time, and a swipe that starts on one must not end with it */
 .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
 .key{min-height:62px;padding:6px 8px;border-radius:8px;border:1px solid var(--edge);background:var(--key);display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;position:relative;overflow:hidden;line-height:1.15;touch-action:manipulation}
@@ -157,13 +158,13 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 /* .page holds a page inside .view. Pages made of panels, and Ship overview, are zoomed until they fill it: see fit() */
 .page{display:flex;flex-direction:column;gap:14px;flex:1 0 auto;min-width:0}
 .board{flex:1 0 auto;display:flex;gap:10px} .stackcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}
-.panel{flex:1 0 auto;display:flex;flex-direction:column;gap:10px;min-width:0;padding:10px 12px 12px;border:1px solid var(--edge);border-radius:min(var(--r,6px),10px)}
-.panel h2{font-size:14px;line-height:1.1;text-transform:var(--case,none);letter-spacing:.06em} .panel .read{gap:9px;justify-content:space-evenly} .panel .read:empty{display:none}
-.panel .big{font-size:58px} .panel .pairs{gap:8px 14px} .panel .pairs div{font-size:19px} .panel .pairs span,.panel .bar span:first-child{font-size:13px} .panel svg.dial{flex:1 1 170px;max-height:none;min-height:150px} .panel .graph{flex:1 1 70px;height:auto;min-height:70px} .panel .plot{flex:1 1 auto;display:flex;flex-direction:column;gap:4px}
-.page .panel .bar{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px} .panel .bar u{grid-area:2/1/3/3;height:11px} .panel .bar span:last-child{white-space:nowrap}
+.block{flex:1 0 auto;display:flex;flex-direction:column;gap:10px;min-width:0;padding:10px 12px 12px;border:1px solid var(--edge);border-radius:min(var(--r,6px),10px)}
+.block h2{font-size:14px;line-height:1.1;text-transform:var(--case,none);letter-spacing:.06em} .block .read{gap:9px;justify-content:space-evenly} .block .read:empty{display:none}
+.block .big{font-size:58px} .block .pairs{gap:8px 14px} .block .pairs div{font-size:19px} .block .pairs span,.block .bar span:first-child{font-size:13px} .block svg.dial{flex:1 1 170px;max-height:none;min-height:150px} .block .graph{flex:1 1 70px;height:auto;min-height:70px} .block .plot{flex:1 1 auto;display:flex;flex-direction:column;gap:4px}
+.page .block .bar{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px} .block .bar u{grid-area:2/1/3/3;height:11px} .block .bar span:last-child{white-space:nowrap}
 .page>.keys{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
-.panel .row{padding-block:6px} .panel .rows{gap:0 12px}
-.panel .keys,.over .keys{display:flex;flex-wrap:wrap;flex:1 1 auto;gap:7px} .panel .key,.over .key{flex:1 1 104px;max-height:88px;min-height:50px;padding:5px 6px} .panel .read:empty+.keys,.panel h2+.keys{margin-top:0}
+.block .row{padding-block:6px} .block .rows{gap:0 12px}
+.block .keys,.over .keys{display:flex;flex-wrap:wrap;flex:1 1 auto;gap:7px} .block .key,.over .key{flex:1 1 104px;max-height:88px;min-height:50px;padding:5px 6px} .block .read:empty+.keys,.block h2+.keys{margin-top:0}
 /* ship overview: readings either side of the ship, or under it where there is no room */
 .over{flex:1 0 auto;display:grid;gap:10px 18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"states states" "mid mid" "left right" "systems systems" "keys keys";grid-template-rows:auto 1fr auto auto auto}
 .over.wide{grid-template-columns:minmax(150px,1fr) minmax(0,3.3fr) minmax(150px,1fr);grid-template-areas:"states states states" "left mid right" "systems systems systems" "keys keys keys";grid-template-rows:auto 1fr auto auto}
@@ -186,12 +187,43 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .entry.in b{color:var(--accent)} .entry.skip b{color:var(--dim);text-decoration:line-through} .entry.past b{font-size:18px}
 .profits{position:relative;display:flex;height:132px;margin-top:8px} .profits button{position:relative;flex:1;min-width:0;border:0;padding:0;background:none} .profits i{position:absolute;left:50%;translate:-50%;width:min(24px,100% - 2px);min-height:2px;background:var(--accent);border-radius:3px 3px 0 0} .profits i.loss{background:var(--dim);border-radius:0 0 3px 3px}
 .profits u{position:absolute;left:0;right:0;height:1px;background:var(--edge)} .profits>span{position:absolute;left:0;top:-4px;font-size:13px;color:var(--dim);pointer-events:none;z-index:1} .profits .low{top:auto;bottom:-4px} .profits .pick{background:var(--key)} .ends2{display:flex;justify-content:space-between;margin-top:6px}
-.mine{flex:1 0 auto;display:flex;flex-direction:column;gap:10px} .mine .panel{justify-content:flex-start} .mine .rocks{flex:none} .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px} .modes .key{min-height:52px;padding:4px 2px}
+.mine{flex:1 0 auto;display:flex;flex-direction:column;gap:10px} .mine .block{justify-content:flex-start} .mine .rocks{flex:none} .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px} .modes .key{min-height:52px;padding:4px 2px}
 .mine h2{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px} .mine h2 .act{min-height:44px;font-size:15px;font-weight:400;color:var(--text)}
 .rocks{display:grid} .hint+.list{margin-top:8px} button.row{width:100%;min-height:48px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;border-color:var(--key);text-align:left} button.row small{display:block;color:var(--dim);font-size:14px}
 [data-skin=hornet] :is(.modes,.pad) .key{padding-inline:0} [data-skin=hornet] .modes .key{font-size:14px;letter-spacing:0} [data-skin=hornet] :is(.modes,.pad) .key span{overflow-wrap:normal}
 .mine .state .row span:last-child{white-space:normal;text-align:right}
 .sig{display:grid;gap:8px} .sig output{font-size:34px;line-height:1.2;font-weight:600;color:var(--accent);min-height:42px} .pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px} .pad .key{min-height:50px;padding:0;font-size:20px} .pad .key small{display:none}
+
+/* ---------- the player's own pages: a grid of tiles, each holding one button or readout ---------- */
+.own{--row-least:44px;flex:1 0 auto;display:flex;flex-direction:column;gap:10px;container:own/inline-size}
+.grid{position:relative;flex:1 0 auto;display:grid;grid-auto-flow:row dense;gap:8px} .slots{display:contents}
+.tile{position:relative;min-width:0;min-height:0;container-type:size} .grip{display:none}
+.own .tile>.key{width:100%;height:100%;min-height:0;padding:2px 4px;font-size:max(11px,min(var(--unit),160cqi/var(--n)));letter-spacing:0} .own .tile>.key span{overflow-wrap:normal} .own .tile>.key small{font-size:.86em} @container (max-height:50px){.own .tile>.key{padding-block:0;line-height:1.05}}
+.readout{height:100%;display:flex;flex-direction:column;overflow:hidden;padding:.3em 4px 0;border-top:1px solid var(--edge)}
+.readout>span{font-size:max(11px,min(var(--unit)*.92,138cqi/var(--l)));line-height:1.25;color:var(--dim);letter-spacing:0;text-transform:var(--case,none);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readout>b{font-size:clamp(13px,min(150cqi/var(--n),88cqb - var(--unit)*1.6),84px);line-height:1.08;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .readout>b small{font-size:max(.42em,12px);font-weight:400;color:var(--dim);margin-left:.3em}
+.readout.value>b{display:flex;flex-wrap:wrap;align-items:baseline;height:1.08em} /* a unit without room wraps out of sight */ .readout.value>b,.readout>.lit{color:var(--accent)} .readout.state>b:not(.lit){color:var(--dim)}
+.readout.words{justify-content:end;border:solid var(--edge);border-width:0 0 2px} .readout h2{font-size:clamp(13px,min(170cqi/var(--n),62cqb),44px);line-height:1.15;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readout.html{padding:0;border:0} .readout.html:has(>b){padding:.3em 4px 0;border-top:1px solid var(--edge)} .own .tile :is(.dial,.tape){flex:1;width:100%;height:100%;min-height:0;max-height:none} .own .tile .graph{height:100%}
+.own .tile .bar{grid-template:auto auto/minmax(0,1fr) auto;gap:.3em 8px;font-size:var(--unit)} .own .tile .bar u{grid-area:2/1/3/3} .own .tile .bar span{grid-row:1;font-size:max(11px,min(var(--unit)*.92,110cqi/var(--l)));letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .own .tile .bar span:last-child{--l:5;font-size:min(var(--unit)*1.1,110cqi/var(--l));overflow:visible}
+.lights{height:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px} .own .lights .lamp{height:auto;min-height:0;font-size:min(var(--unit),14px)} [data-skin=hornet] .lights .lamp.ok{background:var(--lit);box-shadow:inset 0 0 0 2px var(--accent)}
+.own .cells{height:100%;grid-template-columns:repeat(auto-fit,minmax(max(23%,80px),1fr))} .own .cells div{padding:2px 8px;display:flex;flex-direction:column;justify-content:center;overflow:hidden} .own .cells span{font-size:calc(var(--unit)*.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lines{height:100%;overflow:auto;scrollbar-width:none;font-size:var(--unit)} .own .lines .row{padding-block:.35em} .lines .row span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job{display:grid;gap:2px;font-size:var(--unit);line-height:1.25} .job b{font-weight:600} .job span{color:var(--dim)}
+.panel,.panel>*{height:100%} .panel :is(.over,.around,.mid){display:block;height:100%} .panel .over :is(.states,.left,.right,.mid>:not(.scene)){display:none} .panel .scene{height:100%;max-height:none} .panel>.power{display:flex;flex-direction:column} .panel .cols{flex:1;min-height:0} .panel .col{grid-template-rows:auto minmax(0,1fr) auto;min-height:0} .panel .track{height:auto;min-height:0} .panel .head{font-size:min(16px,5.4cqi);letter-spacing:0} .own .panel .ends .key{font-size:min(14px,5cqi);letter-spacing:0;padding:0} .panel>.power>:is(.hint,.cells){display:none}
+.panel .map{grid-template-rows:auto minmax(0,1fr)} .panel .map>:not(.fix,.sky){display:none} .panel .fix{flex-wrap:nowrap;font-size:var(--unit);min-height:0;overflow:hidden;white-space:nowrap} .panel .fix b{font-size:inherit} .panel .fix span{min-width:0;overflow:hidden;text-overflow:ellipsis} .panel .sky{height:auto;min-height:0}
+/* while a page is being changed */
+.bench{display:grid;gap:8px} .bench .act{min-height:46px;padding:0 10px;flex:1;min-width:0} .bench .acts{flex-wrap:nowrap;gap:6px} .bench :disabled{opacity:.4;cursor:default}
+.chosen{display:flex;align-items:center;gap:6px;min-height:46px} .chosen b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .chosen .act{flex:none}
+.editing .tile{cursor:grab;touch-action:none;outline:1px dashed var(--edge);outline-offset:2px} .editing .tile>:first-child{pointer-events:none} .editing .tile.picked{outline:2px solid var(--accent)} .editing .tile:focus-visible{outline:2px solid var(--text)}
+.editing .grip{display:block;position:absolute;right:-6px;bottom:-6px;width:36px;height:36px;cursor:nwse-resize;touch-action:none} .grip::after{content:"";position:absolute;right:0;bottom:0;width:16px;height:16px;border:solid var(--accent);border-width:0 4px 4px 0}
+.editing .tile.held{z-index:3;cursor:grabbing;opacity:.86} .ghost{border:2px dashed var(--accent);pointer-events:none}
+.slot{min-width:0;padding:0;border:1px dashed var(--edge);background:none;color:var(--dim);font-size:20px;opacity:.55} .grid:has(.held) .slot{visibility:hidden}
+@container own (min-width:620px){.bench{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:center;gap:16px}}
+@media (max-height:560px){.picker{height:98vh;max-height:none;scroll-padding-top:130px} .picker .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:10px 0 8px} .picker .heads{display:contents} .picker .heads .act{grid-area:1/2} .picker .top .hint{grid-area:3/1/4/3} .own{--row-least:36px;gap:6px} .own .bench .act,.own .chosen{min-height:40px}}
+#ownPages{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))} .both{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:4px} .both .act:last-child{display:grid;place-items:center;padding:0} .both svg{width:20px;height:20px}
+.popup .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)} .popup .pick .act{min-width:0;overflow-wrap:anywhere} .popup h2{margin:0 0 8px} .act.danger{border-color:var(--danger);color:var(--danger)}
+.picker{width:min(860px,96vw);height:92vh;padding-top:0;scroll-padding-top:230px} .top{position:sticky;top:0;z-index:1;padding:16px 0 10px;background:var(--glass)} .heads{display:flex;align-items:center;justify-content:space-between;gap:12px}
 
 /* ---------- F7 Hornet Mk II skin, after the in-game screens of Alpha 4.7 ---------- */
 [data-skin=hornet]{--hull:#05090b;--glass:#0b1c25;--key:#16323a;--edge:#3d7f78;--dim:#86b5ae;--text:#c9f3ea;--accent:#6fdcc0;--ink:#062a26;--caution:#f5d970;--danger:#ff5138;
@@ -417,12 +449,14 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
   <label id="countBox">Screens on this device<select id="count"><option value="0">Automatic</option><option value="-1">One MFD filling the window</option><option>1</option><option>2</option><option>3</option></select></label>
   <label>Style<select id="skin"><option value="ship">Match the ship I fly</option></select><small>Each maker's style is our own drawing, not a copy of the game's screens.</small></label>
   <label>Color<select id="theme"><option value="">Automatic</option></select></label>
+  <button class="act" type="button" id="ownOpen">Your own pages</button>
   <button class="act" type="button" id="warnOpen">Warnings and sounds</button>
   <div class="acts"><button class="act main" value="save">Save</button><button class="act" value="cancel" formnovalidate>Cancel</button><button class="act" type="button" id="full">Full screen</button></div>
   <p class="hint" id="sleep" hidden>If this screen goes dark while you play, turn off auto-lock in the device settings.</p>
   <p class="hint">Unofficial fan project, not affiliated with Cloud Imperium Games.</p>
 </form></dialog>
 <dialog id="menu"><div class="stack">
+  <div id="ownBox" hidden><h2>Your pages</h2><div class="pick" id="ownPages"></div></div>
   <div><h2>Pages</h2><div class="pick" id="pageList"></div></div>
   <div class="acts"><button class="act" id="menuClose">Close</button><button class="act" id="menuSettings">Settings</button><button class="act" id="menuWindow">Open in its own window</button></div>
 </div></dialog>
@@ -453,6 +487,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 <script src="ships.js"></script>
 <script src="mining.js"></script>
 <script src="warnings.js"></script>
+<script src="custom.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search), panel = query.get('panel'); // the id of a window that never takes focus from the game
@@ -1366,7 +1401,7 @@ function readSignature(n, kind, here) {
 
 function mountMining(m) {
   const box = document.createElement('div'); box.className = 'mine';
-  box.innerHTML = '<div class="modes" role="group" aria-label="Kind of mining"></div><div class="board"><section class="panel"><div class="stack state"></div><div class="keys"></div></section><section class="panel scan"><h2><span>Scan signature</span><button class="act"></button></h2><div class="sig" hidden><output aria-live="polite"></output><div class="pad"></div><div class="rocks found"></div></div></section><section class="panel"><h2><span></span><button class="act"></button></h2><p class="hint"></p><div class="rocks list"></div></section></div>';
+  box.innerHTML = '<div class="modes" role="group" aria-label="Kind of mining"></div><div class="board"><section class="block"><div class="stack state"></div><div class="keys"></div></section><section class="block scan"><h2><span>Scan signature</span><button class="act"></button></h2><div class="sig" hidden><output aria-live="polite"></output><div class="pad"></div><div class="rocks found"></div></div></section><section class="block"><h2><span></span><button class="act"></button></h2><p class="hint"></p><div class="rocks list"></div></section></div>';
   const q = s => box.querySelector(s), state = q('.state'), pad = q('.pad'), shown = q('output'), found = q('.found'), list = q('.list'), title = list.parentNode.querySelector('h2 span'), other = list.parentNode.querySelector('h2 .act'), hint = list.parentNode.querySelector('.hint');
   let mode = -1, at, keys = [], digits = '', look = null, was = {}; // look: null follows you, 'places' is the list of places, else [place] or [place, rock]
   const chosen = () => store.get('mining', 'auto');
@@ -1560,13 +1595,14 @@ function follow(v) {
 let menuFor;
 function openMenu(m) {
   menuFor = m;
-  $('pageList').replaceChildren(...ORDER.map(id => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = `${TITLES[id]}<small>${HOLDS[id] || id}</small>`; b.setAttribute('aria-pressed', id === m.page); b.onclick = () => { $('menu').close(); m.show(id) }; return b }));
+  custom.menu(m);
+  $('pageList').replaceChildren(...ORDER.filter(id => !custom.is(id)).map(id => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = `${TITLES[id]}<small>${HOLDS[id] || id}</small>`; b.setAttribute('aria-pressed', id === m.page); b.onclick = () => { $('menu').close(); m.show(id) }; return b }));
   $('menu').showModal();
 }
 const TITLES = { SHIP: 'Ship overview', FLT: 'Flight', PWR: 'Power', WPN: 'Weapons', CHAR: 'Crew', MAP: 'Star map', MINE: 'Mining', WARN: 'Warnings', LOG: 'Trip log', PERF: 'Performance', ALL: 'All actions' };
 // What the page list says under a page that holds several of the game's screens.
 const HOLDS = { SHIP: 'Self status, shields, diagnostics', FLT: 'IFCS, quantum, configuration', WPN: 'Weapon config, target, scanning', CHAR: 'Character, comms, crew seat', MINE: 'Mining, salvage', WARN: 'Warnings, systems, doors' };
-const ORDER = Object.keys(PAGES);
+const ORDER = Object.keys(PAGES); // the player's own pages come before these once the hub has sent them
 const LAMPS_L = ['pwr', 'wpn', 'thr', 'shld', 'cool'], LAMPS_R = ['qdrv', 'radr', 'prox', 'hit', 'misl'];
 const lamp = l => `<div class="lamp" data-lamp="${l}">${l === 'qdrv' ? 'QTM' : l.toUpperCase()}</div>`;
 // Styles by ship maker. All but Plain share the Hornet's layout, so skin() only tells those two apart.
@@ -1583,16 +1619,16 @@ function style() {
 }
 const skin = () => style() === 'plain' ? 'plain' : 'hornet';
 function openPage(m, id) {
-  m.page = id;
+  custom.leave(m, id); m.page = id;
   const p = PAGES[id];
   m.view.replaceChildren(); m.view.removeAttribute('style'); m.scroll.scrollTop = 0; m.keys = []; m.last = null; m.read = null; m.reads = []; m.arrange = null; m.fitted = '';
   p.mount?.(m);
   if (p.read) { m.read = document.createElement('div'); m.read.className = 'read'; m.view.append(m.read) }
-  const keysOf = defs => { const g = document.createElement('div'); g.className = 'keys'; for (const d of defs) { const k = makeKey(d); g.append(k); m.keys.push(k) } return g }, add = defs => m.view.append(keysOf(defs));
+  const keysOf = defs => { const g = document.createElement('div'); g.className = 'keys'; for (const d of defs) { const k = makeKey(d); g.append(k); m.keys.push(k) } return g }, add = defs => { if (defs.length) m.view.append(keysOf(defs)) };
   if (p.panels) {
     const board = document.createElement('div'); board.className = 'board'; m.view.append(board);
     m.panels = p.panels.map(n => {
-      const { title, read, keys, mount } = PANELS[n], el = document.createElement('section'); el.className = 'panel'; el.innerHTML = `<h2>${title}</h2>`;
+      const { title, read, keys, mount } = PANELS[n], el = document.createElement('section'); el.className = 'block'; el.innerHTML = `<h2>${title}</h2>`;
       mount?.({ view: el, keys: m.keys });
       if (read) { const box = document.createElement('div'); box.className = 'read'; el.append(box); m.reads.push({ read, box, last: null }) }
       if (keys) el.append(keysOf(keys)); return el;
@@ -1607,11 +1643,17 @@ function openPage(m, id) {
       add(list.map(a => go(pretty(a.action_name), a.action_name, { hold: a.holdable })));
     }
   } else add([...p.keys, ...p.more?.() || []]);
-  m.title.textContent = TITLES[id]; m.title.setAttribute('aria-label', TITLES[id] + ', show all pages');
-  if (single() && named) document.title = TITLES[id] + ' - Glasspit';
-  for (const t of m.tabs.children) t.setAttribute('aria-pressed', t.textContent === id);
-  const now = [...m.tabs.children].find(t => t.textContent === id); if (now) { m.tabs.scrollTop = now.offsetTop - m.tabs.offsetTop - m.tabs.clientHeight / 2; m.tabs.scrollLeft = now.offsetLeft - m.tabs.offsetLeft - m.tabs.clientWidth / 2 }
-  paint(m);
+  markPage(m); paint(m);
+}
+function fillTabs(m) {
+  m.tabs.replaceChildren(...ORDER.map(id => { const t = document.createElement('button'); t.innerHTML = '<i></i>' + esc(custom.tag(id)); t.dataset.page = id; if (custom.is(id)) t.setAttribute('aria-label', TITLES[id]); t.onclick = () => m.show(id); return t }));
+}
+// Shows which page is open in the title bar and on the page keys.
+function markPage(m) {
+  const title = TITLES[m.page]; m.title.textContent = title; m.title.setAttribute('aria-label', title + ', show all pages');
+  if (single() && named) document.title = title + ' - Glasspit';
+  for (const t of m.tabs.children) t.setAttribute('aria-pressed', t.dataset.page === m.page);
+  const now = [...m.tabs.children].find(t => t.dataset.page === m.page); if (now) { m.tabs.scrollTop = now.offsetTop - m.tabs.offsetTop - m.tabs.clientHeight / 2; m.tabs.scrollLeft = now.offsetLeft - m.tabs.offsetLeft - m.tabs.clientWidth / 2 }
 }
 // Puts panels in the number of columns that makes the page shortest and gives that height.
 function columns(board, panels, w, h) {
@@ -1652,7 +1694,7 @@ function paint(m) {
   if (m.read) { const h = PAGES[m.page].read(); if (h !== m.last) { m.read.innerHTML = h; m.last = h } }
   for (const k of m.keys) k.update();
   // Fit again when the page gets other contents, and when longer text no longer fits.
-  const kind = [!!V(), V()?.class_name, !!S.weapons, !!S.actor, !!S.game?.debug, actionsVersion, m.scroll.clientWidth, m.scroll.clientHeight, m.view.querySelectorAll('.panel .row').length].join(), now = Date.now();
+  const kind = [!!V(), V()?.class_name, !!S.weapons, !!S.actor, !!S.game?.debug, actionsVersion, m.scroll.clientWidth, m.scroll.clientHeight, m.view.querySelectorAll('.block .row').length].join(), now = Date.now();
   if (kind !== m.fitted) { m.fitted = kind; m.checked = now; fit(m) }
   else if (now - m.checked > 1500) { m.checked = now; if (m.scroll.scrollHeight > m.scroll.clientHeight + 2 && +m.view.style.zoom > 1) fit(m) }
 }
@@ -1671,20 +1713,16 @@ function layout() {
     const lamps = n === 1 ? [...LAMPS_L, ...LAMPS_R] : i === 0 ? LAMPS_L : i === n - 1 ? LAMPS_R : [];
     el.innerHTML = `<div class="strip">${lamps.map(lamp).join('')}</div><div class="view"><div class="page"></div></div><div class="foot"><button class="step" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><button class="title" aria-label="All pages"></button><button class="step" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button></div><nav class="tabs"></nav>`;
     const m = { el, view: el.querySelector('.page'), scroll: el.querySelector('.view'), tabs: el.lastChild, title: el.querySelector('.title') };
-    const show = m.show = id => { openPage(m, id); choose(i, id) };
+    m.show = id => { openPage(m, id); choose(i, id) };
     el.querySelectorAll('.foot .step').forEach((b, k) => b.onclick = () => step(m, k ? 1 : -1));
     m.title.onclick = () => openMenu(m);
     let x0 = null, y0;
     m.scroll.addEventListener('touchstart', e => { x0 = e.touches.length === 1 && !e.target.closest('[data-drag]') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY }, { passive: true });
     m.scroll.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 != null) swipe(m, t.clientX - x0, t.clientY - y0); x0 = null });
-    for (const id of ORDER) {
-      const t = document.createElement('button'); t.innerHTML = '<i></i>' + id; t.onclick = () => show(id);
-      m.tabs.append(t);
-    }
-    $('deck').append(el); mfds.push(m); openPage(m, pages[i]);
+    fillTabs(m); $('deck').append(el); mfds.push(m); openPage(m, pages[i]);
   }
 }
-function swipe(m, dx, dy) { if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) step(m, dx < 0 ? 1 : -1) }
+function swipe(m, dx, dy) { if (!custom.editing(m) && Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) step(m, dx < 0 ? 1 : -1) }
 
 /* ---------- header and theme ---------- */
 const THEMES = { Amber: '#f0a63c', Green: '#8fd694', Blue: '#7fb8ff', Teal: '#5fd3c4', Violet: '#c3a6ff', White: '#e8ece6', Orange: '#ff8a5b' };
@@ -1730,7 +1768,7 @@ function listen() {
       actionsVersion = S.link.actions;
       api('actions').then(r => { actions = new Map(r.actions.map(a => [a.action_name, a])); for (const m of mfds) if (m.page === 'ALL' || PAGES[m.page].more) openPage(m, m.page) }).catch(() => { actionsVersion = -1 });
     }
-    follow(S.view); follows(S.pictures); gate(false); header(); sample(); warnings.update(S); mfds.forEach(paint); if ($('trips').open) shelf.keys.forEach(k => k.update());
+    custom.follow(S.own_pages); follow(S.view); follows(S.pictures); gate(false); header(); sample(); warnings.update(S); mfds.forEach(paint); if ($('trips').open) shelf.keys.forEach(k => k.update());
   };
 }
 setInterval(() => { if (source && Date.now() - lastSeen > 4000) { gate(true); if (role !== 'pc') stillPaired(); if (source?.readyState === 2 || Date.now() - lastSeen > 12000) { lastSeen = Date.now() - 4001; listen() } } }, 1500);
@@ -1821,7 +1859,7 @@ async function openSettings() {
       $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; $('locate').checked = s.locate; $('readScreen').checked = s.read_screen; $('keepTrips').checked = s.history; $('forget').hidden = s.demo; pictureText(); showDevices(s.devices);
     } catch { return note('Lost contact with the hub.') }
   }
-  $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = store.get('skin', 'hornet');
+  $('ownOpen').hidden = !custom.works; $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = store.get('skin', 'hornet');
   $('dlg').returnValue = ''; $('dlg').showModal();
 }
 $('dlg').addEventListener('close', async () => {
@@ -1869,9 +1907,10 @@ $('forget').onclick = () => {
   if (again) forgetSure = setTimeout(() => { $('forget').textContent = FORGET }, 4000); else api('forget', { all: true }).then(() => note('All trips deleted.')).catch(() => note("Couldn't delete them."));
 };
 $('menuClose').onclick = () => $('menu').close();
+$('ownOpen').onclick = () => { $('dlg').close(); openMenu(mfds[0]) };
 $('menuSettings').onclick = () => { $('menu').close(); openSettings() };
 $('menuWindow').onclick = () => { $('menu').close(); if (role === 'pc' || role === 'companion') api('window', { page: menuFor.page }).catch(() => note("Couldn't open a window.")); else open('?single=' + menuFor.page, '_blank', 'popup,noopener,width=560,height=680') };
-addEventListener('keydown', e => { if (!single() || !mfds.length || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowLeft') step(mfds[0], -1); else if (e.key === 'ArrowRight') step(mfds[0], 1) });
+addEventListener('keydown', e => { if (!single() || !mfds.length || custom.editing(mfds[0]) || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowLeft') step(mfds[0], -1); else if (e.key === 'ArrowRight') step(mfds[0], 1) });
 $('full').onclick = () => { $('dlg').close(); if (panel) return void api('closepanel', { id: panel }).catch(() => {}); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => note('Full screen is not available here.')) };
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', () => { if (mfds.length) layout() });
@@ -1899,7 +1938,7 @@ function showDevices(list) {
   $('devices').innerHTML = list.length ? '' : '<p class="hint">None yet.</p>';
   for (const d of list) {
     const row = document.createElement('div'); row.className = 'dev';
-    row.innerHTML = `<span>${esc(d.name)}<small>${d.kind === 'companion' ? 'Companion app' : 'Browser'}, ${d.online ? 'connected now' : 'not connected'}${d.view.pages ? '. ' + showing(d.view) : ''}</small></span>`;
+    row.innerHTML = `<span>${esc(d.name)}<small>${d.kind === 'companion' ? 'Companion app' : 'Browser'}, ${d.online ? 'connected now' : 'not connected'}${d.view.pages ? '. ' + esc(showing(d.view)) : ''}</small></span>`;
     const set = document.createElement('button'); set.type = 'button'; set.className = 'act'; set.textContent = 'Set up'; set.setAttribute('aria-label', 'Set up ' + d.name);
     set.onclick = () => { const open = row.nextElementSibling?.className === 'setup'; $('devices').querySelector('.setup')?.remove(); if (!open) row.after(setup(d)) };
     const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + d.name);
@@ -1994,6 +2033,7 @@ async function start() {
   } catch { gate(true); return setTimeout(start, 2000) }
   $('pair').hidden = true;
   if (panel) await api('prefs').then(p => Object.assign(prefs, p)).catch(() => {});
+  await custom.load().catch(() => {}); // an older hub doesn't keep pages
   lastSeen = Date.now(); layout(); report(); header(); gate(false); listen();
   if (role === 'pc' && new URLSearchParams(location.search).has('add')) { history.replaceState(null, '', '/'); openAdd() }
 }

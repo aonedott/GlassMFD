@@ -279,5 +279,7 @@ if (typeof document !== 'undefined') {
   addEventListener('storage', e => { if (e.key === 'warnings') kept = null });
   addEventListener('pagehide', () => { try { if (JSON.parse(localStorage.getItem('speaker'))?.[0] === me) localStorage.removeItem('speaker') } catch {} });
 }
-return { RULES, DEFAULTS, TONES, watch, score, update, clear, page };
+/** What is wrong right now, the worst first. Nothing when warnings are off on this device. */
+const list = () => settings().on ? watcher.list() : null;
+return { RULES, DEFAULTS, TONES, watch, score, update, clear, page, list };
 })();

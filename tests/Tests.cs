@@ -302,6 +302,7 @@ static class Tests
             Check("planet maps are served, and nothing beside them", Http("GET", pc + "/planets/index.json", null, null, out st).Contains("Stanton2b") && st == 200 && Http("GET", pc + "/planets/Stanton2b.webp", null, null, out st).Length > 1000 && Http("GET", pc + "/planets/../settings.json", null, null, out st).IndexOf("passphrase") < 0 && st != 200);
             Check("warnings are served", Http("GET", pc + "/warnings.js", null, null, out st).Contains("'Missile warning'") && st == 200);
             Check("ship outlines are served", Http("GET", pc + "/ships.js", null, null, out st).Contains("anvl_hornet_f7c_mk2") && st == 200);
+            Check("the page editor is served", Http("GET", pc + "/custom.js", null, null, out st).Contains("const custom") && st == 200);
             Check("mining rocks are served", Http("GET", pc + "/mining.js", null, null, out st).Contains("Quantainium") && st == 200);
 
             Check("the demo's trips never reach the real history", !Directory.Exists(Path.Combine(dir, "history")));
@@ -374,6 +375,26 @@ static class Tests
             Check("a late report doesn't undo the hub's pick", (int)phone.View["screens"] == -1);
             Http("POST", lan + "/api/device", "{\"id\":\"" + pad.Id + "\",\"name\":\"x\"}", cookie, out st);
             Check("a device can't set up another", st == 404 && pad.Name != "x");
+
+            // The player's own pages, made on any device and shown on all of them.
+            string mine = "{\"id\":\"OWN123456\",\"name\":\" Land\\ning \",\"tag\":\"LAND\",\"cols\":4,\"items\":[{\"id\":\"speed\",\"x\":3,\"y\":0,\"w\":2,\"h\":1,\"label\":\"<b>\"},{\"id\":\"key:v_lights_on\",\"x\":-5,\"y\":1,\"w\":99,\"h\":99},{\"id\":\"<script>\"},5]}";
+            Http("POST", lan + "/api/page", mine, null, out st); bool shut = st == 401; Http("GET", lan + "/api/pages", null, null, out st);
+            Check("an unpaired browser can't see or change pages", shut && st == 401 && s.OwnPages.Count == 0);
+            Http("POST", via + "/api/page", mine, null, out st); string pages = Http("GET", lan + "/api/pages", null, cookie, out st);
+            Check("a page made on one device reaches the others", st == 200 && pages.Contains("\"name\":\"Landing\"") && FirstEvent(via, null).Contains("\"own_pages\":" + s.OwnVersion));
+            var kept = (List<object>)s.OwnPages[0]["items"]; Map first = (Map)kept[0], second = (Map)kept[1];
+            Check("only what fits the grid is kept", kept.Count == 2 && (int)first["x"] == 2 && (int)first["w"] == 2 && (int)second["x"] == 0 && (int)second["w"] == 4 && (int)second["h"] == 8 && !second.ContainsKey("label"));
+            Check("a page needs an id of its own", Http("POST", pc + "/api/page", "{\"id\":\"FLT\",\"name\":\"x\"}", null, out st).Contains("error") && s.OwnPages.Count == 1);
+            int before = s.OwnVersion; Http("POST", lan + "/api/page", mine.Replace("LAND", "PADS"), cookie, out st);
+            Check("sending it again replaces it", s.OwnPages.Count == 1 && (string)s.OwnPages[0]["tag"] == "PADS" && s.OwnVersion > before);
+            Http("POST", via + "/api/view", "{\"version\":0,\"screens\":1,\"pages\":[\"OWN123456\",\"own1\",\"OWN1234567\"]}", null, out st);
+            Check("a device can show one", ((List<object>)pad.View["pages"]).Count == 1 && (string)((List<object>)pad.View["pages"])[0] == "OWN123456");
+            var again = Settings.Load(Path.Combine(dir, "settings.json"));
+            Check("own pages survive a restart", again.OwnPages.Count == 1 && again.OwnVersion == s.OwnVersion && ((List<object>)again.OwnPages[0]["items"]).Count == 2);
+            for (int i = 0; i < 25; i++) body = Http("POST", pc + "/api/page", "{\"id\":\"OWN" + i + "\",\"name\":\"Page " + i + "\"}", null, out st);
+            Check("there is a limit to them", s.OwnPages.Count == 20 && body.Contains("20 of your own pages"));
+            Http("POST", via + "/api/page", "{\"id\":\"OWN123456\",\"remove\":true}", null, out st);
+            Check("a page can be deleted", s.OwnPages.Count == 19 && !Http("GET", pc + "/api/pages", null, null, out st).Contains("OWN123456"));
 
             code = NewCode(P);
             for (int i = 0; i < 6; i++) Http("POST", lan + "/api/pair", "{\"code\":\"WRONGWRG\"}", null, out st);
