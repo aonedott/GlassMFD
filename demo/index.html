@@ -149,6 +149,13 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .target{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap} .target:empty{display:none} .target b{display:block;font-size:18px;font-weight:600} .target span{color:var(--dim);font-size:14px} .target .act{margin-left:auto}
 .near .row{width:100%;min-height:44px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;text-align:left} .near .row span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis} .map h2:empty{display:none}
 
+.mine{display:grid;gap:14px} .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .modes .key{min-height:52px;padding:4px 2px}
+.mine h2{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px} .mine h2 .act{min-height:44px;font-size:15px;font-weight:400;color:var(--text)}
+.rocks{display:grid} .hint+.list{margin-top:8px} button.row{width:100%;min-height:48px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;border-color:var(--key);text-align:left} button.row small{display:block;color:var(--dim);font-size:14px}
+[data-skin=hornet] :is(.modes,.pad) .key{padding-inline:0} [data-skin=hornet] .modes .key{font-size:14px;letter-spacing:0} [data-skin=hornet] :is(.modes,.pad) .key span{overflow-wrap:normal}
+.mine .state .row span:last-child{white-space:normal;text-align:right}
+.sig{display:grid;gap:8px} .sig output{font-size:34px;line-height:1.2;font-weight:600;color:var(--accent);min-height:42px} .pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px} .pad .key{min-height:50px;padding:0;font-size:20px} .pad .key small{display:none}
+
 /* ---------- F7 Hornet Mk II skin, after the in-game screens of Alpha 4.7 ---------- */
 [data-skin=hornet]{--hull:#05090b;--glass:#0b1c25;--key:#16323a;--edge:#3d7f78;--dim:#86b5ae;--text:#c9f3ea;--accent:#6fdcc0;--ink:#062a26;--caution:#f5d970;--danger:#ff5138;
   --metal:linear-gradient(160deg,#1d2528,#0f1517 45%,#0a0e10);--screen:radial-gradient(ellipse at 50% 55%,#0a1a24 35%,#173b43 115%);--rim:#2b383b;
@@ -383,6 +390,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 
 <script src="ships.js"></script>
 <script src="demo.js"></script>
+<script src="mining.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search), panel = query.has('panel');
@@ -919,6 +927,95 @@ function mountMap(m) {
   new ResizeObserver(() => { if (data && canvas.clientWidth !== size) { size = canvas.clientWidth; fit(); draw() } }).observe(canvas);
 }
 
+/* ---------- mining: one page, with a mode for each kind ---------- */
+// The game sends no laser, rock or cargo readings, so each mode has its buttons, what the game does send, and the rocks the game's files list for a place.
+const LASER_HINT = "Laser power, the rock's readings and your cargo aren't sent to other apps. Watch those in the game.";
+const MINING = [
+  { name: 'Ship', keys: () => [mode_('Mining mode', 'v_set_mining_mode', 7), go('Fracture / extract', 'v_toggle_mining_laser_type'), go('Module 1', 'v_mining_use_consumable1'), go('Module 2', 'v_mining_use_consumable2'), go('Module 3', 'v_mining_use_consumable3'), go('Permanent module', 'v_mining_use_permanent_modifier'), mode_('Scanning mode', 'v_set_scan_mode', 6), PING, go('Scan', 'v_scanning_trigger_scan', { hold: true }), go('Narrow focus', 'v_inc_scan_focus_level'), go('Widen focus', 'v_dec_scan_focus_level'), LIGHTS, GEAR, go('Jettison volatile', 'v_jettison_volatile_cargo')],
+    read: () => seatRows() + missing(LASER_HINT) },
+  { name: 'Vehicle', keys: () => [mode_('Mining mode', 'v_set_mining_mode', 7), go('Fracture / extract', 'v_toggle_mining_laser_type'), mode_('Scanning mode', 'v_set_scan_mode', 6), PING, go('Scan', 'v_scanning_trigger_scan', { hold: true }), go('Narrow focus', 'v_inc_scan_focus_level'), go('Widen focus', 'v_dec_scan_focus_level'), LIGHTS, go('Flashlight', 'toggle_flashlight')],
+    read: () => seatRows() + missing(LASER_HINT) },
+  { name: 'Hand', keys: () => [go('Flashlight', 'toggle_flashlight'), go('Helmet', 'toggleEquipHelmet'), go('Wipe visor', 'visor_wipe'), go('Inventory', 'pc_pit_inventory'), go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')],
+    read: () => { const a = S.actor, v = a?.vitals || {}, e = a?.environment; return !a ? '<p class="empty">Your readings show here once you spawn.</p>' : bar('Health', ratio(v.health)) + bar('Oxygen', ratio(v.oxygen)) + pairs({ Outside: e ? num(e.external_temperature) + ' °C' : null, Air: e ? e.breathable_atmosphere ? 'Breathable' : 'Not safe' : null, Gravity: v.gravity == null ? null : num(v.gravity, 2) + ' g', Radiation: e ? num(e.ambient_radiation_rate, 2) : null }) + missing("The game doesn't let other apps use the multi-tool or read the rock, so mine with your own controls.") } }
+];
+const seatRows = () => '<div class="rows">' + rows([['Vehicle', V() ? V().name || V().class_name : 'None'], ['Operator mode', MODES[S.actor?.state?.operator_mode || 0], S.actor?.state?.operator_mode === 7]]) + '</div>';
+// Ground vehicles report type 2 and hover ones 3. Without a vehicle, a seat is most likely a laser seat on a ship.
+const miningMode = () => V() ? V().type === 2 || V().type === 3 || /^(GRIN_ROC|ARGO_ATLS)/i.test(V().class_name) ? 1 : 0 : [1, 2].includes(S.actor?.state?.locomotion) ? 2 : 0;
+const GAME = ROCKS.build.split('.').slice(0, 2).join('.'), rockName = r => r[3][0][0];
+// The innermost place the game names that the files list rocks for, else the planet or moon the star map has you on.
+function rocksHere() {
+  const names = (S.actor?.state?.location?.hierarchy || []).map(p => String(p.display_name).toLowerCase()).reverse();
+  for (const n of names) { const p = ROCKS.places.find(p => p[1].toLowerCase() === n); if (p) return p }
+  return ROCKS.places.find(p => p[0] === S.position?.body);
+}
+// A scan shows one number for a rock, and the sum for a group of the same rock.
+function readSignature(n, kind, here) {
+  const kinds = new Map();
+  for (const p of ROCKS.places) for (const r of p[3]) {
+    const id = r[0] ? r[0] + '' : r[1] + rockName(r), k = kinds.get(id) || { kind: r[0], sig: r[1], name: r[0] ? MINING[r[0]].name + ' mining gems' : rockName(r), here: false };
+    k.here ||= p === here; kinds.set(id, k);
+  }
+  const all = [...kinds.values()].map(k => { const count = Math.min(30, Math.max(1, Math.round(n / k.sig))); return { ...k, count, off: n - count * k.sig } });
+  const exact = all.filter(k => !k.off).sort((a, b) => b.here - a.here || (b.kind === kind) - (a.kind === kind) || a.count - b.count);
+  return { exact: exact.length > 0, list: exact.length ? exact : all.sort((a, b) => Math.abs(a.off) - Math.abs(b.off) || a.count - b.count).slice(0, 3) };
+}
+
+function mountMining(m) {
+  const box = document.createElement('div'); box.className = 'mine';
+  box.innerHTML = '<div class="modes" role="group" aria-label="Kind of mining"></div><div class="stack state"></div><div class="keys"></div><div class="scan"><h2><span>Scan signature</span><button class="act"></button></h2><div class="sig" hidden><output aria-live="polite"></output><div class="pad"></div><div class="rocks found"></div></div></div><div><h2><span></span><button class="act"></button></h2><p class="hint"></p><div class="rocks list"></div></div>';
+  const q = s => box.querySelector(s), state = q('.state'), pad = q('.pad'), shown = q('output'), found = q('.found'), list = q('.list'), title = list.parentNode.querySelector('h2 span'), other = list.parentNode.querySelector('h2 .act'), hint = list.parentNode.querySelector('.hint');
+  let mode = -1, at, keys = [], digits = '', look = null, was = {}; // look: null follows you, 'places' is the list of places, else [place] or [place, rock]
+  const chosen = () => store.get('mining', 'auto');
+  const put = (el, html, clicks) => { if (was[el.className] === html) return; was[el.className] = html; el.innerHTML = html; if (clicks) [...el.children].forEach((b, i) => { if (clicks[i]) b.onclick = clicks[i] }) };
+  const plain = (label, on) => { const b = document.createElement('button'); b.className = 'key'; b.innerHTML = `<span>${label}</span><small></small>`; b.onclick = on; return b };
+  const modes = ['auto', 0, 1, 2].map(id => { const b = plain(id === 'auto' ? 'Auto' : MINING[id].name, () => { store.set('mining', id); look = null; at = null; tick() }); b.dataset.id = id; q('.modes').append(b); return b });
+  const pads = q('.sig'), toggle = q('.scan .act'), open = on => { pads.hidden = !on; toggle.textContent = on ? 'Close' : 'Look up a number'; toggle.setAttribute('aria-expanded', on) }; toggle.onclick = () => open(pads.hidden); open(false);
+  const type = d => { digits = d === '⌫' ? digits.slice(0, -1) : d === 'C' ? '' : (digits + d).replace(/^0+/, '').slice(0, 6); signature() };
+  for (const d of ['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', 'C']) { const b = plain(d, () => type(d)); if (d === '⌫') b.setAttribute('aria-label', 'Delete the last digit'); if (d === 'C') b.setAttribute('aria-label', 'Clear the number'); pad.append(b) }
+
+  const line = (name, sub, right) => `<button class="row"><span>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span>${esc(right)}</span></button>`;
+  const still = (name, sub, right, up) => `<div class="row${up ? ' up' : ''}"><span>${esc(name)}${sub ? `<small class="hint"> ${esc(sub)}</small>` : ''}</span><span>${esc(right)}</span></div>`;
+
+  function signature() {
+    const n = +digits, text = digits ? num(n) : 'Type the number'; if (shown.textContent !== text) shown.textContent = text;
+    if (n < 1000) return put(found, '<p class="hint">Type the number your scan shows over a rock to see which rock it can be. A group of the same rock shows the sum.</p>');
+    const here = rocksHere(), r = readSignature(n, mode, here);
+    put(found, (r.exact ? '' : `<p class="hint">No rock adds up to ${num(n)}. The closest:</p>`) + r.list.slice(0, 6).map(k => still(k.name + (k.count > 1 ? ' × ' + k.count : ''), r.exact ? '' : num(k.count * k.sig), k.here ? 'Found here' : here ? 'Not listed here' : '', k.here)).join('') + (r.list.length > 6 ? `<p class="hint">${r.list.length - 6} more are possible.</p>` : ''));
+  }
+
+  function rocks() {
+    const here = rocksHere(), place = Array.isArray(look) ? look[0] : here, rock = Array.isArray(look) && look[1], mine = p => p[3].filter(r => r[0] === mode);
+    const top = view => () => { look = view; rocks(); title.parentNode.scrollIntoView({ block: 'nearest' }) };
+    if (look === 'places' || rock) {
+      const fits = ROCKS.places.filter(p => rock ? mine(p).some(r => rockName(r) === rock) : mine(p).length), systems = ['Stanton', 'Pyro', 'Nyx', ''];
+      fits.sort((a, b) => systems.indexOf(a[2]) - systems.indexOf(b[2]) || a[1].localeCompare(b[1], 'en', { numeric: true }));
+      title.textContent = rock ? rock + ' rocks' : 'Choose a place'; other.textContent = 'Back'; other.onclick = top(rock ? place === here ? null : [place] : null);
+      hint.textContent = "The game's files don't say which Lagrange point or asteroid field is in which group.";
+      hint.hidden = !fits.some(p => p[1].includes('group'));
+      return put(list, fits.map(p => line(p[1], p === here ? 'You are here' : '', p[2] || 'Several systems')).join(''), fits.map(p => top(p === here ? null : [p])));
+    }
+    other.textContent = 'Choose a place'; other.onclick = top('places'); hint.hidden = false;
+    if (!place) { title.textContent = 'What to mine'; hint.textContent = "No rocks are listed for where you are now. Choose a place to see its rocks."; return put(list, '') }
+    const l = mine(place);
+    title.textContent = (place === here ? 'Here: ' : '') + place[1];
+    hint.textContent = l.length ? (place[0] === 'Nyx1' ? `From the game's Alpha ${GAME} files, which don't say how common each one is here.` : `From the game's Alpha ${GAME} files, most common first.`) + ' Tap a rock to see where else it is found.' : `No rocks for ${['ship', 'vehicle', 'hand'][mode]} mining are listed here.`;
+    put(list, l.map(r => line(rockName(r), [r[2], r[3].length > 1 && 'with ' + r[3].slice(1).map(o => o[0]).join(', ')].filter(Boolean).join(', '), r[0] ? '' : num(r[1]))).join(''), l.map(r => top([place, rockName(r)])));
+  }
+
+  function tick() {
+    const id = chosen(), now = MINING[id] ? id : miningMode();
+    if (now !== mode) {
+      mode = now; if (look !== null && look !== 'places') look = null;
+      keys = MINING[mode].keys().map(makeKey); q('.keys').replaceChildren(...keys);
+    }
+    for (const b of modes) { const on = b.dataset.id === String(MINING[id] ? id : 'auto'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) }
+    const follows = MINING[mode].name + ' now', small = modes[0].querySelector('small'), text = MINING[id] ? 'Off' : follows; if (small.textContent !== text) small.textContent = text;
+    put(state, MINING[mode].read()); for (const k of keys) k.update();
+    const here = [mode, rocksHere()?.[0]].join(); if (here !== at) { at = here; signature(); rocks() }
+  }
+  m.view.append(box); m.keys.push({ update: tick });
+}
+
 const PAGES = {
   SELF: { read: needShip(selfPage), keys: [mode_('Flight', 'v_set_flight_mode', 2), mode_('Guns', 'v_set_guns_mode', 3), mode_('Quantum', 'v_set_quantum_mode', 8), mode_('Scanning', 'v_set_scan_mode', 6), SCM, NAV] },
   TGT: { read: () => missing("Star Citizen doesn't send any target data to other apps: no name, distance, health or emissions. Read those on the ship's own Target Status screen."), keys: [go('Hail target', 'v_target_hail'), PING] },
@@ -957,10 +1054,7 @@ const PAGES = {
     read: needShip(() => { const f = FS() || {}, yes = b => b == null ? null : b ? 'On' : 'Off'; return '<div class="rows">' + rows([['Advanced HUD in SCM', yes(f.advanced_hud_enabled_scm), f.advanced_hud_enabled_scm], ['Advanced HUD in NAV', yes(f.advanced_hud_enabled_nav), f.advanced_hud_enabled_nav], ['HUD labels', yes(f.advanced_hud_labels), f.advanced_hud_labels], ['Course prediction', yes(f.course_prediction), f.course_prediction], ['Space brake boosts', yes(f.ifcs_spacebreak_enables_boost), f.ifcs_spacebreak_enables_boost], ['Boost turns G-safe off', yes(f.ifcs_g_safe_disabled_by_boost), f.ifcs_g_safe_disabled_by_boost], ['Single PIP', yes(S.weapons?.settings?.use_single_pips), S.weapons?.settings?.use_single_pips]]) + '</div>' + missing('Rows without a button below can only be changed in the game.') }),
     keys: [sw('Advanced HUD', () => { const f = FS(); return !f ? null : V().master_mode?.mode === 1 ? f.advanced_hud_enabled_nav : f.advanced_hud_enabled_scm }, 'v_flight_advanced_hud_on', 'v_flight_advanced_hud_off'), sw('IFCS core', flag('ifcs_core'), 'v_ifcs_core_on', 'v_ifcs_core_off'), sw('Command behavior', flag('ifcs_command_behaviour'), 'v_ifcs_command_on', 'v_ifcs_command_off'), go('Throttle mode', 'v_ifcs_throttle_swap_mode'), sw('Gimbals', () => gun('gimbals_locked')() == null ? null : !gun('gimbals_locked')(), 'v_weapon_gimbals_state_set_unlocked', 'v_weapon_gimbals_state_set_locked', ['Locked', 'Free']), sw('PIP position', gun('use_lag_pips'), 'v_weapon_pip_set_lag', 'v_weapon_pip_set_lead', ['Lead', 'Lag']), sw('Fade PIPs', gun('use_fading_pips'), 'v_weapon_pip_fade_on', 'v_weapon_pip_fade_off'), go('PIP grouping', 'v_weapon_pip_combination_type_toggle'), sw('Precision lines', gun('precision_lines'), 'v_weapon_pip_prec_line_on', 'v_weapon_pip_prec_line_off'), sw('Large symbols', gun('magnified_ui'), 'v_weapon_ui_scale_on', 'v_weapon_ui_scale_off'), sw('Staggered fire', gun('staggered_fire'), 'v_weapon_staggered_fire_on', 'v_weapon_staggered_fire_off')]
   },
-  MINE: {
-    read: needShip(() => pairs({ Operator: MODES[S.actor?.state?.operator_mode || 0] }) + missing("Laser power, rock mass, instability and cargo aren't sent to other apps. Watch those in the game and use the buttons here.")),
-    keys: [mode_('Mining mode', 'v_set_mining_mode', 7), go('Laser type', 'v_toggle_mining_laser_type'), go('Module 1', 'v_mining_use_consumable1'), go('Module 2', 'v_mining_use_consumable2'), go('Module 3', 'v_mining_use_consumable3'), go('Permanent module', 'v_mining_use_permanent_modifier'), go('Jettison volatile', 'v_jettison_volatile_cargo')]
-  },
+  MINE: { mount: mountMining, keys: [] },
   SALV: {
     read: needShip(() => pairs({ Operator: MODES[S.actor?.state?.operator_mode || 0] }) + missing("Beam output, hull left and cargo aren't sent to other apps. Watch those in the game and use the buttons here.")),
     keys: [mode_('Salvage mode', 'v_set_salvage_mode', 11), go('All heads', 'v_salvage_focus_all_heads'), go('Left head', 'v_salvage_focus_left'), go('Right head', 'v_salvage_focus_right'), go('Fracture', 'v_salvage_focus_fracture'), go('Disintegrate', 'v_salvage_focus_disintegrate'), go('Change modifier', 'v_salvage_cycle_modifiers_focused'), go('Beams closer', 'v_salvage_decrease_beam_spacing'), go('Beams wider', 'v_salvage_increase_beam_spacing'), go('Turn beams', 'v_salvage_toggle_beam_spacing_axis'), go('Gimbal mode', 'v_salvage_toggle_gimbal_mode'), go('Center gimbal', 'v_salvage_reset_gimbal')]
