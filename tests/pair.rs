@@ -63,6 +63,9 @@ fn pairing() {
     assert!(get(HOME, "/ships.js", "").1.contains("anvl_hornet_f7c_mk2"), "ship outlines are served");
     assert!(get(HOME, "/guide.json", "").1.contains("\"RR_MIC_LEO\""), "the place guide is served");
     assert!(get(HOME, "/warnings.js", "").1.contains("'Missile warning'"), "warnings are served");
+    let page = get(HOME, "/", "").1;
+    let scripts: Vec<&str> = page.split("<script src=\"").skip(1).map(|s| s.split('"').next().unwrap()).collect();
+    assert!(scripts.len() > 4 && scripts.iter().all(|s| get(HOME, &format!("/{s}"), "").0 == 200), "every script of the page is served: {scripts:?}");
     let font = get(HOME, "/fonts/vt323-400.woff2", "").1;
     assert!(font.contains("font/woff2") && font.contains("\r\n\r\nwOF2"), "lettering is served");
     assert!(get(HOME, "/fonts/OFL.txt", "").1.contains("SIL OPEN FONT LICENSE"), "and its license");
