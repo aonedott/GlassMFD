@@ -19,6 +19,9 @@ jobs:
       - name: Touch beside a stand-in game
         shell: cmd
         run: tests\Tests.exe touch
+      - name: Update from a stand-in for GitHub
+        shell: cmd
+        run: tests\update.cmd
       - uses: actions/upload-artifact@v4
         if: always()
         with:

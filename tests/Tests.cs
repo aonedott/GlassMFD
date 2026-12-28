@@ -1,5 +1,6 @@
 // Run with test.cmd, which runs the parts (codec, map, log, link, pair, net) side by side.
 // Tests.exe touch checks that touching the panels leaves the game in front; see Touch.cs.
+// Tests.exe update checks that the programs update themselves and undo a version that fails; see Updates.cs.
 // The net part checks the gRPC client against nghttp2.org, a public HTTP/2 server.
 using System;
 using System.Collections.Generic;
@@ -39,7 +40,7 @@ static class Tests
 
     static int Main(string[] args)
     {
-        if (args[0] == "codec") Codec(); else if (args[0] == "map") Position(); else if (args[0] == "log") Log(); else if (args[0] == "link") Link(); else if (args[0] == "pair") Pair(); else if (args[0] == "game") { Touch.Pretend(args[1]); return 0; } else if (args[0] == "touch") Touch.Run(Check); else Net();
+        if (args[0] == "codec") Codec(); else if (args[0] == "map") Position(); else if (args[0] == "log") Log(); else if (args[0] == "link") Link(); else if (args[0] == "pair") Pair(); else if (args[0] == "game") { Touch.Pretend(args[1]); return 0; } else if (args[0] == "touch") Touch.Run(Check); else if (args[0] == "update") Updates.Run(Check); else Net();
         Console.WriteLine(args[0] + (failed == 0 ? ": all passed" : ": " + failed + " failed"));
         return failed;
     }
@@ -53,6 +54,20 @@ static class Tests
         Check("RFC C.4.2 (dynamic table)", Show(hp.Decode(Hex("828684be5886a8eb10649cbf"))) == ":method=GET;:scheme=http;:path=/;:authority=www.example.com;cache-control=no-cache;");
         Check("RFC C.6.1", Show(new Hpack().Decode(Hex("488264025885aec3771a4b6196d07abe941054d444a8200595040b8166e082a62d1bff6e919d29ad171863c78f0b97c8e9ae82ae43d3"))) ==
             ":status=302;cache-control=private;date=Mon, 21 Oct 2013 20:13:21 GMT;location=https://www.example.com;");
+
+        // What counts as a release to update to.
+        Check("version numbers", Release.Number("v0.10.2") > Release.Number("0.9.9") && Release.Number("v1.2") == null && Release.Number("v1.2.3-beta") == null && Release.Number("") == null && Release.Number(null) == null);
+        Func<string, string, string, string, string, Release> offer = delegate(string tag, string extra, string digest, string url, string second)
+        {
+            string one = "{\"name\":\"GlasspitHub.exe\",\"state\":\"uploaded\",\"size\":5,\"digest\":" + digest + ",\"browser_download_url\":\"" + url + "\"}";
+            string text = "{\"tag_name\":\"" + tag + "\"," + extra + "\"assets\":[" + one + (second == "" ? "" : "," + one.Replace("GlasspitHub.exe", second)) + "]}";
+            return Release.Read(new JavaScriptSerializer().Deserialize<Map>(text), Updater.Hub, "https://github.com/");
+        };
+        string sum = "\"sha256:" + new string('a', 64) + "\"", place = "https://github.com/a/b", pal = Updater.Companion;
+        var fine = offer("v1.2.3", "", sum, place, pal);
+        Check("a complete release counts", fine != null && fine.Version == new Version(1, 2, 3) && fine.Size == 5 && fine.Hash == new string('a', 64));
+        Check("drafts, trial versions and odd names don't", offer("v1.2.3", "\"draft\":true,", sum, place, pal) == null && offer("v1.2.3", "\"prerelease\":true,", sum, place, pal) == null && offer("newest", "", sum, place, pal) == null);
+        Check("nor one without a checksum, without the other program or from elsewhere", offer("v1.2.3", "", "null", place, pal) == null && offer("v1.2.3", "", "\"md5:1\"", place, pal) == null && offer("v1.2.3", "", sum, place, "") == null && offer("v1.2.3", "", sum, "https://example.com/", pal) == null);
 
         // Protobuf, with bytes written by hand: Vitals{health{current=100,max=100}, heart_rate=60}, field 6 unknown.
         var v = Schema.Decode("Vitals", Hex("0a0a 0d0000c842 150000c842 3005 3d00007042"));
@@ -260,7 +275,7 @@ static class Tests
 
     }
 
-    static string Http(string method, string url, string body, string cookie, out int status, bool header = true)
+    public static string Http(string method, string url, string body, string cookie, out int status, bool header = true)
     {
         var r = (HttpWebRequest)WebRequest.Create(url);
         r.Method = method; r.Timeout = 5000; r.Proxy = null;
@@ -309,6 +324,8 @@ static class Tests
             Check("mining rocks are served", Http("GET", pc + "/mining.js", null, null, out st).Contains("Quantainium") && st == 200);
 
             Check("the demo's trips never reach the real history", !Directory.Exists(Path.Combine(dir, "history")));
+            string body0 = Http("GET", pc + "/api/me", null, null, out st);
+            Check("the hub tells its version", body0.Contains("\"version\":\"" + Updater.Now + "\"") && body0.Contains("\"playing\":false"));
             string code = NewCode(P);
             var cs = CompanionSettings.Load(Path.Combine(dir, "companion.json"));
             var link = new HubLink(cs, net, P);
@@ -317,7 +334,10 @@ static class Tests
             Check("companion finds the hub", found.Count == 1 && found[0].Host == "127.0.0.2" && found[0].Port == P);
             Check("wrong code is refused", Refuses(delegate { link.Pair("127.0.0.2", P, "AAAA-AAAA"); }, "wrong"));
             link.Pair("127.0.0.2", P, code.ToLowerInvariant());
+            Check("nobody hears about the game before asking the hub", link.Playing && link.HubVersion == "");
             Check("companion pairs", cs.Paired && link.Check() == "ok");
+            Check("and hears which version to go to, and that no game is on", link.HubVersion == Updater.Now && !link.Playing);
+            Check("an unpaired browser doesn't", !Http("GET", lan + "/api/me", null, null, out st).Contains("version") && st == 200);
             Check("a code works once", Refuses(delegate { link.Pair("127.0.0.2", P, code); }, "wrong"));
 
             Lan.Listen(IPAddress.Loopback, Q, true, link.Serve);

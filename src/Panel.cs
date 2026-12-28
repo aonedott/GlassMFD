@@ -38,7 +38,7 @@ static class Panel
 
     public static Pane[] All() { lock (panes) return panes.ToArray(); }
     static Pane Get(string id) { lock (panes) return panes.Find(delegate(Pane p) { return p.Id == id; }); }
-    static void Do(Action a) { if (ui != null) ui.BeginInvoke(a); }
+    public static void Do(Action a) { if (ui != null) ui.BeginInvoke(a); }
 
     static string EdgePath()
     {
@@ -75,6 +75,22 @@ static class Panel
         Start(url, page, area, true);
     }
 
+    // The open panels in one word, so that they can be opened again after an update: FULL or the page, then the place.
+    public static string Layout()
+    {
+        return string.Join(";", Array.ConvertAll(All(), delegate(Pane p) { return (p.Small ? p.Page : "FULL") + ":" + p.Area.X + "," + p.Area.Y + "," + p.Area.Width + "," + p.Area.Height; }));
+    }
+    public static void Reopen(string url, string layout)
+    {
+        foreach (string one in layout.Split(';'))
+            try
+            {
+                string[] p = one.Split(':'); var area = Ui.Area(p[1]);
+                if (p[0] == "FULL") Open(url, area); else if (Seen(area)) Start(url, p[0], area, true);
+            }
+            catch (Exception) { } // the others can still open
+    }
+
     // The bar above the page must stay within reach.
     static bool Seen(Rectangle area)
     {
@@ -89,6 +105,7 @@ static class Panel
         if (edge == null) { Process.Start(url + (small ? "?" + one : "")); return; }
         IntPtr before = Win.GetForegroundWindow(); var old = Win.Browsers();
         var p = new Pane(Secret.Hex(Secret.Random(4)), area, small);
+        Showing(p, page);
         ui.Invoke((Action)p.Build);
         lock (panes) panes.Add(p);
         // Private window, sign-in off: a plain new profile makes Edge sign in with the Windows account and sync into it.
@@ -115,6 +132,8 @@ static class Panel
 
     // What the pages ask for, by the id in their address.
     public static void Trim(string id, int top, int side) { var p = Get(id); if (p != null) Do(delegate { p.Trim(top, side); }); }
+    public static void Showing(string id, string page) { var p = Get(id); if (p != null) Showing(p, page); }
+    static void Showing(Pane p, string page) { if (System.Text.RegularExpressions.Regex.IsMatch(page ?? "", "^[A-Z]{2,5}[0-9]{0,6}$")) p.Page = page; }
     public static void AllowTyping(string id, bool on) { var p = Get(id); if (p != null) Do(delegate { p.Type(on); }); }
     // Usually asked for by a tap. If the window went at once, Windows would finish that touch on whatever
     // is behind it and make that the active window, so wait until the finger is long gone.
@@ -137,6 +156,7 @@ class Pane
 {
     public const int Least = 240;
     public readonly string Id; public readonly bool Small;
+    public volatile string Page = "SHIP"; // what a small window shows
     public readonly List<BlockingCollection<string>> Listeners = new List<BlockingCollection<string>>();
     public volatile bool Typing;
     public Rectangle Area; // where the page shows

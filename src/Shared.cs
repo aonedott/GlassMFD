@@ -71,6 +71,8 @@ class Request
             if (i > 0) r.Headers[line.Substring(0, i).ToLowerInvariant()] = line.Substring(i + 1).Trim();
         }
         int.TryParse(r.Header("content-length"), out length);
+        // Someone pressed something, so this is no moment for an update. These three the pages send by themselves.
+        if (r.Method == "POST" && r.Path != "/api/panel" && r.Path != "/api/view" && r.Path != "/api/prefs") Updater.Touched();
         if (length < 0 || length > (r.Route.StartsWith("POST /api/picture/", StringComparison.Ordinal) ? Math.Max(8192, picture) : 8192)) return null;
         r.Body = new byte[length];
         for (int got = 0; got < length; ) { int n = s.Read(r.Body, got, length - got); if (n <= 0) return null; got += n; }
@@ -149,11 +151,15 @@ static class Web
 
 static class Lan
 {
+    [DllImport("kernel32.dll")] static extern bool SetHandleInformation(IntPtr h, int mask, int flags);
+    // Edge is started by us and would inherit our connections. The port then stays taken until Edge closes, also after we have quit.
+    public static void Own(Socket s) { try { SetHandleInformation(s.Handle, 1, 0); } catch (Exception) { } }
+
     public static TcpListener Listen(IPAddress ip, int port, bool exclusive, Action<TcpClient> serve)
     {
         var l = new TcpListener(ip, port);
         if (exclusive) l.ExclusiveAddressUse = true;
-        l.Start();
+        l.Start(); Own(l.Server);
         int open = 0;
         var t = new Thread(delegate()
         {
@@ -161,7 +167,7 @@ static class Lan
             {
                 while (true)
                 {
-                    TcpClient c = l.AcceptTcpClient();
+                    TcpClient c = l.AcceptTcpClient(); Own(c.Client);
                     if (open > 60) { c.Close(); continue; }
                     var w = new Thread(delegate()
                     {
@@ -278,7 +284,7 @@ static class LocalUi
         else if (r.Route == "GET /api/prefs") Web.ReplyJson(r.Out, prefs());
         else if (r.Route == "POST /api/prefs") { save(r.Json()); Web.ReplyJson(r.Out, new Map()); }
         else if (r.Route == "POST /api/typing") { var b = r.Json(); Panel.AllowTyping(b["id"] as string, (bool)b["on"]); Web.ReplyJson(r.Out, new Map()); }
-        else if (r.Route == "POST /api/panel") { var b = r.Json(); Panel.Trim(b["id"] as string, (int)b["top"], (int)b["side"]); Web.ReplyJson(r.Out, new Map()); }
+        else if (r.Route == "POST /api/panel") { var b = r.Json(); object page; b.TryGetValue("page", out page); Panel.Showing(b["id"] as string, page as string); Panel.Trim(b["id"] as string, (int)b["top"], (int)b["side"]); Web.ReplyJson(r.Out, new Map()); }
         else if (r.Route == "POST /api/closepanel") { Web.ReplyJson(r.Out, new Map()); Panel.Close(r.Json()["id"] as string); }
         else if (r.Route == "POST /api/window")
         {

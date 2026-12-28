@@ -29,7 +29,7 @@ class Device
 class Settings
 {
     public string Passphrase = "";
-    public bool Demo, Lan, PowerKeys, Locate, ReadScreen, History = true;
+    public bool Demo, Lan, PowerKeys, Locate, ReadScreen, History = true, Update = true;
     public Map PanelPrefs = new Map(); // the private panel window cannot remember these itself
     public string WindowAt = ""; // where the last small window stood
     public int GamePort = 2942;
@@ -45,7 +45,7 @@ class Settings
     {
         var f = new Store(file);
         var s = new Settings { file = file, Demo = f.Get("demo", false), GamePort = f.Get("game_port", 2942), PanelPrefs = f.Get("panel", new Map()) };
-        s.WindowAt = f.Get("window", ""); s.Lan = f.Get("lan", false); s.PowerKeys = f.Get("power_keys", false); s.Locate = f.Get("locate", false); s.ReadScreen = f.Get("read_screen", false); s.History = f.Get("history", true);
+        s.WindowAt = f.Get("window", ""); s.Lan = f.Get("lan", false); s.PowerKeys = f.Get("power_keys", false); s.Locate = f.Get("locate", false); s.ReadScreen = f.Get("read_screen", false); s.History = f.Get("history", true); s.Update = f.Get("update", true);
         s.Passphrase = Encoding.UTF8.GetString(Secret.Unprotect(f.Get("passphrase", "")));
         s.Certificate = Secret.Unprotect(f.Get("certificate", ""));
         foreach (object o in f.Get("devices", new ArrayList()))
@@ -126,7 +126,7 @@ class Settings
         var devices = new List<object>();
         foreach (var d in Devices) devices.Add(new Map { { "id", d.Id }, { "name", d.Name }, { "kind", d.Kind }, { "token_hash", d.TokenHash }, { "view", d.View }, { "view_version", d.ViewVersion } });
         Store.Save(file, new Map { { "passphrase", Secret.Protect(Encoding.UTF8.GetBytes(Passphrase)) }, { "certificate", Secret.Protect(Certificate) },
-            { "demo", Demo }, { "lan", Lan }, { "power_keys", PowerKeys }, { "locate", Locate }, { "read_screen", ReadScreen }, { "history", History }, { "game_port", GamePort }, { "panel", PanelPrefs }, { "window", WindowAt }, { "own_pages", OwnPages }, { "own_version", OwnVersion },
+            { "demo", Demo }, { "lan", Lan }, { "power_keys", PowerKeys }, { "locate", Locate }, { "read_screen", ReadScreen }, { "history", History }, { "update", Update }, { "game_port", GamePort }, { "panel", PanelPrefs }, { "window", WindowAt }, { "own_pages", OwnPages }, { "own_version", OwnVersion },
             { "loadouts", Loadouts }, { "loadout_version", LoadoutVersion }, { "devices", devices } });
     }
 }
@@ -166,6 +166,7 @@ class HubServer
     readonly Pairing pairing = new Pairing();
     readonly Dictionary<string, TcpListener> lan = new Dictionary<string, TcpListener>();
     UdpClient finder;
+    public Updater Updates; // none while running without windows
 
     public HubServer(Settings s, GameLink l, int port, IPAddress only, string dir)
     {
@@ -203,7 +204,7 @@ class HubServer
     // Answers companions that ask the network where the hub is.
     void StartFinder()
     {
-        var u = finder = new UdpClient(new IPEndPoint(only ?? IPAddress.Any, port));
+        var u = finder = new UdpClient(new IPEndPoint(only ?? IPAddress.Any, port)); Lan.Own(u.Client);
         byte[] reply = Encoding.UTF8.GetBytes(Web.Json(new Map { { "app", "glasspit" }, { "name", Environment.MachineName }, { "port", port }, { "id", fingerprint.Substring(0, 16) } }));
         var t = new Thread(delegate()
         {
@@ -244,7 +245,10 @@ class HubServer
         Device device = local ? null : Find(r.Cookie("glasspit"));
         if (r.Route == "GET /api/me")
         {
-            Web.ReplyJson(r.Out, new Map { { "role", local ? "pc" : device != null ? "device" : "none" }, { "hub", Environment.MachineName }, { "paired", local || device != null } });
+            var me = new Map { { "role", local ? "pc" : device != null ? "device" : "none" }, { "hub", Environment.MachineName }, { "paired", local || device != null } };
+            // A companion goes to this version, and waits like the hub while the game runs.
+            if (local || device != null) { me["version"] = Updater.Now; me["ready"] = Updater.Ready; me["playing"] = link.Playing; }
+            Web.ReplyJson(r.Out, me);
             return;
         }
         if (r.Route == "POST /api/pair" && !local) { Pair(r, tls); return; }
@@ -383,6 +387,7 @@ class HubServer
     {
         if (r.Route == "GET /api/settings") Web.ReplyJson(r.Out, Public());
         else if (r.Route == "POST /api/settings") { Apply(r.Json()); Web.ReplyJson(r.Out, Public()); }
+        else if (r.Route == "POST /api/update") { if (Updates != null) Updates.Ask(); Web.ReplyJson(r.Out, Public()); }
         else if (r.Route == "POST /api/unpair")
         {
             string id = r.Json()["id"] as string;
@@ -430,11 +435,12 @@ class HubServer
 
     Map Public()
     {
+        string news = Updates == null ? "" : Updates.Text;
         lock (settings)
         {
             var l = new List<object>();
             foreach (var d in settings.Devices) l.Add(new Map { { "id", d.Id }, { "name", d.Name }, { "kind", d.Kind }, { "online", d.Online > 0 }, { "view", d.View } });
-            return new Map { { "has_passphrase", settings.Passphrase != "" }, { "demo", settings.Demo }, { "lan", settings.Lan }, { "power_keys", settings.PowerKeys }, { "locate", settings.Locate }, { "read_screen", settings.ReadScreen }, { "history", settings.History }, { "devices", l } };
+            return new Map { { "has_passphrase", settings.Passphrase != "" }, { "demo", settings.Demo }, { "lan", settings.Lan }, { "power_keys", settings.PowerKeys }, { "locate", settings.Locate }, { "read_screen", settings.ReadScreen }, { "history", settings.History }, { "update", settings.Update }, { "version", Updater.Now }, { "update_text", news }, { "devices", l } };
         }
     }
 
@@ -455,6 +461,7 @@ class HubServer
             if (m.TryGetValue("locate", out v) && v is bool) settings.Locate = (bool)v;
             if (m.TryGetValue("read_screen", out v) && v is bool) settings.ReadScreen = (bool)v;
             if (m.TryGetValue("history", out v) && v is bool) settings.History = (bool)v;
+            if (m.TryGetValue("update", out v) && v is bool) settings.Update = (bool)v;
             settings.Save();
         }
         Refresh();
@@ -468,18 +475,20 @@ static class HubProgram
     [STAThread]
     static int Main(string[] args)
     {
+        if (Array.IndexOf(args, "--guard") >= 0) return Updater.Guard();
         Ui.SharpText();
         Application.EnableVisualStyles();
         string dir = Ui.Arg(args, "data") ?? AppDomain.CurrentDomain.BaseDirectory;
         int port = int.Parse(Ui.Arg(args, "port") ?? "8950");
-        bool headless = Array.IndexOf(args, "--headless") >= 0;
+        bool headless = Array.IndexOf(args, "--headless") >= 0, updated = Array.IndexOf(args, "--updated") >= 0;
+        if (updated) Updater.AwaitPort(port);
         string bind = Ui.Arg(args, "bind"), spot = Ui.Arg(args, "panel"), url = "http://127.0.0.1:" + port + "/";
         var settings = Settings.Load(Path.Combine(dir, "settings.json"));
-        GameLink link;
-        try { link = new GameLink(settings, Path.Combine(dir, "history")); new HubServer(settings, link, port, bind == null ? null : IPAddress.Parse(bind), dir); if (!headless) link.Watch(); }
+        GameLink link; HubServer server;
+        try { link = new GameLink(settings, Path.Combine(dir, "history")); server = new HubServer(settings, link, port, bind == null ? null : IPAddress.Parse(bind), dir); if (!headless) link.Watch(); }
         catch (SocketException)
         {
-            if (!headless) MessageBox.Show("Glasspit is already running, or something else uses port " + port + ".\n\nLook for its icon by the clock.", "Glasspit Hub");
+            if (!headless && !updated) MessageBox.Show("Glasspit is already running, or something else uses port " + port + ".\n\nLook for its icon by the clock.", "Glasspit Hub");
             return 1;
         }
         lock (settings) settings.Save();
@@ -501,16 +510,27 @@ static class HubProgram
         }
         menu.Items.Add("Close full screen", null, delegate { Panel.CloseFull(); });
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Check for updates", null, delegate { server.Updates.Ask(); });
         menu.Items.Add("Quit", null, delegate { Application.Exit(); });
 
-        var icon = new NotifyIcon { Icon = Ui.Icon(), Text = "Glasspit Hub", ContextMenuStrip = menu, Visible = true };
+        var icon = new NotifyIcon { Icon = Ui.Icon(), Text = "Glasspit Hub " + Updater.Now, ContextMenuStrip = menu, Visible = true };
         icon.DoubleClick += delegate { Process.Start(url); };
-        if (spot != null) ThreadPool.QueueUserWorkItem(delegate { Panel.Open(url, Ui.Area(spot)); });
+        var updates = new Updater(Updater.Hub, args) { Port = port, Keep = Path.Combine(dir, "settings.json"), On = delegate { return settings.Update; }, Playing = delegate { return link.Playing; },
+            Windows = Panel.Layout, Quit = delegate { Panel.Do(Application.Exit); }, Say = delegate(string text) { Panel.Do(delegate { icon.ShowBalloonTip(4000, "Glasspit Hub " + Updater.Now, text, ToolTipIcon.Info); }); } };
+        string windows = Ui.Arg(args, "windows");
+        if (updated)
+        {
+            icon.ShowBalloonTip(4000, "Glasspit Hub " + Updater.Now, updates.Failed ? updates.Text : "Updated to this version.", ToolTipIcon.Info);
+            if (windows != null) ThreadPool.QueueUserWorkItem(delegate { Panel.Reopen(url, windows); });
+        }
+        else if (spot != null) ThreadPool.QueueUserWorkItem(delegate { Panel.Open(url, Ui.Area(spot)); });
         else
         {
             icon.ShowBalloonTip(4000, "Glasspit Hub is running", "Right-click this icon to add a device or use a touchscreen.", ToolTipIcon.Info);
             Process.Start(url);
         }
+        server.Updates = updates; updates.Start();
+        Panel.Do(delegate { Updater.Ready = true; }); // runs once the windows do
         Application.Run();
         link.Quit();
         Panel.CloseAll();
