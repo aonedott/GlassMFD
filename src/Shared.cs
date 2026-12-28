@@ -131,6 +131,12 @@ static class Web
             if (b.Length == 0) return false;
             Reply(r.Out, "200 OK", r.Route.EndsWith(".json", StringComparison.Ordinal) ? "application/json; charset=utf-8" : "image/webp", b);
         }
+        else if (r.Route.StartsWith("GET /fonts/", StringComparison.Ordinal))
+        {
+            byte[] b = Load("fonts." + r.Route.Substring(11));
+            if (b.Length == 0) return false;
+            Reply(r.Out, "200 OK", r.Route.EndsWith(".txt", StringComparison.Ordinal) ? "text/plain; charset=utf-8" : "font/woff2", b);
+        }
         else if (r.Route == "GET /manifest.json")
             Reply(r.Out, "200 OK", "application/manifest+json", Encoding.UTF8.GetBytes(Json(new Map { { "name", "Glasspit" }, { "short_name", "Glasspit" }, { "start_url", "/" }, { "display", "fullscreen" },
                 { "background_color", "#0c0f0e" }, { "theme_color", "#0c0f0e" }, { "icons", new[] { new Map { { "src", "/icon.png" }, { "sizes", "192x192" }, { "type", "image/png" } } } } })));

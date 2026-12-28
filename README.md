@@ -127,10 +127,12 @@ You can have 20 pages with 40 things on each. The hub keeps them in `settings.js
 
 Pick one under **Style** in Settings. It shows at once, and each device keeps its own.
 
-- **Anvil, F7 Hornet Mk II** is the default, modelled on that ship's in-game screens as of Alpha 4.7: warning lamps above each display, page keys on the bezel, arrows either side of the page title.
-- **Aegis, Argo, Crusader, Drake, Esperia and Vanduul, MISC and Mirai, Origin, RSI, Xi'an and Banu** keep that layout with their own colors and shapes. They are our own drawings after each maker's cockpits, not copies of the game's screens, and use no game artwork or logos.
-- **Plain** is the simplest.
-- **Match the ship I fly** changes the style when you board a ship from another maker. Smaller makers use the closest style: Tumbril uses Anvil's, Greycat uses Argo's, Consolidated Outland uses MISC's and Kruger uses RSI's. On foot, or in a ship it doesn't know, the last style stays.
+Ships don't share one kind of screen in the game, so there is a style per ship: 28 of them from 15 makers, grouped by maker in the list. Each was redrawn from in-game pictures (Alpha 3.24 to 5.0) of that ship's screens: their outline and frame, where the warning lamps sit, the title bar, the colors and the kind of lettering. The drawings are our own and use no game artwork or logos.
+
+- **F7 Hornet Mk II** is the default.
+- The **Drake** ships have slightly pixelated text and numbers, like an old tube screen.
+- **Plain** is the simplest, in your device's own lettering.
+- **Match the ship I fly** changes the style when you board. A ship without a style of its own uses the closest one from its maker. On foot, or in a ship it doesn't know, the last style stays.
 
 **Color** replaces a style's main color. **Automatic** gives it back.
 

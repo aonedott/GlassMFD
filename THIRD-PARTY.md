@@ -12,6 +12,8 @@ Shop goods, prices, and the services and pads marked as reported by players come
 
 `src/power.js`, the stock power figures of each ship, was made by `tools/power.py` from the game data the [Star Citizen Wiki](https://github.com/StarCitizenWiki/scunpacked-data) unpacks after each patch. It holds numbers and part names only.
 
+`src/fonts` holds the lettering of the styles: Barlow Semi Condensed, Chakra Petch, Exo 2, Oxanium, Quantico, Rajdhani, Saira Semi Condensed, Share Tech, Tektur, Titillium Web and VT323, unchanged from [Fontsource](https://fontsource.org). They are under the SIL Open Font License 1.1: see [`src/fonts/OFL.txt`](src/fonts/OFL.txt) for it and the names of their makers.
+
 The places, the terrain, the rocks and the power figures are facts about the game, which belongs to Cloud Imperium Games. This is an unofficial fan project. Both projects use this license:
 
 ```
