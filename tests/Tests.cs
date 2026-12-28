@@ -78,6 +78,7 @@ static class Tests
     {
         var atlas = new Atlas(); var now = new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc); Body daymar = atlas.Find("Stanton2b"); Map s;
         Check("map loads", atlas.Bodies.Count > 25 && atlas.Places.Count > 1000 && daymar != null);
+        Check("a name that many places share finds none of them", atlas.FindPlace("Stanton", "", "Rock cave") == null && atlas.FindPlace("Stanton", "", "Port Tressler").Id == "RR_MIC_LEO" && atlas.FindPlace("Stanton", "rr_mic_leo", "") != null);
         var c = Atlas.Coordinates("Coordinates: x:-18930539540.392 y:-2610158765.5 z:33676.674324");
         Check("reads the game's coordinates", c != null && c.Value.X == -18930539540.392 && c.Value.Z == 33676.674324);
         Check("ignores any other clipboard text", Atlas.Coordinates("x:1 y:2 z:3") == null && Atlas.Coordinates("Coordinates: x:1 y:2") == null && Atlas.Coordinates("my password") == null && Atlas.Coordinates("Coordinates: x:1 y:2 z:3 and more") == null);
@@ -212,6 +213,7 @@ static class Tests
             new HubServer(s, new GameLink(s), P, net);
             Http("GET", lan + "/", null, null, out st);
             Check("closed to the network until a device is added", st == 0);
+            Check("the place guide is served", Http("GET", pc + "/guide.json", null, null, out st).Contains("\"RR_MIC_LEO\"") && st == 200);
             Check("planet maps are served, and nothing beside them", Http("GET", pc + "/planets/index.json", null, null, out st).Contains("Stanton2b") && st == 200 && Http("GET", pc + "/planets/Stanton2b.webp", null, null, out st).Length > 1000 && Http("GET", pc + "/planets/../settings.json", null, null, out st).IndexOf("passphrase") < 0 && st != 200);
             Check("ship outlines are served", Http("GET", pc + "/ships.js", null, null, out st).Contains("anvl_hornet_f7c_mk2") && st == 200);
 

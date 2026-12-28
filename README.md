@@ -80,7 +80,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | CONF Configuration | HUD, IFCS and aiming settings | Settings without a button are view only |
 | FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
 | QTM Quantum | Spool, calibration, destination, time left | Setting a route |
-| MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, and distances | Your coordinates, so see [Star map](#star-map) |
+| MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
 | MINE Mining | Mining mode, laser type, modules, jettison | Laser power, rock and cargo readings |
 | SALV Salvage | Salvage mode, heads, modifiers, beam spacing | Beam output and cargo readings |
 | CREW Crew seat | Seat, role, operator modes, remote turrets | |
@@ -121,6 +121,16 @@ Drag to turn a planet or the whole system, pinch or use the wheel to zoom, and t
 The planets and moons show the game's real terrain, lit from where their star stands right now. The pictures are our own drawings from its height data, because
 the game's own artwork can't be shared here. Mountains are drawn four times too tall so they show. Colors in Stanton follow the game's; in Pyro and Nyx they are a guess.
 Crusader, ArcCorp and Pyro V have no height data, so they are plain. The maps are about 1 to 7 km per dot, so buildings and small craters don't show.
+
+Under the map is a guide to whatever you tapped, or to the planet you have open:
+
+- **Planets and moons:** air, gravity, temperature, day length, ores, plants, and a list of every place there.
+- **Places:** landing pads, hangars, services, who holds it, whether it's day or night there, and each shop with its goods and prices.
+- **Find a place or a shop:** search for a place or something to buy, or tap a service such as Refinery to see the nearest ones.
+
+Small dots are caves, camps, wrecks and other small sites. Zoom in to tap them. Many of them have no name of their own in the game.
+Facts come from the files of Alpha 5.0. Shops and prices were reported by players to [UEX](https://uexcorp.space) and are a copy from the date shown, so nothing is looked up online while you play.
+What neither source has says "Not known". To refresh it after a patch, run `tools/guide.py`; it leaves out price reports older than a year.
 
 The API names the place you're at and gives speed and heading, but no coordinates. The map says which kind of position it shows:
 
