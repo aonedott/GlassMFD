@@ -351,7 +351,7 @@ class MockGame
         "v_weapon_gimbals_state_set_locked,v_weapon_gimbals_state_set_unlocked,v_ifcs_toggle_esp,v_toggle_qdrive_engagement," +
         "v_atc_request,v_flightready,v_starmap,mobiglas,v_target_hail,v_toggle_docking_request,v_ifcs_reset_gmeter_max," +
         "v_set_flight_mode,v_set_guns_mode,v_set_quantum_mode,v_set_scan_mode,v_set_mining_mode,v_set_salvage_mode," +
-        "v_open_all_doors,v_close_all_doors,v_lock_all_doors,v_unlock_all_doors,toggle_flashlight,emote_wave,emote_salute," +
+        "v_open_all_doors,v_close_all_doors,v_lock_all_doors,v_unlock_all_doors,toggle_flashlight,pc_pit_inventory,emote_wave,emote_salute," +
         "v_set_refuel_mode,v_operator_mode_cycle_back,v_operator_mode_cycle_forward,v_enter_remote_turret_1,v_atc_loading_area_request," +
         "v_inc_scan_focus_level,v_dec_scan_focus_level,v_weapon_pip_set_lag,v_weapon_pip_set_lead,v_weapon_pip_combination_type_toggle," +
         "v_toggle_mining_laser_type,v_mining_use_consumable1,v_mining_use_consumable2,v_mining_use_consumable3,v_mining_use_permanent_modifier,v_jettison_volatile_cargo," +
