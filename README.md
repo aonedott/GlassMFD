@@ -90,6 +90,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | COM Comms | Landing, loading area, docking and hail buttons, location and law | Contact list and calls |
 | DIAG Diagnostics | Hull, the ten warning systems, doors, gear, VTOL, wings | Health, wear and heat of single parts; Repair All |
 | CONF Configuration | HUD, IFCS and aiming settings | Settings without a button are view only |
+| SHIP Ship overview | The ship from behind inside its ring of shields, with shield faces, hull, heading, speed, climb, G-force, fuel, boost, countermeasures and doors | Heat, armor and damage to single parts |
 | FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
 | QTM Quantum | Spool, calibration, destination, time left | Setting a route |
 | MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
@@ -234,7 +235,7 @@ After a game patch, refresh `src/mining.js` with `tools/mining.py`. Its data com
 ## Ship outlines
 
 The Shields page picks the outline by the class name the game sends, and covers 250 ships and vehicles, with similar versions sharing one.
-A ship that isn't in the list yet shows its shield level instead. `src/ships.js` holds simplified outlines measured from the top views on
+A ship that isn't in the list yet shows its shield level instead. The Ship overview page draws the same ships at an angle: `tools/heights.py` measures their heights from the side and front views there and adds them to the same file. `src/ships.js` holds simplified outlines measured from the top views on
 [Fleetyards](https://fleetyards.net), with no game files or pictures. The ship designs belong to Cloud Imperium Games.
 
 ## Changing it
