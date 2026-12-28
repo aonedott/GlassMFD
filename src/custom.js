@@ -100,14 +100,14 @@ const custom = (() => {
   function buttons() {
     if (keys) return;
     keys = new Map(); groups = [];
-    const more = { CHAR: MINING[2].keys(), MINE: [...MINING[0].keys(), ...MINING[1].keys()] }; // the mining page has its own buttons for each mode
-    for (const p of new Set(['FLT', 'IFCS', 'PWR', 'WPN', 'QTM', 'SCAN', 'COM', 'CREW', 'CHAR', 'MINE', 'SALV', 'CONF', ...standard])) {
+    const more = { PWR: [...MAIN, ...['v_lock_all_doors', 'v_unlock_all_doors'].map(n => go(pretty(n), n))], CHAR: MINING[2].keys(), MINE: [0, 1, SALVAGE].flatMap(n => MINING[n].keys()) }; // the mining page has its own buttons for each mode
+    for (const p of new Set(['FLT', 'PWR', 'WPN', 'CHAR', 'MINE', ...standard])) {
       const fresh = [...PAGES[p].keys, ...more[p] || []].filter(k => k.on && !keys.has(k.on) && keys.set(k.on, { ...k, label: NAMES[k.on] || k.label, hold: k.on === 'v_invoke_ping' ? 'Tap or hold' : k.hold }));
       if (fresh.length) groups.push([TITLES[p], fresh.map(k => k.on)]);
     }
     const priority = Object.keys(POWER).flatMap(s => Object.keys(HOW).map(h => [`power_${s}_${h}`, POWER[s] + ' ' + HOW[h]])).concat([['power_reset', 'Reset power']]);
     for (const [n, label] of priority) keys.set(n, { label, on: n });
-    groups.splice(3, 0, ['Power priority', priority.map(p => p[0])]);
+    groups.splice(2, 0, ['Power priority', priority.map(p => p[0])]);
     for (const [n, label] of Object.entries(HUB)) keys.set(n, { label, on: n });
   }
   // Anything else the game offers right now, which depends on the ship and the game version.
@@ -307,11 +307,11 @@ const custom = (() => {
     // Drag to move, or the corner to resize. The full-screen panel passes on the same events, but can't capture the pointer.
     function grab(e, k, target, sizing) {
       if (e.button > 0 || holding) return; holding = true;
-      const p = page(), i = find(k), t = tiles.get(k), sx = wide(across) + GAP, sy = (grid.clientHeight + GAP) / count, from = m.view.scrollTop, x0 = e.clientX, y0 = e.clientY;
+      const p = page(), i = find(k), t = tiles.get(k), sx = wide(across) + GAP, sy = (grid.clientHeight + GAP) / count, from = m.scroll.scrollTop, x0 = e.clientX, y0 = e.clientY;
       let x = x0, y = y0, at = null, next;
       try { target.setPointerCapture(e.pointerId) } catch {}
       const go = () => {
-        const dx = x - x0, dy = y - y0 + m.view.scrollTop - from;
+        const dx = x - x0, dy = y - y0 + m.scroll.scrollTop - from;
         if (!at) {
           if (Math.hypot(dx, dy) < 8) return;
           at = {}; t.classList.add('held'); grid.style.gridTemplateRows = `repeat(${count},${sy - GAP}px)`; grid.style.gridAutoRows = sy - GAP + 'px'; // cells keep their size while something moves
@@ -332,7 +332,7 @@ const custom = (() => {
       // Near the top or bottom edge the page scrolls along.
       const timer = setInterval(() => {
         if (!t.isConnected) return off(); if (!at) return;
-        const v = m.view.getBoundingClientRect(), was = m.view.scrollTop; m.view.scrollTop += y < v.top + 40 ? -7 : y > v.bottom - 40 ? 7 : 0; if (m.view.scrollTop !== was) go();
+        const v = m.scroll.getBoundingClientRect(), was = m.scroll.scrollTop; m.scroll.scrollTop += y < v.top + 40 ? -7 : y > v.bottom - 40 ? 7 : 0; if (m.scroll.scrollTop !== was) go();
       }, 20);
       target.addEventListener('pointermove', move); target.addEventListener('pointerup', up); target.addEventListener('pointercancel', off);
     }
@@ -438,7 +438,7 @@ const custom = (() => {
     for (const s in STARTS) { const b = button('', () => { from = s; name.placeholder = s === 'Blank' ? 'My page' : s; for (const c of choices.children) c.setAttribute('aria-pressed', c === b) }); b.innerHTML = `${s}<small>${STARTS[s][0]}</small>`; b.setAttribute('aria-pressed', s === from); choices.append(b) }
     g.append(el('h2', '', 'Start with'), choices);
     form('New page', 'Make the page', () => {
-      make(m, name.value.trim() || name.placeholder, from === 'Blank' && m.view.clientWidth > 900 ? 6 : 4, STARTS[from][1].map(([id, x, y, w, h]) => ({ id, x, y, w, h }))); if (from === 'Blank') picker();
+      make(m, name.value.trim() || name.placeholder, from === 'Blank' && m.scroll.clientWidth > 900 ? 6 : 4, STARTS[from][1].map(([id, x, y, w, h]) => ({ id, x, y, w, h }))); if (from === 'Blank') picker();
     }, field('Name', name), g);
   }
   function details(m, id) {

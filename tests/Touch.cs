@@ -84,16 +84,16 @@ static class Touch
             check("touch can be simulated here", InitializeTouchInjection(4, 1));
             Win.GiveFocus(g); check("the stand-in game is in front", Wait(front));
 
-            Panel.Window(url, "SELF"); IntPtr one = IntPtr.Zero;
-            check("a small window opens", Wait(delegate { one = Titled("Self status"); return one != IntPtr.Zero; }));
+            Panel.Window(url, "SHIP"); IntPtr one = IntPtr.Zero;
+            check("a small window opens", Wait(delegate { one = Titled("Ship overview"); return one != IntPtr.Zero; }));
             Thread.Sleep(1500); Shot("small");
             if (one == IntPtr.Zero) return; check("and hands focus back to the game", front());
             Func<string, Pane> pane = delegate(string title) { IntPtr h = Titled(title); foreach (var x in Panel.All()) if (x.Window == h) return x; return null; };
-            var p = pane("Self status"); float zoom = Win.Zoom(p.Area); SetCursorPos(5, 5); Thread.Sleep(300);
+            var p = pane("Ship overview"); float zoom = Win.Zoom(p.Area); SetCursorPos(5, 5); Thread.Sleep(300);
             int[] start = seen();
 
             Tap(p.Area.Right - (int)(30 * zoom), p.Area.Bottom - (int)(28 * zoom));
-            check("a tap turns the page", Win.Title(one).StartsWith("Target status"));
+            check("a tap turns the page", Win.Title(one).StartsWith("Flight"));
             Point mid = new Point(p.Area.X + p.Area.Width / 2, p.Area.Y + p.Area.Height / 2);
             Stroke(new Point(mid.X + 120, mid.Y), new Point(mid.X - 120, mid.Y), 8);
             check("a swipe turns the page", Win.Title(one).StartsWith("Power"));
@@ -127,8 +127,8 @@ static class Touch
             var full = Panel.All()[0]; Tap(mid.X, mid.Y); Panel.Close(full.Id); check("closing it from its page keeps the game in front too", Wait(delegate { return !Win.IsWindow(full.Window); }) && front());
 
             // The same touch on a plain Edge window, to show that this test would notice.
-            Process.Start(new ProcessStartInfo("msedge.exe", "--app=" + url + "?single=SELF --inprivate --no-first-run --user-data-dir=\"" + Path.Combine(dir, "plain") + "\" --window-position=300,100 --window-size=500,500")); IntPtr plain = IntPtr.Zero;
-            Wait(delegate { plain = Titled("Self status"); return plain != IntPtr.Zero; }); Thread.Sleep(1500); Win.GiveFocus(g); Wait(front); var at = Win.Bounds(plain); start = seen();
+            Process.Start(new ProcessStartInfo("msedge.exe", "--app=" + url + "?single=SHIP --inprivate --no-first-run --user-data-dir=\"" + Path.Combine(dir, "plain") + "\" --window-position=300,100 --window-size=500,500")); IntPtr plain = IntPtr.Zero;
+            Wait(delegate { plain = Titled("Ship overview"); return plain != IntPtr.Zero; }); Thread.Sleep(1500); Win.GiveFocus(g); Wait(front); var at = Win.Bounds(plain); start = seen();
             Tap(at.X + at.Width / 2, at.Y + at.Height / 2); end = seen();
             Console.WriteLine("        a plain Edge window: focus lost " + (end[0] - start[0]) + " times, pointer now at " + Cursor.Position + ", mouse input " + (end[1] - start[1]));
             check("a plain Edge window does take focus", !front());

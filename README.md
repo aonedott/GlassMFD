@@ -80,28 +80,20 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 
 | Page | Shows | What the game doesn't share |
 |---|---|---|
-| SELF Self status | Hull, shields, fuel, boost, and details that follow the operator mode | Missile counts and locks |
-| TGT Target status | Hail and ping buttons only | All target data |
-| PWR Power | Drag power up and down for weapons, thrusters and shields; every system on or off; switches; doors | Power levels, heat, emissions |
-| SHLD Shields | The ship you're in, its shield faces and hull | Moving strength between faces |
-| WPN Weapon config | Weapons, active group, decoys and noise, gimbals | Ammo counts, changing groups |
-| IFCS | Flight assists and G-force | |
-| SCAN Scanning | Scan, focus and ping buttons, radar state, surroundings | Scan results and contacts |
-| COM Comms | Landing, loading area, docking and hail buttons, location and law | Contact list and calls |
-| DIAG Diagnostics | Hull, the ten warning systems, doors, gear, VTOL, wings | Health, wear and heat of single parts; Repair All |
-| CONF Configuration | HUD, IFCS and aiming settings | Settings without a button are view only |
-| SHIP Ship overview | The ship from behind inside its ring of shields, with shield faces, hull, heading, speed, climb, G-force, fuel, boost, countermeasures and doors | Heat, armor and damage to single parts |
-| FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
-| QTM Quantum | Spool, calibration, destination, time left | Setting a route |
+| SHIP Ship overview | The ship from behind inside its ring of shields, with shield faces, hull, the ten warning systems, heading, speed, climb, G-force, fuel, boost, countermeasures and doors | Heat, armor and damage to single parts; moving strength between faces |
+| FLT Flight | Speed, heading, altitude and fuel; gear, VTOL, lights and landing; flight assists; quantum spool, calibration and destination; HUD settings | Setting a route |
+| PWR Power management | The game's own power screen: a column of pips for weapons, thrusters, shields, quantum drive, radar, life support, coolers and gear, with the power plants and their output; switches; doors. See [Power management](#power-management) | Real pip levels, heat, live emissions |
+| WPN Weapons | Weapons, active group, gimbals, decoys and noise, aiming marks; scan, focus, ping and hail buttons, radar state, surroundings | Ammo, missile counts and locks, changing groups; targets, contacts and scan results |
+| CHAR Crew | Vitals, balance, tracked contract and mobiGlas; location, law, landing and docking requests; seat, operator modes and remote turrets | Contact list and calls |
 | MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
-| MINE Mining | Ship, vehicle and hand mining, each with its own buttons, the rocks found where you are, and a scan signature lookup: see [Mining](#mining) | Laser power, rock and cargo readings; any control of the multi-tool |
-| SALV Salvage | Salvage mode, heads, modifiers, beam spacing | Beam output and cargo readings |
-| CREW Crew seat | Seat, role, operator modes, remote turrets | |
-| CHAR Character | Vitals, balance, tracked contract, mobiGlas | |
-| PERF Performance | Frame rate, video memory, server, connection (needs **Game Telemetry Debug Info** set to Yes in the game) | |
-| WARN Warnings | What is wrong right now and what was earlier, with buttons to silence and choose them | See [Warnings](#warnings) |
+| MINE Mining | Ship, vehicle and hand mining and salvage, each with its own buttons, the rocks found where you are, and a scan signature lookup: see [Mining](#mining) | Laser power, beam output, rock and cargo readings; any control of the multi-tool |
+| WARN Warnings | What is wrong right now and what was earlier, with buttons to silence and choose them: see [Warnings](#warnings). The ten warning systems, hull, doors, gear, VTOL and wings | Health, wear and heat of single parts; Repair All |
 | LOG Trip log | This trip and past ones: profit, money per hour, payments, time played, distance, ships; totals for 7 days, 30 days or all, see [Trip history](#trip-history) | What a payment was for |
+| PERF Performance | Frame rate, time per frame, video memory, server, connection (needs **Game Telemetry Debug Info** set to Yes in the game) | |
 | ALL All actions | Every action the game offers right now | |
+
+Pages grow to fill their display, from a small window to a 4K monitor, and put their parts in as many columns as fit. A phone scrolls.
+A device that had one of the older single pages open, such as Shields or Quantum, now opens the page that took it in.
 
 Main power off, opening or unlocking doors, and jettisoning cargo need a press and hold.
 Eject, emergency exit and self-destruct are deliberately left out.
@@ -159,18 +151,29 @@ It sends ship data, not pictures of the in-game MFDs, so these pages are drawn f
 There is no target information, missile control or cargo list, and the in-game MFDs can't be switched from here.
 Greyed-out buttons are ones the game doesn't offer in your current situation or version.
 
-## Power priority
+## Power management
+
+The PWR page follows the layout of the game's Power Management screen, with the columns in the game's order. A tall block is the least a part runs on,
+and an open bracket is a pip with nothing to feed. Shields only take power in SCM and the quantum drive only in NAV.
+
+- **From the ship's stock parts:** power plants and their output, pips for each system, and the highest IR, EM and cross-section. These come from the game files of the version named in `src/power.js`, for 333 ships and vehicles. Parts you have swapped aren't seen.
+- **Live from the game:** which systems are on or off, and SCM or NAV.
+- **An estimate:** which pips are lit. The game doesn't send its split, so the page starts from one of its own: the least each part needs, enough cooling, then the rest shared between weapons, shields, thrusters and radar. Your moves are added to it. The real split is on the ship's own screen.
+
+After a game patch, refresh `src/power.js` with `tools/power.py`. See [THIRD-PARTY.md](THIRD-PARTY.md).
+
+### Moving power
 
 The API can only switch systems on and off. For priority, the hub presses the game's default keys: F5 weapons, F6 engines, F7 shields
 (tap for more, hold for maximum, with Left Alt for less or minimum) and F8 to reset.
 
 - Turn on **Power priority keys** in the hub's settings, or on the PWR page on the gaming PC. It is off until you do.
-- Drag a column on the PWR page: each notch is one press. Tapping above or below the middle is one press too, and **Min** and **Max** hold the key.
-- Coolers, radar, life support and the quantum drive have no keys, so the page shows them on or off. Change their share on the ship's own screen.
+- Drag the weapons, thrusters or shields column on the PWR page: each pip is one press. Tapping above or below the arrow is one press too, and **Min** and **Max** hold the key.
+- Coolers, radar, life support and the quantum drive have no keys, so they can't be moved from here. Change their share on the ship's own screen.
 - Nothing is sent unless Star Citizen is the active window.
 - If you changed those keys in the game, set them back to the defaults. The keys are in `PowerKeys` in `src/Game.cs`.
 - If the game runs as administrator, Windows drops the presses unless the hub does too.
-- The game doesn't report the current split. The bars count the moves made from Glasspit since you boarded or pressed **Reset**; the real levels are on the ship's own power screen.
+- Moves count from when you boarded or pressed **Reset pips**. Moves made in the game itself aren't seen, so press **Reset pips** if the two drift apart.
 
 ## Star map
 
@@ -253,9 +256,9 @@ After a game patch, refresh `src/mining.js` with `tools/mining.py`. Its data com
 
 ## Ship outlines
 
-The Shields page picks the outline by the class name the game sends, and covers 250 ships and vehicles, with similar versions sharing one.
-A ship that isn't in the list yet shows its shield level instead. The Ship overview page draws the same ships at an angle: `tools/heights.py` measures their heights from the side and front views there and adds them to the same file. `src/ships.js` holds simplified outlines measured from the top views on
-[Fleetyards](https://fleetyards.net), with no game files or pictures. The ship designs belong to Cloud Imperium Games.
+The Ship overview page picks the drawing by the class name the game sends, and covers 250 ships and vehicles, with similar versions sharing one.
+A ship that isn't in the list yet shows an arrow instead. `src/ships.js` holds two simplified line drawings of each: the outline from above, used on your own pages, and the ship from behind at an angle, which `tools/ships.py` works out from the outlines of the top, side and front views on
+[Fleetyards](https://fleetyards.net). There are no game files or pictures in it. The ship designs belong to Cloud Imperium Games.
 
 ## Changing it
 
