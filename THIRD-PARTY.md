@@ -50,7 +50,7 @@ The programs contain these libraries, all used under the MIT license, whose text
 - [serde_json](https://github.com/serde-rs/json), [serde_core](https://github.com/serde-rs/serde), [itoa](https://github.com/dtolnay/itoa) and [zmij](https://github.com/dtolnay/zmij), by David Tolnay, Erick Tryzelaar and others
 - [regex-lite](https://github.com/rust-lang/regex), Copyright (c) 2014 The Rust Project Developers
 - [memchr](https://github.com/BurntSushi/memchr), Copyright (c) 2015 Andrew Gallant
-- [taffy](https://github.com/DioxusLabs/taffy), Copyright (c) 2018 Visly Inc., the Bevy and Dioxus contributors
+- [taffy](https://github.com/DioxusLabs/taffy), Copyright (c) 2018 Visly Inc., Copyright (c) 2026 Taffy Authors
 - [smallvec](https://github.com/servo/rust-smallvec), Copyright (c) 2018 The Servo Project Developers
 - [arrayvec](https://github.com/bluss/arrayvec), Copyright (c) Ulrik Sverdrup "bluss" 2015-2023
 - [bytemuck](https://github.com/Lokathor/bytemuck), Copyright (c) 2019 Daniel "Lokathor" Gee
