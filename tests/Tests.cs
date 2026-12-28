@@ -1,4 +1,5 @@
 // Run with test.cmd, which runs the parts (codec, map, log, link, pair, net) side by side.
+// Tests.exe touch checks that touching the panels leaves the game in front; see Touch.cs.
 // The net part checks the gRPC client against nghttp2.org, a public HTTP/2 server.
 using System;
 using System.Collections.Generic;
@@ -38,7 +39,7 @@ static class Tests
 
     static int Main(string[] args)
     {
-        if (args[0] == "codec") Codec(); else if (args[0] == "map") Position(); else if (args[0] == "log") Log(); else if (args[0] == "link") Link(); else if (args[0] == "pair") Pair(); else Net();
+        if (args[0] == "codec") Codec(); else if (args[0] == "map") Position(); else if (args[0] == "log") Log(); else if (args[0] == "link") Link(); else if (args[0] == "pair") Pair(); else if (args[0] == "game") { Touch.Pretend(args[1]); return 0; } else if (args[0] == "touch") Touch.Run(Check); else Net();
         Console.WriteLine(args[0] + (failed == 0 ? ": all passed" : ": " + failed + " failed"));
         return failed;
     }

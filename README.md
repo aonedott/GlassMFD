@@ -32,7 +32,18 @@ They aren't code-signed, so Windows may warn that the publisher is unknown. GitH
 
 A code works once and lasts five minutes. Devices stay paired until you remove them in the hub's settings.
 
-**Touchscreen on the gaming PC:** right-click the icon and pick the display. Taps there don't take focus from the game.
+**Touchscreen on the gaming PC:** right-click the icon and pick the display, or choose **Open a single MFD window**. Touching these windows doesn't take focus from the game.
+
+## Touching it while you fly
+
+On the gaming PC, use the full-screen panel or single MFD windows. Taps, swipes, drags and two fingers all work there while the game stays the active window, and the mouse pointer doesn't move.
+
+- **A normal browser tab takes focus on every touch**, and a page can't prevent that. Touch one on the gaming PC and it offers to open a panel instead.
+- **Opening a window** takes focus for a moment and hands it back. The icon by the clock and its menu take focus too, so open your panels before you fly.
+- **Typing in a text field**, such as the passphrase, needs the keyboard, so the window takes focus until you leave the field. The rest of the settings don't need it.
+- **Windows' own touch gestures still take focus.** Turn them off under Windows Settings > Bluetooth & devices > Touch: **Three- and four-finger touch gestures**, and the left and right swipes under **Touch screen edge gestures**.
+- Clicking a panel with the mouse doesn't take focus either, but the game sees the mouse move. Use touch while flying.
+- Run the game in borderless window mode if touching another display disturbs it.
 
 ## If a device can't connect
 
@@ -60,6 +71,7 @@ Pair as many devices as you like; each one shows its own screens and they all st
 
 - **Fill a whole device with one MFD:** in its settings, set **Screens on this device** to **One MFD filling the window**.
 - **Add a small window on a PC:** right-click the hub's icon and choose **Open a single MFD window**, or use the same button in the companion. Open several; each keeps its own page.
+  Drag the bar above it to move it, drag its left corner to resize it, and tap the cross to close it. It stays on top of other windows.
 - **Switch pages:** use the arrows beside the page name, swipe left or right, press the left and right arrow keys, or tap the page name for the full list and settings.
 
 ## Pages
@@ -228,6 +240,7 @@ A ship that isn't in the list yet shows its shield level instead. `src/ships.js`
 ## Changing it
 
 `build.cmd` rebuilds both programs with the compiler included in Windows. `test.cmd` runs the tests (one part contacts nghttp2.org), and `node tests/warnings.mjs` checks the warning rules.
+After it, `tests\Tests.exe touch` checks with simulated fingers that the panels leave a stand-in game in front. It uses the screen for a minute.
 The pages are in `src/index.html`. The website is in `site/`: `node site/build.mjs` puts it together, with the same pages running on a pretend ship.
  If a game patch changes the API, update the field list in `src/Schema.cs`
 from the .proto files at https://github.com/cig-oss/starcitizen-sdk.
