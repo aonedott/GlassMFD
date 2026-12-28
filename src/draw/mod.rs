@@ -319,6 +319,7 @@ impl Doc {
         if let Some(up) = self.nodes[n].up.take() {
             self.nodes[up].kids.retain(|k| *k != n);
             self.restyle.push((up, true));
+            self.reflow = true;
         }
     }
     /// Puts an element at the end of another one.
@@ -367,6 +368,7 @@ impl Doc {
         old.collect::<Vec<_>>().into_iter().for_each(|k| self.drop(k));
         self.nodes[n].kids = kids;
         if changed {
+            self.reflow = true;
             self.restyle.push((n, true));
         }
     }
