@@ -84,7 +84,7 @@ header,.mfd{zoom:var(--big,1)} .mfd>.view{zoom:calc(1/var(--big,1))}
 
 .big{display:flex;align-items:baseline;gap:8px;font-size:clamp(50px,9vmin,86px);line-height:1;font-weight:600;color:var(--accent)}
 .big small{font-size:18px;font-weight:400;color:var(--dim)}
-.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px 14px}
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,50% - 7px),1fr));gap:10px 14px}
 .pairs div{font-size:22px;white-space:nowrap}
 .pairs span,.bar span:first-child{display:block;font-size:14px;color:var(--dim)} .pairs span{white-space:normal}
 .bar{display:grid;grid-template-columns:88px 1fr 52px;gap:10px;align-items:center}
@@ -172,7 +172,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .track u{position:absolute;left:max(0px,50% - min(41%,4em) - .6em);bottom:calc(max(0,var(--at,0) - .5)*var(--u) - .35em);border:.35em solid transparent;border-left:.5em solid var(--text);border-right:0} .track:not([data-drag]) u,.shut .track u{display:none} .track.held u{border-left-color:var(--caution)}
 .shut .track i{opacity:.4} .lock{display:none} .locked .track i{display:none} .locked .lock{position:absolute;inset:auto 0 0;height:min(100%,14em);width:min(82%,8em);margin:0 auto;display:grid;place-items:center;background:var(--key);border:1px solid var(--edge);border-radius:.3em} .lock svg{width:min(60%,3.4em);height:auto} .lock path{fill:var(--dim);fill-rule:evenodd}
 [data-skin] .pw .key{font-size:1em;letter-spacing:.01em} [data-skin] .pw .key small{font-size:.78em} [data-skin] .pw .key.face,.pw .face{height:4.2em;min-height:0;min-width:0;padding:.3em .2em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;border:1px solid var(--edge);border-radius:min(var(--r,8px),8px);background:none;color:var(--dim);line-height:1.1;text-align:center} .pw .face span{font-size:.8em;max-width:100%;overflow:hidden;text-overflow:ellipsis} .pw .key.face small{display:none} .pw .face>span{letter-spacing:.02em;text-transform:var(--case,none)}
-.pw .key.face.on,.col:not(.shut) div.face{border-color:var(--accent);color:var(--accent);background:none} .pw div.face{border-style:solid} .state{align-self:start;text-align:center;white-space:nowrap}
+.pw .key.face.on,.col:not(.shut) div.face{border-color:var(--accent);color:var(--accent);background:none} .pw div.face{border-style:solid} .pw .state{align-self:start;text-align:center;white-space:nowrap}
 .ends{display:grid;grid-template-columns:1fr 1fr;gap:.3em} [data-skin] .pw .ends .key{min-width:0;min-height:0;padding:0;font-size:.9em} .ends small{display:none}
 .pan{grid-area:pan;position:relative;height:4px;background:var(--key);display:none} .pan.on{display:block} .pan b{position:absolute;top:0;bottom:0;background:var(--text)}
 .tell{grid-area:tell;display:flex;align-items:center;gap:.8em} .tell .hint{flex:1;font-size:max(.78em,12px);line-height:1.25} .tell .act{flex:none;min-height:2.8em}
@@ -193,28 +193,40 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .about [aria-expanded] span:first-child::before{content:"+";display:inline-block;width:1.1em;color:var(--accent)} .about [aria-expanded=true] span:first-child::before{content:"\2212"} .fold{padding-left:1.1em}
 .find input{-webkit-appearance:none;appearance:none} .chips{display:flex;flex-wrap:wrap;gap:6px} .chips .act{min-height:44px;padding:4px 12px} .chips .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
 
+/* .page holds a page inside .view. Pages made of panels, and Ship overview, are zoomed until they fill it: see fit() */
+.page{display:flex;flex-direction:column;gap:14px;flex:1 0 auto;min-width:0}
+.board{flex:1 0 auto;display:flex;gap:10px} .stackcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.block{flex:1 0 auto;display:flex;flex-direction:column;gap:10px;min-width:0;padding:10px 12px 12px;border:1px solid var(--edge);border-radius:min(var(--r,6px),10px)}
+.block h2{font-size:14px;line-height:1.1;text-transform:var(--case,none);letter-spacing:.06em} .block .read{gap:9px;justify-content:space-evenly} .block .read:empty{display:none}
+.block .big{font-size:58px} .block .pairs{gap:8px 14px} .block .pairs div{font-size:19px} .block .pairs span,.block .bar span:first-child{font-size:13px} .block svg.dial{flex:1 1 170px;max-height:none;min-height:150px} .block .graph{flex:1 1 70px;height:auto;min-height:70px} .block .plot{flex:1 1 auto;display:flex;flex-direction:column;gap:4px}
+.page .block .bar{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px} .block .bar u{grid-area:2/1/3/3;height:11px} .block .bar span:last-child{white-space:nowrap}
+.page>.keys{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.block .row{padding-block:6px} .block .rows{gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,196px),1fr))} .roomy .rows{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.roomy .pairs div{font-size:26px;white-space:normal} .roomy .pairs span{font-size:15px} .roomy .row{padding-block:10px}
+.block .keys,.over .keys{display:flex;flex-wrap:wrap;flex:1 1 auto;gap:7px} .scan .sig:not([hidden]){flex:1;grid-template-rows:auto 1fr auto} .scan .pad{grid-auto-rows:minmax(50px,84px);align-content:start} .block .key,.over .key{flex:1 1 98px;min-width:0;max-height:110px;min-height:50px;padding:5px 4px} .block .read:empty+.keys,.block h2+.keys{margin-top:0}
 /* ship overview: readings either side of the ship, or under it where there is no room */
-.over{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:10px;container-type:inline-size}
-.over .states{display:flex;flex-wrap:wrap;gap:6px;justify-content:center} .over .states span{flex:0 1 auto;min-width:58px;padding:4px 8px;text-align:center;font-size:13px;line-height:1.2;border:1px solid var(--edge);border-radius:min(var(--r,3px),8px);color:var(--dim);text-transform:var(--case,none)}
-.over .states .on{background:var(--accent);border-color:var(--accent);color:var(--ink)} .over .states .busy{border-color:var(--caution);color:var(--caution)}
-.around{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"mid mid" "left right";gap:12px 22px}
-.around .mid{grid-area:mid;min-width:0;display:grid;align-content:center;justify-items:center} .around .left{grid-area:left} .around .right{grid-area:right} .around :is(.left,.right){display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:9px;min-width:0}
-.mid .course{padding:1px 14px;border:2px solid var(--accent);color:var(--accent);font-size:19px;font-weight:600;line-height:1.3} .mid .tape{max-width:440px;margin-top:4px} .mid .doing{color:var(--accent);letter-spacing:.08em;text-transform:var(--case,none)}
-.scene{display:block;width:100%;max-height:56vh} .scene path{stroke-linejoin:round} .scene .cut{fill:var(--key);stroke:var(--accent);stroke-width:.7} .scene .off{fill:var(--accent);fill-opacity:.1;stroke:var(--accent);stroke-opacity:.35;stroke-width:.4} .scene .lit{fill:var(--accent)} .scene .low{fill:var(--caution)} .scene .bad{fill:var(--danger)}
-.meter{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px 6px} .meter span{color:var(--dim);font-size:14px;text-transform:var(--case,none)} .meter b{font-weight:500;font-size:19px;line-height:1.1;white-space:nowrap} .meter b small{color:var(--dim);font-size:13px;font-weight:400}
-.meter.main{grid-template-columns:1fr} .meter.main b{font-size:clamp(32px,9cqi,46px);line-height:1;font-weight:600;color:var(--accent)}
-.meter u{grid-column:1/-1;height:7px;background:var(--key);overflow:hidden} .meter.main u{height:12px} .meter u i{display:block;height:100%;background:var(--accent)} .meter.low u i{background:var(--caution)} .meter.bad u i{background:var(--danger)} .meter.low b{color:var(--caution)} .meter.bad b{color:var(--danger)}
-@container (max-width:330px){.around{column-gap:16px} .meter:not(.main) small{display:none} .meter span{font-size:13px;letter-spacing:0}}
-@container (min-width:600px){.around{grid-template-columns:minmax(128px,1fr) minmax(0,3.4fr) minmax(128px,1fr);grid-template-areas:"left mid right"} .meter.main b{font-size:clamp(34px,5.4cqi,56px)}}
+.over{flex:1 0 auto;display:grid;gap:10px 18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"states states" "mid mid" "left right" "systems systems" "keys keys";grid-template-rows:auto 1fr auto auto auto}
+.over.wide{grid-template-columns:minmax(150px,1fr) minmax(0,3.3fr) minmax(150px,1fr);grid-template-areas:"states states states" "left mid right" "systems systems systems" "keys keys keys";grid-template-rows:auto 1fr auto auto}
+.states{display:flex;flex-wrap:wrap;gap:6px;justify-content:center} .over>.states{grid-area:states} .states span{flex:1 1 auto;padding:4px 8px;text-align:center;font-size:13px;line-height:1.2;border:1px solid var(--edge);border-radius:min(var(--r,3px),8px);color:var(--dim);text-transform:var(--case,none)}
+.states .on{background:var(--accent);border-color:var(--accent);color:var(--ink)} .states .busy{border-color:var(--caution);color:var(--caution)}
+.over .systems{grid-area:systems;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px} .over.wide .systems{grid-template-columns:repeat(10,minmax(0,1fr))} .systems div{padding:4px 7px;border-left:3px solid var(--edge);background:var(--key);font-size:13px;line-height:1.2;min-width:0;overflow-wrap:anywhere} .systems span{display:block;color:var(--dim);font-size:12px;text-transform:var(--case,none)}
+.systems .up{border-color:var(--accent)} .systems .up b{color:var(--accent)} .systems b{font-weight:500} .systems .warn{border-color:var(--caution)} .systems .warn b{color:var(--caution)} .systems .bad{border-color:var(--danger)} .systems .bad b{color:var(--danger)}
+.over .keys{grid-area:keys} .over .left{grid-area:left} .over .right{grid-area:right} .over :is(.left,.right){display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:0}
+.over .mid{grid-area:mid;min-width:0;display:flex;flex-direction:column;align-items:center} .mid .course{padding:1px 14px;border:2px solid var(--accent);color:var(--accent);font-size:19px;font-weight:600;line-height:1.3} .mid>div{width:100%;display:grid;justify-items:center} .mid .tape{max-width:420px;height:38px;margin-top:4px} .mid .doing{color:var(--accent);letter-spacing:.08em;text-transform:var(--case,none)}
+.scene{display:block;width:100%;flex:1 1 0;min-height:190px} .over.wide .scene{min-height:200px} .scene .off{fill:var(--accent);fill-opacity:.1;stroke:var(--accent);stroke-opacity:.35;stroke-width:.4} .scene .lit{fill:var(--accent)} .scene .low{fill:var(--caution)} .scene .bad{fill:var(--danger)}
+.scene .body{fill:var(--key)} .scene .tone{fill:var(--accent);fill-opacity:.11} .scene :is(.line,.rib,.edge){fill:none;stroke:var(--accent);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round} .scene .rib{stroke-opacity:.35;stroke-width:.8} .scene .edge{stroke-width:2}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 6px} .meter span{color:var(--dim);font-size:14px;text-transform:var(--case,none)} .meter b{font-weight:500;font-size:19px;line-height:1.1;white-space:nowrap} .meter b small{color:var(--dim);font-size:13px;font-weight:400}
+.over.narrow{column-gap:14px} .narrow .meter span{font-size:13px;letter-spacing:0} .narrow .meter:not(.main) small{display:none} .narrow .meter:not(.main){display:flex;flex-wrap:wrap;justify-content:space-between} .narrow .meter b{margin-left:auto} .narrow .meter.main b{margin:0} .narrow .meter u{flex:0 0 100%} .over.short .scene{flex:none} .meter.main{grid-template-columns:minmax(0,1fr)} .meter.main b{font-size:44px;line-height:1;font-weight:600;color:var(--num,var(--accent))}
+.meter u{grid-column:1/-1;height:8px;background:var(--key);overflow:hidden} .meter.main u{height:13px} .meter u i{display:block;height:100%;background:var(--accent)} .meter.low u i{background:var(--caution)} .meter.bad u i{background:var(--danger)} .meter.low b{color:var(--caution)} .meter.bad b{color:var(--danger)}
 
-.log{display:grid;gap:14px;container-type:inline-size} .log .stack{min-width:0} .log .pairs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))} .log .rows{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))} .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} .seg .act{min-height:46px;padding:0 4px} .seg .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.log{display:grid;gap:14px;container-type:inline-size} .log .stack{min-width:0} .log .pairs{grid-template-columns:repeat(auto-fit,minmax(min(140px,50% - 7px),1fr))} .log .rows{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))} .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} .seg .act{min-height:46px;padding:0 4px} .seg .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
 .take{color:var(--dim)} .take b{font-size:clamp(28px,11cqi,54px);line-height:1.1;font-weight:600;color:var(--accent);margin-right:4px} .date{color:var(--text)}
 .entry{width:100%;align-items:center;justify-content:flex-start;text-align:left} button.entry{background:none;border-width:0 0 1px;border-style:solid;min-height:48px}
 .entry :is(i,em){font-style:normal} .entry i{flex:none;min-width:44px;color:var(--dim)} .entry em{flex:1;min-width:0;overflow-wrap:anywhere} .entry b{font-weight:500;text-align:right;white-space:nowrap} .entry small{display:block;color:var(--dim);font-weight:400;font-size:13px}
 .entry.in b{color:var(--accent)} .entry.skip b{color:var(--dim);text-decoration:line-through} .entry.past b{font-size:18px}
 .profits{position:relative;display:flex;height:132px;margin-top:8px} .profits button{position:relative;flex:1;min-width:0;border:0;padding:0;background:none} .profits i{position:absolute;left:50%;translate:-50%;width:min(24px,100% - 2px);min-height:2px;background:var(--accent);border-radius:3px 3px 0 0} .profits i.loss{background:var(--dim);border-radius:0 0 3px 3px}
 .profits u{position:absolute;left:0;right:0;height:1px;background:var(--edge)} .profits>span{position:absolute;left:0;top:-4px;font-size:13px;color:var(--dim);pointer-events:none;z-index:1} .profits .low{top:auto;bottom:-4px} .profits .pick{background:var(--key)} .ends2{display:flex;justify-content:space-between;margin-top:6px}
-.mine{display:grid;gap:14px} .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .modes .key{min-height:52px;padding:4px 2px}
+.mine{flex:1 0 auto;display:flex;flex-direction:column;gap:10px} .mine .block{justify-content:flex-start} .mine .rocks{flex:none} .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px} .modes .key{min-height:52px;padding:4px 2px}
 .mine h2{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px} .mine h2 .act{min-height:44px;font-size:15px;font-weight:400;color:var(--text)}
 .rocks{display:grid} .hint+.list{margin-top:8px} button.row{width:100%;min-height:48px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;border-color:var(--key);text-align:left} button.row small{display:block;color:var(--dim);font-size:14px}
 [data-skin=hornet] :is(.modes,.pad) .key{padding-inline:0} [data-skin=hornet] .modes .key{font-size:14px;letter-spacing:0} [data-skin=hornet] :is(.modes,.pad) .key span{overflow-wrap:normal}
@@ -237,7 +249,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .own .cells{height:100%;grid-template-columns:repeat(auto-fit,minmax(max(23%,80px),1fr))} .own .cells div{padding:2px 8px;display:flex;flex-direction:column;justify-content:center;overflow:hidden} .own .cells span{font-size:calc(var(--unit)*.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lines{height:100%;overflow:auto;scrollbar-width:none;font-size:var(--unit)} .own .lines .row{padding-block:.35em} .lines .row span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .job{display:grid;gap:2px;font-size:var(--unit);line-height:1.25} .job b{font-weight:600} .job span{color:var(--dim)}
-.panel,.panel>*{height:100%} .panel :is(.over,.around,.mid){display:block;height:100%} .panel .over :is(.states,.left,.right,.mid>:not(.scene)){display:none} .panel .scene{height:100%;max-height:none} .panel>.power{min-height:0} .panel .pw{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"plant" "cols" "pan";gap:.5em;font-size:clamp(10px,min(3.4cqw,4.4cqh),40px)} .panel .pw>:is(.signs,.tell,.keys){display:none} .panel .plant{flex-direction:row;align-items:baseline;justify-content:space-between} .panel :is(.plant h2,.gives){border:0;padding:0} .panel .out small{display:inline;margin-left:.6em} .panel .gives small{display:none} .panel .pw .cols{grid-auto-columns:minmax(5.2em,1fr)}
+.panel,.panel>*{height:100%} .panel :is(.over,.around,.mid){display:block;height:100%} .panel .over :is(.states,.systems,.keys,.left,.right,.mid>:not(.scene)){display:none} .panel .scene{height:100%;max-height:none} .panel>.power{min-height:0} .panel .pw{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"plant" "cols" "pan";gap:.5em;font-size:clamp(10px,min(3.4cqw,4.4cqh),40px)} .panel .pw>:is(.signs,.tell,.keys){display:none} .panel .plant{flex-direction:row;align-items:baseline;justify-content:space-between} .panel :is(.plant h2,.gives){border:0;padding:0} .panel .out small{display:inline;margin-left:.6em} .panel .gives small{display:none} .panel .pw .cols{grid-auto-columns:minmax(5.2em,1fr)}
 .panel .map{grid-template-rows:auto minmax(0,1fr)} .panel .map>:not(.fix,.sky){display:none} .panel .fix{flex-wrap:nowrap;font-size:var(--unit);min-height:0;overflow:hidden;white-space:nowrap} .panel .fix b{font-size:inherit} .panel .fix span{min-width:0;overflow:hidden;text-overflow:ellipsis} .panel .sky{height:auto;min-height:0}
 /* while a page is being changed */
 .bench{display:grid;gap:8px;zoom:var(--grow)} .bench .act{min-height:46px;padding:0 10px;flex:1;min-width:0} .bench .acts{flex-wrap:nowrap;gap:6px} .bench :disabled{opacity:.4;cursor:default}
@@ -549,8 +561,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 </form></dialog>
 <dialog id="menu"><div class="stack">
   <div id="ownBox" hidden><h2>Your pages</h2><div class="pick" id="ownPages"></div></div>
-  <div><h2>Screens the game has</h2><div class="pick" id="inGame"></div></div>
-  <div><h2>More</h2><div class="pick" id="extra"></div></div>
+  <div><h2>Pages</h2><div class="pick" id="pageList"></div></div>
   <div class="acts"><button class="act" id="menuClose">Close</button><button class="act" id="menuSettings">Settings</button><button class="act" id="menuWindow">Open in its own window</button></div>
 </div></dialog>
 <dialog id="trips"><div class="stack"><h1>Trip history</h1><div id="tripsBody"></div><div class="acts"><button class="act" id="tripsClose">Close</button></div></div></dialog>
@@ -630,27 +641,9 @@ const missing = t => `<p class="hint">${t}</p>`;
 const rows = list => list.filter(r => r[1] != null).map(([n, v, up]) => `<div class="row${up ? ' up' : ''}"><span>${esc(n)}</span><span>${esc(v)}</span></div>`).join('');
 const MODES = ['Not seated', 'None', 'Flight', 'Guns', 'Turret', 'Missiles', 'Scanning', 'Mining', 'Quantum', 'Refueling', '', 'Salvage'];
 
-// Like the ship's own Self Status screen, the lower half follows the operator mode.
-function selfPage() {
-  const v = V(), i = I() || {}, w = S.weapons, m = S.actor?.state?.operator_mode, q = v.quantum_travel, hud = v.master_mode;
-  let more;
-  if ((m === 3 || m === 4) && w) more = '<h2>Weapons</h2><div class="rows">' + rows([['Group', w.preset_name || 'None'], ['Ready to fire', w.weapons.filter(g => g.ready_to_fire).length + ' of ' + w.weapons.length], ...w.countermeasures.map(c => [c.type === 1 ? 'Decoys' : 'Noise', c.amount])]) + '</div>';
-  else if (m === 5) more = missing("Missile counts and locks aren't sent to other apps.");
-  else if (m === 8 && q) more = '<h2>Quantum</h2><div class="rows">' + rows([['Drive', QUANTUM[q.state]], ['Destination', q.destination?.display_name || 'None set'], ['Arrival', q.eta_seconds == null ? null : clock(q.eta_seconds)]]) + '</div>';
-  else more = '<h2>Flight</h2><div class="rows">' + rows([['Speed', fast(i.speed).join(' ')], ['Landing gear', F()?.state?.gear ? deployed('gear') : null], ['Landed', F()?.state?.is_landed ? 'Yes' : 'No', F()?.state?.is_landed]]) + '</div>';
-  return pairs({ Mode: hud ? ['--', 'NAV', 'SCM', 'Stealth'][hud.mode] : null, Operator: MODES[m || 0] }) + bar('Hull', v.health, .4) + bar('Shields', v.shields?.level) + bar('Hydrogen', i.hydrogen_fuel) + bar('Quantum', i.quantum_fuel) + bar('Boost', i.boost?.reserves) + more;
-}
-
-function diagnostics() {
-  const v = V(), a = v.annunciators || {}, d = v.doors, s = F()?.state || {};
-  const names = { pwr: 'Power', wpn: 'Weapons', thr: 'Thrusters', shld: 'Shields', cool: 'Cooling', qdrv: 'Quantum drive', radr: 'Radar', prox: 'Proximity', hit: 'Hits', misl: 'Missile warning' };
-  return bar('Hull', v.health, .4) + '<h2>Systems</h2><div class="rows">' + Object.entries(names).map(([k, n]) => { const x = a[k] || 0; return `<div class="row${x === 1 ? ' up' : x > 4 ? ' bad' : x > 2 ? ' warn' : ''}"><span>${n}</span><span>${['No reading', 'Normal', 'Off', 'Caution', 'Caution', 'Critical', 'Critical'][x]}</span></div>` }).join('') + '</div>' +
-    '<h2>Moving parts</h2><div class="rows">' + rows([['Doors', d && ['Unknown', 'Open', 'Closed'][d.open_state] + ', ' + ['unknown', 'unlocked', 'locked'][d.lock_state]], ['Landing gear', s.gear ? deployed('gear') : null], ['VTOL', s.vtol ? deployed('vtol') : null], ['Wings', s.transformation ? deployed('transformation') : null]]) + '</div>' +
-    missing("Health, wear and heat of single components, and Repair All, aren't open to other apps.");
-}
 const QUANTUM = ['Unknown', 'Drive off', 'Ready', 'Aligning', 'Traveling', 'Cooling down'];
 
-const needShip = f => () => V() ? f() : '<p class="empty">Take a pilot seat to see this page.</p>';
+const needShip = f => () => V() ? f() : '<p class="empty">Take a pilot seat to see this.</p>';
 
 function tape(h) {
   if (h == null) return '';
@@ -695,44 +688,13 @@ function shields() {
 
 /* ---------- ship overview ---------- */
 // The ship from behind and a little above, inside its ring of shields. x is to starboard, y to the nose and z up, in the units of ships.js.
-const TILT = 21 * Math.PI / 180, AWAY = 560, RING = 126, LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const TILT = 29 * Math.PI / 180, AWAY = 560, RING = 126;
 const seen = (x, y, z) => { const s = AWAY / (AWAY + y * Math.cos(TILT) - z * Math.sin(TILT)); return (x * s).toFixed(1) + ' ' + (-(y * Math.sin(TILT) + z * Math.cos(TILT)) * s).toFixed(1) };
-const flat = path => { // the closed shapes of an outline as lists of points
-  const shapes = []; let x = 0, y = 0;
-  for (const [, c, n] of path.matchAll(/([Mlz])([^Mlz]*)/g)) (n.match(/-?\d*\.?\d+/g) || []).forEach((v, i, all) => {
-    if (i % 2) return; const first = c === 'M' && !i; if (first) shapes.push([]);
-    x = first ? +v : x + +v; y = first ? +all[i + 1] : y + +all[i + 1]; shapes[shapes.length - 1].push([x, y]);
-  });
-  return shapes;
-};
-const solids = new Map();
-// ships.js has the shape from above and the heights along and across the ship. Together they give a slice every few feet;
-// each is filled, so drawing them from the nose back hides what is behind.
-function solid(ship) {
-  if (!ship) return `<path class="cut" d="M${[[0, 80], [55, -60], [0, -35], [-55, -60]].map(([x, y]) => seen(x, y, 0)).join('L')}z"/>`; // an unknown ship gets an arrow that points forward
-  if (solids.has(ship)) return solids.get(ship);
-  const shapes = flat(ship[1]), all = shapes.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), tall = ship[3], mid = tall / 2, steps = 56, fit = Math.min(1, 76 / tall); // a very tall ship is drawn smaller, to stay inside the ring
-  const at = (line, t, top) => { const n = line.length / 2, f = Math.max(0, Math.min(n - 1, t * n - .5)), i = Math.floor(f), v = k => LETTERS.indexOf(line[Math.min(k, n - 1) * 2 + top]) / 63; return (v(i) + (v(i + 1) - v(i)) * (f - i)) * tall - mid };
-  let out = '';
-  for (let k = 0; k < steps; k++) {
-    const y = y0 + (k + .5) / steps * (y1 - y0), cuts = [];
-    for (const s of shapes) s.forEach(([ax, ay], i) => { const [bx, by] = s[(i + 1) % s.length]; if (ay <= y !== by <= y) cuts.push(ax + (y - ay) / (by - ay) * (bx - ax)) });
-    cuts.sort((a, b) => a - b);
-    let d = '';
-    for (let i = 0; i + 1 < cuts.length; i += 2) {
-      const [a, b] = [cuts[i], cuts[i + 1]], n = Math.max(2, Math.ceil((b - a) / 3)), top = [], low = [];
-      for (let j = 0; j <= n; j++) {
-        const x = a + (b - a) * j / n, along = (y - y0) / (y1 - y0), across = (x - x0) / (x1 - x0);
-        let h = Math.min(at(ship[4], along, 1), at(ship[5], across, 1)), l = Math.max(at(ship[4], along, 0), at(ship[5], across, 0));
-        if (h < l) h = l = (h + l) / 2;
-        top.push(seen(x * fit, -y * fit, h * fit)); low.unshift(seen(x * fit, -y * fit, l * fit));
-      }
-      d += 'M' + top.concat(low).join('L') + 'z';
-    }
-    if (d) out += `<path class="cut" d="${d}"/>`;
-  }
-  solids.set(ship, out); return out;
+// The drawings in ships.js are made for this same camera by tools/ships.py. Most are the right half, which is mirrored.
+function drawing(ship) {
+  if (!ship?.[4]) return `<path class="body" d="M${[[0, 80], [55, -60], [0, -35], [-55, -60]].map(([x, y]) => seen(x, y, 0)).join('L')}z"/>`; // an unknown ship gets an arrow that points forward
+  const half = ['body', 'tone', 'tone', 'line', 'rib', 'edge'].map((c, i) => `<path class="${c}" d="${ship[4 + i]}"/>`).join('');
+  return `<g transform="scale(.5)">${half}</g>` + (ship[3] ? `<g transform="scale(-.5 .5)">${half}</g>` : '');
 }
 // Where each shield face sits, in degrees from the nose to starboard. The game sends front, back, left, right.
 const SIDES = { 4: [['Front', 0], ['Rear', 180], ['Left', 270], ['Right', 90]], 2: [['Front', 0], ['Rear', 180]], 1: [['All round', 0]] };
@@ -742,7 +704,7 @@ function ring(faces) {
   const p = (deg, z) => { const t = deg * Math.PI / 180; return seen(RING * Math.sin(t), RING * Math.cos(t), z) };
   sides.forEach(([, turn], f) => {
     const v = Math.max(0, Math.min(1, faces[f] ?? 0)), lit = v > .01 ? Math.max(1, Math.round(v * n)) : 0;
-    // The strength that is left stays in the middle of the face, as on the Shields page.
+    // The strength that is left stays in the middle of the face, as in the ring on own pages.
     const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2)), on = new Set(order.slice(0, lit));
     for (let i = 0; i < n; i++) {
       const a = turn - wide / 2 + i * wide / n, b = a + wide / n * .86, m = (a + b) / 2;
@@ -752,27 +714,35 @@ function ring(faces) {
   return [far.join(''), near.join('')];
 }
 const meter = (name, value, v, kind = '', unit = '') => value == null ? '' : `<div class="meter ${kind}"><span>${name}</span><b>${value}${unit && ` <small>${unit}</small>`}</b>${v == null ? '' : `<u><i style="width:${Math.max(0, Math.min(1, v)) * 100}%"></i></u>`}</div>`;
+const ALERTS = { pwr: 'Power', wpn: 'Weapons', thr: 'Thrusters', shld: 'Shields', cool: 'Cooling', qdrv: 'Quantum', radr: 'Radar', prox: 'Proximity', hit: 'Hits', misl: 'Missiles' };
+// Each warning lamp as a name, a row class and a word.
+const systems = () => { const a = V().annunciators || {}; return Object.entries(ALERTS).map(([k, n]) => { const x = a[k] || 0; return [n, x === 1 ? 'up' : x > 4 ? 'bad' : x > 2 ? 'warn' : '', ['--', 'Normal', 'Off', 'Caution', 'Caution', 'Critical', 'Critical'][x]] }) };
 function mountShip(m) {
-  const box = document.createElement('div'); box.className = 'over';
-  box.innerHTML = '<div class="states"></div><div class="around"><div class="left"></div><div class="mid"><b class="course"></b><div></div><span class="doing"></span><svg class="scene" viewBox="-138 -66 276 142" role="img"><g></g><g></g><g></g></svg></div><div class="right"></div></div>';
+  const box = document.createElement('div'), pads = document.createElement('div'); box.className = 'over'; pads.className = 'keys';
+  box.innerHTML = '<div class="states"></div><div class="left"></div><div class="mid"><b class="course"></b><div></div><span class="doing"></span><svg class="scene" viewBox="-138 -76 276 170" role="img"><g></g><g></g><g></g></svg></div><div class="right"></div><div class="systems"></div>';
   const q = s => box.querySelector(s), html = new Map(), put = (el, h) => { if (html.get(el) !== h) { html.set(el, h); el.innerHTML = h } };
   const scene = q('.scene'), [far, middle, near] = scene.children;
   const chip = (name, on) => on == null ? '' : `<span class="${on === 'busy' ? 'busy' : on ? 'on' : ''}">${name}</span>`;
-  m.view.append(box);
+  for (const d of [sw('Shields', power('shield_generators'), 'v_power_set_shields_on', 'v_power_set_shields_off'), SCM, NAV, GEAR, LIGHTS, go('Flight ready', 'v_flightready'), go('Open doors', 'v_open_all_doors'), go('Close doors', 'v_close_all_doors'),
+    mode_('Flight mode', 'v_set_flight_mode', 2), mode_('Guns mode', 'v_set_guns_mode', 3), mode_('Quantum mode', 'v_set_quantum_mode', 8), mode_('Scan mode', 'v_set_scan_mode', 6)]) { const k = makeKey(d); pads.append(k); m.keys.push(k) }
+  box.append(pads); m.view.append(box);
+  // Side by side where the screen is wide enough, else one above the other.
+  m.arrange = (w, h) => { box.classList.toggle('wide', w >= 640 && w > h * .85); box.classList.toggle('narrow', w < 340); box.classList.toggle('short', !h); even(box) };
   m.keys.push({ update() {
     const v = V(); box.hidden = !v; if (!v) return;
-    const i = I() || {}, d = v.doors, s = v.shields || {}, faces = s.faces || [], sides = SIDES[faces.length] || [], w = S.weapons, climb = i.vertical_speed_indicator, h = i.heading;
+    const i = I() || {}, d = v.doors, s = v.shields || {}, faces = s.faces || [], sides = SIDES[faces.length] || [], w = S.weapons, climb = i.vertical_speed_indicator, h = i.heading, st = F()?.state || {};
     const count = t => w ? w.countermeasures.filter(c => c.type === t).reduce((a, c) => a + c.amount, 0) : null;
-    put(q('.states'), chip('Gear', moving('gear')()) + chip('VTOL', moving('vtol')()) + chip('Doors open', d?.open_state ? d.open_state === 1 : null) + chip('Locked', d?.lock_state ? d.lock_state === 2 : null) + chip('Lights', v.lights_enabled));
+    put(q('.states'), chip('Landed', st.is_landed) + chip('Gear', moving('gear')()) + chip('VTOL', moving('vtol')()) + chip('Wings out', moving('transformation')()) + chip('Doors open', d?.open_state ? d.open_state === 1 : null) + chip('Locked', d?.lock_state ? d.lock_state === 2 : null) + chip('Lights', v.lights_enabled));
     const order = faces.length === 4 ? [0, 3, 1, 2] : faces.length === 2 ? [0, 1] : [], fuel = x => x < .25 ? 'bad' : '';
     put(q('.left'), (sides.length ? meter('Shields', pct(s.level), s.level, 'main ' + weak(s.level)) : meter('Shields', 'None')) + order.map(f => meter(sides[f][0], pct(faces[f]), faces[f], weak(faces[f]))).join('') + meter('Hull', v.health == null ? null : pct(v.health), v.health, v.health < .4 ? 'bad' : '') +
-      (P() && sides.length ? `<div class="states">${chip('Gen', P().shield_generators)}${chip('Emit', P().shield_emitters)}</div>` : ''));
+      (P() && sides.length ? `<div class="states">${chip('Generator', P().shield_generators)}${chip('Emitter', P().shield_emitters)}</div>` : '') + (w ? meter('Guns ready', w.weapons.filter(g => g.ready_to_fire).length + ' of ' + w.weapons.length) : '') + meter('Decoys', count(1)) + meter('Noise', count(2)));
     const [speed, unit] = fast(i.speed);
-    put(q('.right'), meter('Speed', speed, null, 'main', unit) + meter('Climb', climb == null ? null : (Math.round(climb) ? climb > 0 ? '\u25b2 ' : '\u25bc ' : '') + num(Math.abs(climb)), null, '', 'm/s') + meter('G-force', i.g_meter ? num(i.g_meter.current, 1) : null) +
-      meter('Hydrogen', i.hydrogen_fuel == null ? null : pct(i.hydrogen_fuel), i.hydrogen_fuel, fuel(i.hydrogen_fuel)) + meter('Quantum', i.quantum_fuel == null ? null : pct(i.quantum_fuel), i.quantum_fuel, fuel(i.quantum_fuel)) + meter('Boost', i.boost ? pct(i.boost.reserves) : null, i.boost?.reserves, fuel(i.boost?.reserves)) + meter('Decoys', count(1)) + meter('Noise', count(2)));
+    put(q('.right'), meter('Speed', speed, null, 'main', unit) + meter('Climb', climb == null ? null : (Math.round(climb) ? climb > 0 ? '\u25b2 ' : '\u25bc ' : '') + num(Math.abs(climb)), null, '', 'm/s') + meter('Ground', i.radar_altitude ? dist(i.radar_altitude) : null) + meter('G-force', i.g_meter ? num(i.g_meter.current, 1) : null) +
+      meter('Hydrogen', i.hydrogen_fuel == null ? null : pct(i.hydrogen_fuel), i.hydrogen_fuel, fuel(i.hydrogen_fuel)) + meter('Quantum', i.quantum_fuel == null ? null : pct(i.quantum_fuel), i.quantum_fuel, fuel(i.quantum_fuel)) + meter('Boost', i.boost ? pct(i.boost.reserves) : null, i.boost?.reserves, fuel(i.boost?.reserves)));
+    put(q('.systems'), systems().map(([n, kind, word]) => `<div class="${kind}"><span>${n}</span><b>${word}</b></div>`).join(''));
     const course = q('.course'); course.hidden = h == null; put(course, h == null ? '' : String(Math.round(h) % 360).padStart(3, '0')); put(course.nextElementSibling, tape(h));
     put(q('.doing'), [v.master_mode && ['', 'NAV', 'SCM', 'Stealth'][v.master_mode.mode], MODES[S.actor?.state?.operator_mode || 1]].filter(x => x && x !== 'None').join(' '));
-    const [a, b] = ring(faces); put(far, a); put(near, b); put(middle, solid(outline(v.class_name)));
+    const [back, front] = ring(faces); put(far, back); put(near, front); put(middle, drawing(outline(v.class_name)));
     scene.setAttribute('aria-label', `${v.name}, shields ${sides.length ? pct(s.level) : 'none'}`);
   } });
 }
@@ -928,20 +898,19 @@ function sample() {
   if (!d || now - perfAt < 1000) return;
   perfAt = now; perf.push(d.fps); if (perf.length > 120) perf.shift();
 }
-function perfPage() {
-  const d = S.game?.debug;
-  if (!d) return '<p class="empty">In Star Citizen, open Options, then Comms, FOIP, VR &amp; Head Tracking, and set <b>Game Telemetry Debug Info</b> to Yes.</p>';
-  const ms = v => v == null ? null : num(v, 1) + ' ms', rate = b => b == null ? null : b >= 1e6 ? num(b / 1e6, 1) + ' Mbit/s' : num(b / 1e3) + ' kbit/s';
-  const top = Math.max(30, ...perf) * 1.1, line = perf.map((v, i) => ((120 - perf.length + i) * 400 / 119).toFixed(1) + ' ' + (80 - v / top * 80).toFixed(1)).join('L');
-  const parts = [['Main thread', d.main_thread_ms], ['Render thread', d.render_thread_ms], ['Graphics card', d.gpu_ms]].filter(p => p[1]).sort((a, b) => b[1] - a[1]);
-  const n = d.network, s = d.server, v = d.vram;
-  return `<div class="big">${num(d.fps)}<small>fps</small></div>` +
-    (perf.length > 1 ? `<div><svg class="graph" viewBox="0 0 400 80" preserveAspectRatio="none" role="img" aria-label="Frame rate over the last two minutes"><path d="M${line}"/></svg><p class="hint">Last two minutes: lowest ${num(Math.min(...perf))}, highest ${num(Math.max(...perf))} fps</p></div>` : '') +
-    pairs({ 'Frame time': ms(d.frame_time_ms), 'Main thread': ms(d.main_thread_ms), 'Render thread': ms(d.render_thread_ms), 'Graphics card': ms(d.gpu_ms), 'Slowest part': parts[0]?.[0] }) +
-    (v?.budget_mb ? bar('Video mem', v.used_mb / v.budget_mb, 0) + `<p class="hint">${num(v.used_mb / 1024, 1)} of ${num(v.budget_mb / 1024, 1)} GB video memory</p>` : '') +
-    (s ? '<h2>Server</h2>' + pairs({ 'Server rate': num(s.fps) + ' fps', 'Slowest frame': ms(s.max_frame_time_ms), Hitches: num(s.hitch_count) }) + (d.shard_name || d.shard_id ? `<p class="hint" style="overflow-wrap:anywhere">Shard: ${esc(d.shard_name || d.shard_id)}</p>` : '') : '') +
-    (n ? '<h2>Connection</h2>' + pairs({ Ping: num(n.ping_ms) + ' ms', 'Packet loss': num(n.packet_loss_percent, 1) + '%', Down: rate(n.bits_per_second_in), Up: rate(n.bits_per_second_out) }) : '');
-}
+const perfMissing = '<p class="empty">In Star Citizen, open Options, then Comms, FOIP, VR &amp; Head Tracking, and set <b>Game Telemetry Debug Info</b> to Yes.</p>';
+const millis = v => v == null ? null : num(v, 1) + ' ms', perfPart = f => () => { const d = S.game?.debug; return d ? f(d) : '' };
+const PERF = {
+  rate: () => { const d = S.game?.debug; if (!d) return perfMissing;
+    // The line starts at the left and fills the width from the first readings on.
+    const top = Math.max(30, ...perf) * 1.1, line = perf.map((v, i) => (i * 400 / (perf.length - 1)).toFixed(1) + ' ' + (80 - v / top * 80).toFixed(1)).join('L'), s = perf.length;
+    return `<div class="big">${num(d.fps)}<small>fps</small></div>` + (s > 1 ? `<div class="plot"><svg class="graph" viewBox="0 0 400 80" preserveAspectRatio="none" role="img" aria-label="Frame rate over time"><path d="M${line}"/></svg><p class="hint">Last ${s < 120 ? s + ' seconds' : 'two minutes'}: lowest ${num(Math.min(...perf))}, highest ${num(Math.max(...perf))} fps</p></div>` : '') },
+  frame: perfPart(d => { const parts = [['Main thread', d.main_thread_ms], ['Render thread', d.render_thread_ms], ['Graphics card', d.gpu_ms]].filter(p => p[1]).sort((a, b) => b[1] - a[1]), v = d.vram;
+    return pairs({ 'Whole frame': millis(d.frame_time_ms), 'Slowest part': parts[0]?.[0] }) + parts.map(([n, t]) => `<div class="bar"><span>${n}</span><u><b style="width:${Math.min(1, t / (d.frame_time_ms || t)) * 100}%"></b></u><span>${millis(t)}</span></div>`).join('') + (v?.budget_mb ? bar('Video mem', v.used_mb / v.budget_mb, 0) + `<p class="hint">${num(v.used_mb / 1024, 1)} of ${num(v.budget_mb / 1024, 1)} GB video memory</p>` : '') }),
+  server: perfPart(({ server: s, shard_name, shard_id }) => s ? pairs({ 'Server rate': num(s.fps) + ' fps', 'Slowest frame': millis(s.max_frame_time_ms), Hitches: num(s.hitch_count) }) + (shard_name || shard_id ? `<p class="hint" style="overflow-wrap:anywhere">Shard: ${esc(shard_name || shard_id)}</p>` : '') : '<p class="hint">No server readings right now.</p>'),
+  link: perfPart(({ network: n }) => { const rate = b => b == null ? null : b >= 1e6 ? num(b / 1e6, 1) + ' Mbit/s' : num(b / 1e3) + ' kbit/s'; return n ? pairs({ Ping: num(n.ping_ms) + ' ms', 'Packet loss': num(n.packet_loss_percent, 1) + '%', Down: rate(n.bits_per_second_in), Up: rate(n.bits_per_second_out) }) : '<p class="hint">No connection readings right now.</p>' })
+};
+const perfPage = () => Object.values(PERF).map(f => f()).join('');
 
 /* ---------- trip log and history ---------- */
 // The hub keeps the log, so every screen shows the same trips and they outlive this page. S.log holds the trip so far and a
@@ -1530,7 +1499,7 @@ function mountMap(m) {
     const list = data.all.filter(t => t.sys === p.system && t.kind !== 'cluster' && t.kind !== 'lagrange' && t.kind !== 'star' && (!named || t.body === b)).map(t => [t, gap(from, spot(t))]).sort((a, z) => named ? a[0].name.localeCompare(z[0].name) : a[1] - z[1]).slice(0, 12);
     title.textContent = !list.length ? '' : named ? 'On ' + b.name : p.how === 'exact' ? 'Nearest places' : 'Nearest places, by the estimate';
     const h = list.map(([t, d]) => `<button class="row"><span>${esc(t.name)}</span><span>${named ? KINDS[t.kind] || '' : dist(d)}</span></button>`).join('');
-    if (h === nearHtml) return; nearHtml = h; near.innerHTML = h; [...near.children].forEach((e, i) => e.onclick = () => { pick(list[i][0]); m.view.scrollTop = 0 });
+    if (h === nearHtml) return; nearHtml = h; near.innerHTML = h; [...near.children].forEach((e, i) => e.onclick = () => { pick(list[i][0]); m.scroll.scrollTop = 0 });
   }
 
   // The two ways to get an exact position are off until turned on, on the gaming PC.
@@ -1572,11 +1541,14 @@ const MINING = [
   { name: 'Vehicle', keys: () => [mode_('Mining mode', 'v_set_mining_mode', 7), go('Fracture / extract', 'v_toggle_mining_laser_type'), mode_('Scanning mode', 'v_set_scan_mode', 6), PING, go('Scan', 'v_scanning_trigger_scan', { hold: true }), go('Narrow focus', 'v_inc_scan_focus_level'), go('Widen focus', 'v_dec_scan_focus_level'), LIGHTS, go('Flashlight', 'toggle_flashlight')],
     read: () => seatRows() + missing(LASER_HINT) },
   { name: 'Hand', keys: () => [go('Flashlight', 'toggle_flashlight'), go('Helmet', 'toggleEquipHelmet'), go('Wipe visor', 'visor_wipe'), go('Inventory', 'pc_pit_inventory'), go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')],
-    read: () => { const a = S.actor, v = a?.vitals || {}, e = a?.environment; return !a ? '<p class="empty">Your readings show here once you spawn.</p>' : bar('Health', ratio(v.health)) + bar('Oxygen', ratio(v.oxygen)) + pairs({ Outside: e ? num(e.external_temperature) + ' °C' : null, Air: e ? e.breathable_atmosphere ? 'Breathable' : 'Not safe' : null, Gravity: v.gravity == null ? null : num(v.gravity, 2) + ' g', Radiation: e ? num(e.ambient_radiation_rate, 2) : null }) + missing("The game doesn't let other apps use the multi-tool or read the rock, so mine with your own controls.") } }
+    read: () => { const a = S.actor, v = a?.vitals || {}, e = a?.environment; return !a ? '<p class="empty">Your readings show here once you spawn.</p>' : bar('Health', ratio(v.health)) + bar('Oxygen', ratio(v.oxygen)) + pairs({ Outside: e ? num(e.external_temperature) + ' °C' : null, Air: e ? e.breathable_atmosphere ? 'Breathable' : 'Not safe' : null, Gravity: v.gravity == null ? null : num(v.gravity, 2) + ' g', Radiation: e ? num(e.ambient_radiation_rate, 2) : null }) + missing("The game doesn't let other apps use the multi-tool or read the rock, so mine with your own controls.") } },
+  { name: 'Salvage', keys: () => [mode_('Salvage mode', 'v_set_salvage_mode', 11), go('All heads', 'v_salvage_focus_all_heads'), go('Left head', 'v_salvage_focus_left'), go('Right head', 'v_salvage_focus_right'), go('Fracture', 'v_salvage_focus_fracture'), go('Disintegrate', 'v_salvage_focus_disintegrate'), go('Change modifier', 'v_salvage_cycle_modifiers_focused'), go('Beams closer', 'v_salvage_decrease_beam_spacing'), go('Beams wider', 'v_salvage_increase_beam_spacing'), go('Turn beams', 'v_salvage_toggle_beam_spacing_axis'), go('Gimbal mode', 'v_salvage_toggle_gimbal_mode'), go('Center gimbal', 'v_salvage_reset_gimbal')],
+    read: () => seatRows(11) + missing("Beam output, hull left and cargo aren't sent to other apps. Watch those in the game and use the buttons here.") }
 ];
-const seatRows = () => '<div class="rows">' + rows([['Vehicle', V() ? V().name || V().class_name : 'None'], ['Operator mode', MODES[S.actor?.state?.operator_mode || 0], S.actor?.state?.operator_mode === 7]]) + '</div>';
+const SALVAGE = 3; // its place in MINING
+const seatRows = (mode = 7) => '<div class="rows">' + rows([['Vehicle', V() ? V().name || V().class_name : 'None'], ['Operator mode', MODES[S.actor?.state?.operator_mode || 0], S.actor?.state?.operator_mode === mode]]) + '</div>';
 // Ground vehicles report type 2 and hover ones 3. Without a vehicle, a seat is most likely a laser seat on a ship.
-const miningMode = () => V() ? V().type === 2 || V().type === 3 || /^(GRIN_ROC|ARGO_ATLS)/i.test(V().class_name) ? 1 : 0 : [1, 2].includes(S.actor?.state?.locomotion) ? 2 : 0;
+const miningMode = () => S.actor?.state?.operator_mode === 11 ? SALVAGE : V() ? V().type === 2 || V().type === 3 || /^(GRIN_ROC|ARGO_ATLS)/i.test(V().class_name) ? 1 : 0 : [1, 2].includes(S.actor?.state?.locomotion) ? 2 : 0;
 const GAME = ROCKS.build.split('.').slice(0, 2).join('.'), rockName = r => r[3][0][0];
 // The innermost place the game names that the files list rocks for, else the planet or moon the star map has you on.
 function rocksHere() {
@@ -1598,14 +1570,16 @@ function readSignature(n, kind, here) {
 
 function mountMining(m) {
   const box = document.createElement('div'); box.className = 'mine';
-  box.innerHTML = '<div class="modes" role="group" aria-label="Kind of mining"></div><div class="stack state"></div><div class="keys"></div><div class="scan"><h2><span>Scan signature</span><button class="act"></button></h2><div class="sig" hidden><output aria-live="polite"></output><div class="pad"></div><div class="rocks found"></div></div></div><div><h2><span></span><button class="act"></button></h2><p class="hint"></p><div class="rocks list"></div></div>';
+  box.innerHTML = '<div class="modes" role="group" aria-label="Kind of mining"></div><div class="board"><section class="block"><div class="stack state"></div><div class="keys"></div></section><section class="block scan"><h2><span>Scan signature</span><button class="act"></button></h2><div class="sig" hidden><output aria-live="polite"></output><div class="pad"></div><div class="rocks found"></div></div></section><section class="block"><h2><span></span><button class="act"></button></h2><p class="hint"></p><div class="rocks list"></div></section></div>';
   const q = s => box.querySelector(s), state = q('.state'), pad = q('.pad'), shown = q('output'), found = q('.found'), list = q('.list'), title = list.parentNode.querySelector('h2 span'), other = list.parentNode.querySelector('h2 .act'), hint = list.parentNode.querySelector('.hint');
   let mode = -1, at, keys = [], digits = '', look = null, was = {}; // look: null follows you, 'places' is the list of places, else [place] or [place, rock]
   const chosen = () => store.get('mining', 'auto');
   const put = (el, html, clicks) => { if (was[el.className] === html) return; was[el.className] = html; el.innerHTML = html; if (clicks) [...el.children].forEach((b, i) => { if (clicks[i]) b.onclick = clicks[i] }) };
   const plain = (label, on) => { const b = document.createElement('button'); b.className = 'key'; b.innerHTML = `<span>${label}</span><small></small>`; b.onclick = on; return b };
-  const modes = ['auto', 0, 1, 2].map(id => { const b = plain(id === 'auto' ? 'Auto' : MINING[id].name, () => { store.set('mining', id); look = null; at = null; tick() }); b.dataset.id = id; q('.modes').append(b); return b });
-  const pads = q('.sig'), toggle = q('.scan .act'), open = on => { pads.hidden = !on; toggle.textContent = on ? 'Close' : 'Look up a number'; toggle.setAttribute('aria-expanded', on) }; toggle.onclick = () => open(pads.hidden); open(false);
+  const modes = ['auto', 0, 1, 2, SALVAGE].map(id => { const b = plain(id === 'auto' ? 'Auto' : MINING[id].name, () => { store.set('mining', id); look = null; at = null; tick() }); b.dataset.id = id; q('.modes').append(b); return b });
+  const pads = q('.sig'), toggle = q('.scan .act'), open = on => { pads.hidden = !on; toggle.textContent = on ? 'Close' : 'Look up a number'; toggle.setAttribute('aria-expanded', on) }; toggle.onclick = () => { open(pads.hidden); fit(m) }; open(innerWidth > 700);
+  const board = q('.board'), blocks = [...board.children];
+  m.arrange = (w, h) => q('.modes').offsetHeight + 10 + pack(board, blocks.filter(b => !b.hidden), w, h && h - q('.modes').offsetHeight - 10);
   const type = d => { digits = d === '⌫' ? digits.slice(0, -1) : d === 'C' ? '' : (digits + d).replace(/^0+/, '').slice(0, 6); signature() };
   for (const d of ['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', 'C']) { const b = plain(d, () => type(d)); if (d === '⌫') b.setAttribute('aria-label', 'Delete the last digit'); if (d === 'C') b.setAttribute('aria-label', 'Clear the number'); pad.append(b) }
 
@@ -1642,6 +1616,7 @@ function mountMining(m) {
     const id = chosen(), now = MINING[id] ? id : miningMode();
     if (now !== mode) {
       mode = now; if (look !== null && look !== 'places') look = null;
+      q('.scan').hidden = list.parentNode.hidden = mode === SALVAGE; // salvage has no rocks
       keys = MINING[mode].keys().map(makeKey); q('.keys').replaceChildren(...keys);
     }
     for (const b of modes) { const on = b.dataset.id === String(MINING[id] ? id : 'auto'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) }
@@ -1652,66 +1627,68 @@ function mountMining(m) {
   m.view.append(box); m.keys.push({ update: tick });
 }
 
-const PAGES = {
-  SELF: { read: needShip(selfPage), keys: [mode_('Flight', 'v_set_flight_mode', 2), mode_('Guns', 'v_set_guns_mode', 3), mode_('Quantum', 'v_set_quantum_mode', 8), mode_('Scanning', 'v_set_scan_mode', 6), SCM, NAV] },
-  TGT: { read: () => missing("Star Citizen doesn't send any target data to other apps: no name, distance, health or emissions. Read those on the ship's own Target Status screen."), keys: [go('Hail target', 'v_target_hail'), PING] },
-  COM: {
-    read: () => { const a = S.actor?.state; if (!a) return '<p class="empty">This page starts once you spawn.</p>'; const l = a.location;
-      return `<div class="rows">${rows((l?.hierarchy || []).map((p, i, all) => [i === all.length - 1 ? 'You are at' : i ? 'Near' : 'System', p.display_name]))}${rows([['Law', l?.jurisdiction?.display_name || 'None'], ['Armistice zone', l?.armistice_zone ? 'Yes' : 'No', l?.armistice_zone], ['CrimeStat', a.crime_stat]])}</div>` + missing("The contact list and incoming calls aren't sent to other apps.") },
-    keys: [go('Landing request', 'v_atc_request'), go('Loading area', 'v_atc_loading_area_request'), go('Docking', 'v_toggle_docking_request'), go('Hail target', 'v_target_hail'), go('FOIP channel', 'foip_cyclechannel')]
-  },
-  SHIP: { mount: mountShip, read: () => V() ? '' : '<p class="empty">Take a pilot seat to see this page.</p>', keys: [sw('Shields', power('shield_generators'), 'v_power_set_shields_on', 'v_power_set_shields_off'), SCM, NAV, GEAR, LIGHTS] },
-  FLT: {
-    read: needShip(() => { const i = I() || {}; return `<div class="big">${fast(i.speed)[0]}<small>${fast(i.speed)[1]}</small></div>` + tape(i.heading) +
-      pairs({ 'Above ground': i.radar_altitude ? dist(i.radar_altitude) : '--', Altitude: i.altitude == null ? null : dist(i.altitude), Climb: num(i.vertical_speed_indicator) + ' m/s', 'G (peak)': i.g_meter ? num(i.g_meter.current, 1) + ' (' + num(i.g_meter.max, 1) + ')' : null }) +
+// The blocks that pages are made of: a title, what it reads out and its buttons.
+const rounds = t => S.weapons.countermeasures.filter(c => c.type === t).reduce((a, c) => a + c.amount, 0);
+const yesNo = b => b == null ? null : b ? 'On' : 'Off';
+const PANELS = {
+  flight: { title: 'Speed and heading', read: needShip(() => { const i = I() || {}; return `<div class="big">${fast(i.speed)[0]}<small>${fast(i.speed)[1]}</small></div>` + tape(i.heading) +
+      pairs({ 'Above ground': i.radar_altitude ? dist(i.radar_altitude) : '--', Altitude: i.altitude == null ? null : dist(i.altitude), Climb: num(i.vertical_speed_indicator) + ' m/s', 'G (peak)': i.g_meter ? num(i.g_meter.current, 1) + ' (' + num(i.g_meter.max, 1) + ')' : null, Air: num(i.atmospheric_density, 2) + ' kg/m³' }) +
       bar('Hydrogen', i.hydrogen_fuel) + bar('Boost', i.boost?.reserves) }),
-    keys: [SCM, NAV, GEAR, sw('VTOL', moving('vtol'), 'v_vtol_on', 'v_vtol_off', ['Off', 'On', 'Moving']), LIGHTS, go('Request landing', 'v_atc_request'), go('Docking', 'v_toggle_docking_request'), go('Hail target', 'v_target_hail'), sw('Night vision', () => FS()?.flight_light_amplification ?? null, 'v_light_amplification_on', 'v_light_amplification_off')]
-  },
-  PWR: { own: true, mount: mountPower, keys: [], read: () => !V() ? '<p class="empty">Take a pilot seat to see this page.</p>' : P() ? '' : '<p class="empty">No power data for this vehicle.</p>' },
-  SHLD: { read: needShip(shields), keys: [sw('Shields', power('shield_generators'), 'v_power_set_shields_on', 'v_power_set_shields_off'), SCM, NAV] },
-  WPN: {
+    keys: [SCM, NAV, go('Reset peak G', 'v_ifcs_reset_gmeter_max')] },
+  landing: { title: 'Gear and landing', keys: [GEAR, sw('VTOL', moving('vtol'), 'v_vtol_on', 'v_vtol_off', ['Off', 'On', 'Moving']), LIGHTS, sw('Night vision', () => FS()?.flight_light_amplification ?? null, 'v_light_amplification_on', 'v_light_amplification_off'), go('Request landing', 'v_atc_request'), go('Docking', 'v_toggle_docking_request')] },
+  assists: { title: 'Flight assists', keys: [sw('Coupled', flag('ifcs_coupled'), 'v_ifcs_vector_decoupling_off', 'v_ifcs_vector_decoupling_on'), sw('G-safe', flag('ifcs_g_safe'), 'v_ifcs_gsafe_on', 'v_ifcs_gsafe_off'), sw('Precision aim', flag('ifcs_esp'), 'v_ifcs_toggle_esp', 'v_ifcs_toggle_esp'), sw('Proximity assist', flag('ifcs_proximity_assist'), 'v_ifcs_proximity_assist_on', 'v_ifcs_proximity_assist_off'), sw('Gravity comp.', flag('ifcs_gravity_compensation'), 'v_ifcs_gravity_compensation_on', 'v_ifcs_gravity_compensation_off'), sw('Wind comp.', flag('ifcs_wind_compensation'), 'v_ifcs_wind_compensation_on', 'v_ifcs_wind_compensation_off'), sw('Stability', flag('ifcs_stability'), 'v_ifcs_stability_on', 'v_ifcs_stability_off'), sw('Speed limiter', flag('ifcs_speed_limiter'), 'v_ifcs_speed_limiter_on', 'v_ifcs_speed_limiter_off')] },
+  quantum: { title: 'Quantum', read: needShip(quantum), keys: [{ ...go('Quantum mode', 'v_set_quantum_mode'), state: seat(8), words: ['Select', 'Active'] }, go('Engage / stop', 'v_toggle_qdrive_engagement'), go('Star map', 'v_starmap')] },
+  controls: { title: 'HUD and controls',
+    read: () => { const f = FS(); return !f ? '' : '<div class="rows">' + rows([['Advanced HUD in SCM', yesNo(f.advanced_hud_enabled_scm), f.advanced_hud_enabled_scm], ['Advanced HUD in NAV', yesNo(f.advanced_hud_enabled_nav), f.advanced_hud_enabled_nav], ['HUD labels', yesNo(f.advanced_hud_labels), f.advanced_hud_labels], ['Course prediction', yesNo(f.course_prediction), f.course_prediction], ['Space brake boosts', yesNo(f.ifcs_spacebreak_enables_boost), f.ifcs_spacebreak_enables_boost], ['Boost turns G-safe off', yesNo(f.ifcs_g_safe_disabled_by_boost), f.ifcs_g_safe_disabled_by_boost]]) + '</div>' },
+    keys: [sw('Advanced HUD', () => { const f = FS(); return !f ? null : V().master_mode?.mode === 1 ? f.advanced_hud_enabled_nav : f.advanced_hud_enabled_scm }, 'v_flight_advanced_hud_on', 'v_flight_advanced_hud_off'), sw('IFCS core', flag('ifcs_core'), 'v_ifcs_core_on', 'v_ifcs_core_off'), sw('Command behavior', flag('ifcs_command_behaviour'), 'v_ifcs_command_on', 'v_ifcs_command_off'), go('Throttle mode', 'v_ifcs_throttle_swap_mode')] },
+  weapons: { title: 'Weapons',
     read: () => { const w = S.weapons; if (!w) return '<p class="empty">Weapon data shows when you have weapon controls.</p>';
-      const cm = t => w.countermeasures.filter(c => c.type === t).reduce((a, c) => a + c.amount, 0);
-      return pairs({ Group: w.preset_name || 'None', Decoys: cm(1), Noise: cm(2) }) + '<div>' + w.weapons.map(g => `<div class="row${g.ready_to_fire ? ' up' : ''}"><span>${g.contained_in_preset ? '&#9656; ' : ''}${esc(g.name)}</span><span>${g.ready_to_fire ? 'Ready' : g.is_powered ? 'Not ready' : 'Off'}</span></div>`).join('') + '</div>' },
-    keys: [sw('Gimbals', () => S.weapons?.settings ? !S.weapons.settings.gimbals_locked : null, 'v_weapon_gimbals_state_set_unlocked', 'v_weapon_gimbals_state_set_locked', ['Locked', 'Free']), sw('Staggered fire', () => S.weapons?.settings?.staggered_fire ?? null, 'v_weapon_staggered_fire_on', 'v_weapon_staggered_fire_off'), sw('Precision lines', () => S.weapons?.settings?.precision_lines ?? null, 'v_weapon_pip_prec_line_on', 'v_weapon_pip_prec_line_off'), sw('Weapon power', power('weapons'), 'v_power_set_weapons_on', 'v_power_set_weapons_off'), { ...go('Guns', 'v_set_guns_mode'), state: seat(3), words: ['Select', 'Active'] }, { ...go('Scanning', 'v_set_scan_mode'), state: seat(6), words: ['Select', 'Active'] }, PING]
-  },
-  QTM: { read: needShip(quantum), keys: [NAV, SCM, { ...go('Quantum mode', 'v_set_quantum_mode'), state: seat(8), words: ['Select', 'Active'] }, go('Engage / stop', 'v_toggle_qdrive_engagement'), go('Star map', 'v_starmap')] },
-  IFCS: {
-    read: needShip(() => { const i = I() || {}; return `<div class="big">${i.g_meter ? num(i.g_meter.current, 1) : '--'}<small>G</small></div>` + pairs({ Peak: i.g_meter ? num(i.g_meter.max, 1) + ' G' : null, Speed: fast(i.speed).join(' '), Air: num(i.atmospheric_density, 2) + ' kg/m³' }) }),
-    keys: [sw('Coupled', flag('ifcs_coupled'), 'v_ifcs_vector_decoupling_off', 'v_ifcs_vector_decoupling_on'), sw('G-safe', flag('ifcs_g_safe'), 'v_ifcs_gsafe_on', 'v_ifcs_gsafe_off'), sw('Precision aim', flag('ifcs_esp'), 'v_ifcs_toggle_esp', 'v_ifcs_toggle_esp'), sw('Proximity assist', flag('ifcs_proximity_assist'), 'v_ifcs_proximity_assist_on', 'v_ifcs_proximity_assist_off'), sw('Gravity comp.', flag('ifcs_gravity_compensation'), 'v_ifcs_gravity_compensation_on', 'v_ifcs_gravity_compensation_off'), sw('Wind comp.', flag('ifcs_wind_compensation'), 'v_ifcs_wind_compensation_on', 'v_ifcs_wind_compensation_off'), sw('Stability', flag('ifcs_stability'), 'v_ifcs_stability_on', 'v_ifcs_stability_off'), sw('Speed limiter', flag('ifcs_speed_limiter'), 'v_ifcs_speed_limiter_on', 'v_ifcs_speed_limiter_off'), go('Reset peak G', 'v_ifcs_reset_gmeter_max')]
-  },
-  SCAN: {
-    read: needShip(() => { const a = S.actor, e = a?.environment, l = V().annunciators?.radr; return '<div class="rows">' + rows([['Operator mode', MODES[a?.state?.operator_mode || 0], a?.state?.operator_mode === 6], ['Radar', P() ? P().sensors ? 'On' : 'Off' : null, P()?.sensors], ['Radar warning', l > 2 ? 'Yes' : l ? 'No' : null], ['Outside', e ? num(e.external_temperature) + ' °C' : null], ['Radiation', e ? num(e.ambient_radiation_rate, 2) : null], ['Air', e ? e.breathable_atmosphere ? 'Breathable' : 'Not safe' : null]]) + '</div>' + missing("Scan results and radar contacts aren't sent to other apps. They show on the ship's own screen.") }),
-    keys: [mode_('Scanning', 'v_set_scan_mode', 6), go('Scan', 'v_scanning_trigger_scan', { hold: 'Hold, then let go' }), PING, go('Narrow focus', 'v_inc_scan_focus_level'), go('Widen focus', 'v_dec_scan_focus_level')]
-  },
-  DIAG: { read: needShip(diagnostics), keys: [go('Flight ready', 'v_flightready'), go('Open doors', 'v_open_all_doors'), go('Close doors', 'v_close_all_doors'), GEAR] },
-  CONF: {
-    read: needShip(() => { const f = FS() || {}, yes = b => b == null ? null : b ? 'On' : 'Off'; return '<div class="rows">' + rows([['Advanced HUD in SCM', yes(f.advanced_hud_enabled_scm), f.advanced_hud_enabled_scm], ['Advanced HUD in NAV', yes(f.advanced_hud_enabled_nav), f.advanced_hud_enabled_nav], ['HUD labels', yes(f.advanced_hud_labels), f.advanced_hud_labels], ['Course prediction', yes(f.course_prediction), f.course_prediction], ['Space brake boosts', yes(f.ifcs_spacebreak_enables_boost), f.ifcs_spacebreak_enables_boost], ['Boost turns G-safe off', yes(f.ifcs_g_safe_disabled_by_boost), f.ifcs_g_safe_disabled_by_boost], ['Single PIP', yes(S.weapons?.settings?.use_single_pips), S.weapons?.settings?.use_single_pips]]) + '</div>' + missing('Rows without a button below can only be changed in the game.') }),
-    keys: [sw('Advanced HUD', () => { const f = FS(); return !f ? null : V().master_mode?.mode === 1 ? f.advanced_hud_enabled_nav : f.advanced_hud_enabled_scm }, 'v_flight_advanced_hud_on', 'v_flight_advanced_hud_off'), sw('IFCS core', flag('ifcs_core'), 'v_ifcs_core_on', 'v_ifcs_core_off'), sw('Command behavior', flag('ifcs_command_behaviour'), 'v_ifcs_command_on', 'v_ifcs_command_off'), go('Throttle mode', 'v_ifcs_throttle_swap_mode'), sw('Gimbals', () => gun('gimbals_locked')() == null ? null : !gun('gimbals_locked')(), 'v_weapon_gimbals_state_set_unlocked', 'v_weapon_gimbals_state_set_locked', ['Locked', 'Free']), sw('PIP position', gun('use_lag_pips'), 'v_weapon_pip_set_lag', 'v_weapon_pip_set_lead', ['Lead', 'Lag']), sw('Fade PIPs', gun('use_fading_pips'), 'v_weapon_pip_fade_on', 'v_weapon_pip_fade_off'), go('PIP grouping', 'v_weapon_pip_combination_type_toggle'), sw('Precision lines', gun('precision_lines'), 'v_weapon_pip_prec_line_on', 'v_weapon_pip_prec_line_off'), sw('Large symbols', gun('magnified_ui'), 'v_weapon_ui_scale_on', 'v_weapon_ui_scale_off'), sw('Staggered fire', gun('staggered_fire'), 'v_weapon_staggered_fire_on', 'v_weapon_staggered_fire_off')]
-  },
-  MINE: { mount: mountMining, keys: [] },
-  SALV: {
-    read: needShip(() => pairs({ Operator: MODES[S.actor?.state?.operator_mode || 0] }) + missing("Beam output, hull left and cargo aren't sent to other apps. Watch those in the game and use the buttons here.")),
-    keys: [mode_('Salvage mode', 'v_set_salvage_mode', 11), go('All heads', 'v_salvage_focus_all_heads'), go('Left head', 'v_salvage_focus_left'), go('Right head', 'v_salvage_focus_right'), go('Fracture', 'v_salvage_focus_fracture'), go('Disintegrate', 'v_salvage_focus_disintegrate'), go('Change modifier', 'v_salvage_cycle_modifiers_focused'), go('Beams closer', 'v_salvage_decrease_beam_spacing'), go('Beams wider', 'v_salvage_increase_beam_spacing'), go('Turn beams', 'v_salvage_toggle_beam_spacing_axis'), go('Gimbal mode', 'v_salvage_toggle_gimbal_mode'), go('Center gimbal', 'v_salvage_reset_gimbal')]
-  },
-  CREW: {
-    read: () => { const a = S.actor?.state; return !a ? '<p class="empty">This page starts once you spawn.</p>' : '<div class="rows">' + rows([['Seat', a.seat_name || 'None'], ['Role', ['None', 'Pilot', 'Gunner', 'Crew'][a.crew_role] || 'None'], ['Operator mode', MODES[a.operator_mode || 0], a.operator_mode > 1], ['Turret night vision', S.turret ? S.turret.light_amplification ? 'On' : 'Off' : null]]) + '</div>' },
-    keys: [mode_('Flight', 'v_set_flight_mode', 2), mode_('Guns', 'v_set_guns_mode', 3), mode_('Quantum', 'v_set_quantum_mode', 8), mode_('Scanning', 'v_set_scan_mode', 6), mode_('Mining', 'v_set_mining_mode', 7), mode_('Salvage', 'v_set_salvage_mode', 11), mode_('Refueling', 'v_set_refuel_mode', 9), go('Previous mode', 'v_operator_mode_cycle_back'), go('Next mode', 'v_operator_mode_cycle_forward'), go('Remote turret 1', 'v_enter_remote_turret_1'), go('Remote turret 2', 'v_enter_remote_turret_2'), go('Remote turret 3', 'v_enter_remote_turret_3')]
-  },
-  CHAR: {
-    read: () => { const a = S.actor; if (!a) return '<p class="empty">Your character shows here once you spawn.</p>';
-      const v = a.vitals || {}, s = a.state || {}, c = s.tracked_contract?.details;
+      return pairs({ Group: w.preset_name || 'None', Ready: w.weapons.filter(g => g.ready_to_fire).length + ' of ' + w.weapons.length }) + '<div class="rows">' + w.weapons.map(g => `<div class="row${g.ready_to_fire ? ' up' : ''}"><span>${g.contained_in_preset ? '&#9656; ' : ''}${esc(g.name)}</span><span>${g.ready_to_fire ? 'Ready' : g.is_powered ? 'Not ready' : 'Off'}</span></div>`).join('') + '</div>' + (S.actor?.state?.operator_mode === 5 ? missing("Missile counts and locks aren't sent to other apps.") : '') },
+    keys: [sw('Weapon power', power('weapons'), 'v_power_set_weapons_on', 'v_power_set_weapons_off'), { ...go('Guns', 'v_set_guns_mode'), state: seat(3), words: ['Select', 'Active'] }, sw('Gimbals', () => S.weapons?.settings ? !S.weapons.settings.gimbals_locked : null, 'v_weapon_gimbals_state_set_unlocked', 'v_weapon_gimbals_state_set_locked', ['Locked', 'Free']), sw('Staggered fire', gun('staggered_fire'), 'v_weapon_staggered_fire_on', 'v_weapon_staggered_fire_off')] },
+  aiming: { title: 'Decoys and aiming marks', roomy: true,
+    read: () => { const s = S.weapons?.settings; return !S.weapons ? '' : pairs({ Decoys: rounds(1), Noise: rounds(2) }) + (s ? '<div class="rows">' + rows([['Single PIP', yesNo(s.use_single_pips), s.use_single_pips]]) + '</div>' : '') },
+    keys: [sw('PIP position', gun('use_lag_pips'), 'v_weapon_pip_set_lag', 'v_weapon_pip_set_lead', ['Lead', 'Lag']), go('PIP grouping', 'v_weapon_pip_combination_type_toggle'), sw('Fade PIPs', gun('use_fading_pips'), 'v_weapon_pip_fade_on', 'v_weapon_pip_fade_off'), sw('Precision lines', gun('precision_lines'), 'v_weapon_pip_prec_line_on', 'v_weapon_pip_prec_line_off'), sw('Large symbols', gun('magnified_ui'), 'v_weapon_ui_scale_on', 'v_weapon_ui_scale_off')] },
+  scan: { title: 'Target and scanning',
+    read: needShip(() => { const a = S.actor, e = a?.environment, l = V().annunciators?.radr; return '<div class="rows">' + rows([['Operator mode', MODES[a?.state?.operator_mode || 0], a?.state?.operator_mode === 6], ['Radar', P() ? P().sensors ? 'On' : 'Off' : null, P()?.sensors], ['Radar warning', l > 2 ? 'Yes' : l ? 'No' : null], ['Outside', e ? num(e.external_temperature) + ' °C' : null], ['Radiation', e ? num(e.ambient_radiation_rate, 2) : null], ['Air', e ? e.breathable_atmosphere ? 'Breathable' : 'Not safe' : null]]) + '</div>' + missing("Targets, contacts and scan results aren't sent to other apps. They show on the ship's own screens.") }),
+    keys: [mode_('Scanning', 'v_set_scan_mode', 6), go('Scan', 'v_scanning_trigger_scan', { hold: 'Hold, then let go' }), PING, go('Narrow focus', 'v_inc_scan_focus_level'), go('Widen focus', 'v_dec_scan_focus_level'), go('Hail target', 'v_target_hail')] },
+  vitals: { title: 'You',
+    read: () => { const a = S.actor; if (!a) return '<p class="empty">Your character shows here once you spawn.</p>'; const v = a.vitals || {}, s = a.state || {};
       return bar('Health', ratio(v.health)) + bar('Oxygen', ratio(v.oxygen)) + bar('Food', ratio(v.hunger)) + bar('Water', ratio(v.thirst)) +
-        pairs({ Pulse: num(v.heart_rate) + ' bpm', Outside: num(a.environment?.external_temperature) + ' °C', Air: a.environment?.breathable_atmosphere ? 'Breathable' : 'Not safe', Balance: num(s.uec_balance), CrimeStat: s.crime_stat }) +
-        (c ? `<div><h2>${esc(c.title)} (${c.objectives_completed}/${c.objectives_total})</h2><p>${esc(c.current_objective?.text)}</p></div>` : '') },
-    keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap'), go('Flashlight', 'toggle_flashlight'), go('Helmet', 'toggleEquipHelmet'), go('Wipe visor', 'visor_wipe'), go('Wave', 'emote_wave'), go('Salute', 'emote_salute')]
-  },
-  PERF: { read: perfPage, keys: [] },
-  MAP: { mount: mountMap, keys: [go('Game star map', 'v_starmap'), go('Engage / stop jump', 'v_toggle_qdrive_engagement'), NAV] },
-  WARN: { mount: m => warnings.page(m), keys: [] },
-  LOG: { mount: mountLog, keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')] },
-  ALL: { read: null, keys: [] }
+        pairs({ Pulse: num(v.heart_rate) + ' bpm', Outside: num(a.environment?.external_temperature) + ' °C', Air: a.environment?.breathable_atmosphere ? 'Breathable' : 'Not safe', Balance: num(s.uec_balance), CrimeStat: s.crime_stat }) },
+    keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap'), go('Flashlight', 'toggle_flashlight'), go('Helmet', 'toggleEquipHelmet'), go('Wipe visor', 'visor_wipe'), go('Wave', 'emote_wave'), go('Salute', 'emote_salute')] },
+  comms: { title: 'Location and comms',
+    read: () => { const a = S.actor?.state; if (!a) return ''; const l = a.location, c = a.tracked_contract?.details;
+      return `<div class="rows">${rows((l?.hierarchy || []).map((p, i, all) => [i === all.length - 1 ? 'You are at' : i ? 'Near' : 'System', p.display_name]))}${rows([['Law', l?.jurisdiction?.display_name || 'None'], ['Armistice zone', l?.armistice_zone ? 'Yes' : 'No', l?.armistice_zone]])}</div>` +
+        (c ? `<div><b>${esc(c.title)} (${c.objectives_completed}/${c.objectives_total})</b><p>${esc(c.current_objective?.text)}</p></div>` : '') + missing("The contact list and incoming calls aren't sent to other apps.") },
+    keys: [go('Landing request', 'v_atc_request'), go('Loading area', 'v_atc_loading_area_request'), go('Docking', 'v_toggle_docking_request'), go('Hail target', 'v_target_hail'), go('FOIP channel', 'foip_cyclechannel')] },
+  seat: { title: 'Seat and crew',
+    read: () => { const a = S.actor?.state; return !a ? '' : '<div class="rows">' + rows([['Seat', a.seat_name || 'None'], ['Role', ['None', 'Pilot', 'Gunner', 'Crew'][a.crew_role] || 'None'], ['Operator mode', MODES[a.operator_mode || 0], a.operator_mode > 1], ['Turret night vision', S.turret ? S.turret.light_amplification ? 'On' : 'Off' : null]]) + '</div>' },
+    keys: [mode_('Flight', 'v_set_flight_mode', 2), mode_('Guns', 'v_set_guns_mode', 3), mode_('Quantum', 'v_set_quantum_mode', 8), mode_('Scanning', 'v_set_scan_mode', 6), mode_('Mining', 'v_set_mining_mode', 7), mode_('Salvage', 'v_set_salvage_mode', 11), mode_('Refueling', 'v_set_refuel_mode', 9), go('Previous mode', 'v_operator_mode_cycle_back'), go('Next mode', 'v_operator_mode_cycle_forward'), go('Remote turret 1', 'v_enter_remote_turret_1'), go('Remote turret 2', 'v_enter_remote_turret_2'), go('Remote turret 3', 'v_enter_remote_turret_3')] },
+  warnings: { title: 'Warnings', mount: m => warnings.page(m) },
+  systems: { title: 'Systems', read: needShip(() => bar('Hull', V().health, .4) + '<div class="rows">' + systems().map(([n, kind, word]) => `<div class="row ${kind}"><span>${n}</span><span>${word}</span></div>`).join('') + '</div>') },
+  parts: { title: 'Doors and moving parts', roomy: true,
+    read: needShip(() => { const d = V().doors, s = F()?.state || {}; return '<div class="rows">' + rows([['Doors', d && ['Unknown', 'Open', 'Closed'][d.open_state] + ', ' + ['unknown', 'unlocked', 'locked'][d.lock_state]], ['Landing gear', s.gear ? deployed('gear') : null], ['VTOL', s.vtol ? deployed('vtol') : null], ['Wings', s.transformation ? deployed('transformation') : null]]) + '</div>' + missing("Health, wear and heat of single parts, and Repair All, aren't open to other apps.") }),
+    keys: [go('Flight ready', 'v_flightready'), GEAR, go('Open doors', 'v_open_all_doors'), go('Close doors', 'v_close_all_doors')] },
+  rate: { title: 'Frame rate', read: PERF.rate }, frame: { title: 'Time per frame', read: PERF.frame }, server: { title: 'Server', roomy: true, read: PERF.server }, link: { title: 'Connection', roomy: true, read: PERF.link }
 };
+// panels: made of PANELS, in columns that fill the screen. fill: its own layout, zoomed until it fills the screen.
+// scroll: a list, only made larger on a large screen. The others look after their own size.
+const PAGES = {
+  SHIP: { fill: true, mount: mountShip, read: () => V() ? '' : '<p class="empty">Take a pilot seat to see this page.</p>', keys: [] },
+  FLT: { panels: ['flight', 'landing', 'assists', 'quantum', 'controls'] },
+  PWR: { own: true, mount: mountPower, keys: [], read: () => !V() ? '<p class="empty">Take a pilot seat to see this page.</p>' : P() ? '' : '<p class="empty">No power data for this vehicle.</p>' },
+  WPN: { panels: ['weapons', 'aiming', 'scan'] },
+  CHAR: { panels: ['vitals', 'comms', 'seat'] },
+  MAP: { mount: mountMap, keys: [go('Game star map', 'v_starmap'), go('Engage / stop jump', 'v_toggle_qdrive_engagement'), NAV] },
+  MINE: { fill: true, mount: mountMining, keys: [] },
+  WARN: { panels: ['warnings', 'parts', 'systems'] },
+  LOG: { scroll: true, mount: mountLog, keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')] },
+  PERF: { panels: ['rate', 'frame', 'server', 'link'] },
+  ALL: { scroll: true, read: null, keys: [] }
+};
+for (const p of Object.values(PAGES)) p.keys ||= p.panels.flatMap(n => PANELS[n].keys || []);
+// Pages that are now part of another one, so that a device set to one of them still opens the right page.
+const JOINED = { SYS: 'PWR', SELF: 'SHIP', SHLD: 'SHIP', DIAG: 'SHIP', IFCS: 'FLT', QTM: 'FLT', CONF: 'FLT', TGT: 'WPN', SCAN: 'WPN', COM: 'CHAR', CREW: 'CHAR', SALV: 'MINE' };
 
 /* ---------- actions ---------- */
 // These need a deliberate press-and-hold.
@@ -1760,9 +1737,12 @@ const pretty = n => n.replace(/^(v|pc)_/, '').replace(/^(ifcs|emote|weapon|salva
 /* ---------- MFDs ---------- */
 let mfds = [], tallBefore, oneBefore;
 const single = () => lone || store.get('count', 0) === -1;
-const known = p => PAGES[p] ? p : p === 'SYS' ? 'PWR' : 'FLT'; // SYS is the old name of PWR
+const known = p => PAGES[p] ? p : JOINED[p] || 'FLT';
 // A window of its own keeps its page for itself; everything else on this device shares one list.
-const saved = () => { if (lone) { let p; try { p = sessionStorage.getItem('page') } catch {} return [known(p || (query.get('single') || 'SELF').toUpperCase())] } return Object.assign(['FLT', 'SHLD', 'PWR'], store.get('pages', [])).map(known) };
+const saved = () => { if (lone) { let p; try { p = sessionStorage.getItem('page') } catch {} return [known(p || (query.get('single') || 'SHIP').toUpperCase())] } 
+  // Two pages that were joined into one would show it twice, so the second gives way to a page that isn't open yet.
+  const want = Object.assign(['FLT', 'SHIP', 'PWR'], store.get('pages', [])), out = want.map(known);
+  return out.map((p, i) => p !== want[i] && out.indexOf(p) !== i ? ['FLT', 'WPN', 'SHIP', 'PWR', 'CHAR'].find(q => !out.includes(q)) : p) };
 function choose(i, id) {
   if (lone) { try { sessionStorage.setItem('page', id) } catch {} return }
   const s = saved(); s[i] = id; store.set('pages', s); report();
@@ -1786,13 +1766,13 @@ let menuFor;
 function openMenu(m) {
   menuFor = m;
   custom.menu(m);
-  for (const [box, ids] of [['inGame', IN_GAME], ['extra', ORDER.filter(id => !IN_GAME.includes(id) && !custom.is(id))]])
-    $(box).replaceChildren(...ids.map(id => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = `${TITLES[id]}<small>${id}</small>`; b.setAttribute('aria-pressed', id === m.page); b.onclick = () => { $('menu').close(); m.show(id) }; return b }));
+  $('pageList').replaceChildren(...ORDER.filter(id => !custom.is(id)).map(id => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = `${TITLES[id]}<small>${HOLDS[id] || id}</small>`; b.setAttribute('aria-pressed', id === m.page); b.onclick = () => { $('menu').close(); m.show(id) }; return b }));
   $('menu').showModal();
 }
-const TITLES = { SHIP: 'Ship overview', FLT: 'Flight', LOG: 'Trip log', WARN: 'Warnings', PERF: 'Performance', PWR: 'Power management', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
-const IN_GAME = ['SELF', 'TGT', 'PWR', 'SHLD', 'WPN', 'IFCS', 'SCAN', 'COM', 'DIAG', 'CONF']; // the game's own MFD views, as of Alpha 5.0
-const ORDER = [...IN_GAME, ...Object.keys(PAGES).filter(p => !IN_GAME.includes(p))]; // the player's own pages come before these once the hub has sent them
+const TITLES = { SHIP: 'Ship overview', FLT: 'Flight', PWR: 'Power', WPN: 'Weapons', CHAR: 'Crew', MAP: 'Star map', MINE: 'Mining', WARN: 'Warnings', LOG: 'Trip log', PERF: 'Performance', ALL: 'All actions' };
+// What the page list says under a page that holds several of the game's screens.
+const HOLDS = { SHIP: 'Self status, shields, diagnostics', FLT: 'IFCS, quantum, configuration', WPN: 'Weapon config, target, scanning', CHAR: 'Character, comms, crew seat', MINE: 'Mining, salvage', WARN: 'Warnings, systems, doors' };
+const ORDER = Object.keys(PAGES); // the player's own pages come before these once the hub has sent them
 const LAMPS_L = ['pwr', 'wpn', 'thr', 'shld', 'cool'], LAMPS_R = ['qdrv', 'radr', 'prox', 'hit', 'misl'];
 const lamp = l => `<div class="lamp" data-lamp="${l}">${l === 'qdrv' ? 'QTM' : l.toUpperCase()}</div>`;
 // Styles by ship: name, maker, where the warning lamps sit, and the ships that have these screens, as parts of their class names.
@@ -1830,11 +1810,20 @@ const skin = () => style() === 'plain' ? 'plain' : 'hornet';
 function openPage(m, id) {
   custom.leave(m, id); m.page = id;
   const p = PAGES[id];
-  m.view.replaceChildren(); m.view.scrollTop = 0; m.keys = []; m.last = null; m.read = null;
+  m.view.replaceChildren(); m.view.removeAttribute('style'); m.scroll.scrollTop = 0; m.keys = []; m.last = null; m.read = null; m.reads = []; m.arrange = null; m.fitted = '';
   p.mount?.(m);
   if (p.read) { m.read = document.createElement('div'); m.read.className = 'read'; m.view.append(m.read) }
-  const add = defs => { if (!defs.length) return; const g = document.createElement('div'); g.className = 'keys'; for (const d of defs) { const k = makeKey(d); g.append(k); m.keys.push(k) } m.view.append(g) };
-  if (id === 'ALL') {
+  const keysOf = defs => { const g = document.createElement('div'); g.className = 'keys'; for (const d of defs) { const k = makeKey(d); g.append(k); m.keys.push(k) } return g }, add = defs => { if (defs.length) m.view.append(keysOf(defs)) };
+  if (p.panels) {
+    const board = document.createElement('div'); board.className = 'board'; m.view.append(board);
+    m.panels = p.panels.map(n => {
+      const { title, read, keys, mount, roomy } = PANELS[n], el = document.createElement('section'); el.className = roomy ? 'block roomy' : 'block'; el.innerHTML = `<h2>${title}</h2>`;
+      mount?.({ view: el, keys: m.keys });
+      if (read) { const box = document.createElement('div'); box.className = 'read'; el.append(box); m.reads.push({ read, box, last: null }) }
+      if (keys) el.append(keysOf(keys)); return el;
+    });
+    m.arrange = (w, h) => pack(board, m.panels, w, h);
+  } else if (id === 'ALL') {
     const groups = {};
     for (const a of actions.values()) (groups[a.category] ||= []).push(a);
     if (!actions.size) m.view.innerHTML = '<p class="empty">No actions yet. Check that Game Telemetry Actions is set to Yes in the game.</p>';
@@ -1855,9 +1844,56 @@ function markPage(m) {
   for (const t of m.tabs.children) t.setAttribute('aria-pressed', t.dataset.page === m.page);
   const now = [...m.tabs.children].find(t => t.dataset.page === m.page); if (now) { m.tabs.scrollTop = now.offsetTop - m.tabs.offsetTop - m.tabs.clientHeight / 2; m.tabs.scrollLeft = now.offsetLeft - m.tabs.offsetLeft - m.tabs.clientWidth / 2 }
 }
+// Spreads the keys of a group evenly over its rows, so that none is left alone on the last one.
+function even(box) {
+  for (const g of box.querySelectorAll('.keys')) {
+    const keys = [...g.children], n = keys.length, rows = Math.ceil(n / Math.max(1, Math.floor((g.clientWidth + 7) / 105))), each = Math.floor(n / rows), more = n % rows;
+    let row = 0, left = 0, size;
+    for (const k of keys) { if (!left) left = size = each + (row++ < more ? 1 : 0); left--; k.style.flexBasis = `calc(${100 / size}% - 7px)` }
+  }
+}
+// Puts panels in the number of columns that makes the page shortest and gives that height.
+function pack(board, panels, w, h) {
+  let best;
+  for (let n = 1, gap = 10; n <= panels.length && (n === 1 || (w - gap * (n - 1)) / n >= 270); n++) {
+    const col = document.createElement('div'); col.className = 'stackcol'; col.style.flex = `0 0 ${(w - gap * (n - 1)) / n}px`; col.append(...panels); board.replaceChildren(col); even(col);
+    col.style.alignSelf = 'start'; const tall = panels.map(p => p.offsetHeight + gap);
+    // The panels keep their order, so the best split is found by raising the height until n columns are enough.
+    const split = most => { const out = [[]]; let sum = 0; tall.forEach((t, i) => { if (sum && sum + t > most) { out.push([]); sum = 0 } out[out.length - 1].push(i); sum += t }); return out };
+    const sums = []; for (let a = 0; a < tall.length; a++) for (let b = a, s = 0; b < tall.length; b++) sums.push(s += tall[b]);
+    const most = sums.sort((a, b) => a - b).find(s => s >= Math.max(...tall) && split(s).length <= n);
+    if (!best || most < best.most - 1) best = { most, sets: split(most) };
+    if (h && best.most <= h) break; // fewer columns are easier to read
+  }
+  board.replaceChildren(...best.sets.map(set => { const c = document.createElement('div'); c.className = 'stackcol'; c.append(...set.map(i => panels[i])); return c })); even(board);
+  return best.most;
+}
+// Makes a page as large as fits its screen. Sizes are tried at the width the page would have, before any zoom, because
+// browsers don't agree on what a zoomed box measures. What doesn't fit even at the smallest size is scrolled.
+function fit(m) {
+  const p = PAGES[m.page], view = m.scroll, box = m.view, css = getComputedStyle(view);
+  if (!(p.panels || p.fill || p.scroll) || !view.clientWidth) return;
+  view.style.overflowY = 'hidden'; const W = view.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight), H = view.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom); view.style.overflowY = '';
+  const at = m.scroll.scrollTop, set = (z, w = W) => { box.style.width = w / z + 'px'; box.style.minHeight = H / z + 'px'; box.style.zoom = z };
+  if (p.scroll) return set(Math.max(1, Math.min(2.4, W / 900, H / 640)));
+  const fits = z => { box.style.zoom = 1; box.style.minHeight = 0; box.style.flex = 'none'; box.style.width = W / z + 'px'; const made = m.arrange?.(W / z, H / z); return (typeof made === 'number' ? made - 10 : box.scrollHeight) <= H / z };
+  let low = m.page === 'SHIP' ? .8 : .9, high = 3.4; // the overview loses most when part of it is out of sight
+  if (fits(low)) { for (let i = 0; i < 6; i++) { const z = (low + high) / 2; if (fits(z)) low = z; else high = z } } else low = 1;
+  low = Math.floor(low * 100) / 100; fits(low); box.style.flex = '';
+  // A page that scrolls loses the width of the scroll bar.
+  set(low); if (view.scrollHeight > view.clientHeight + 1 && low <= 1) { const w = view.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight); m.arrange?.(w, 0); set(1, w) }
+  m.scroll.scrollTop = at;
+}
+const refit = () => mfds.forEach(m => { m.fitted = ''; paint(m) });
+document.fonts?.addEventListener('loadingdone', refit); // letters of another style have other widths
 function paint(m) {
+  for (const r of m.reads) { const h = r.read(); if (h !== r.last) { r.box.innerHTML = h; r.last = h } }
   if (m.read) { const h = PAGES[m.page].read(); if (h !== m.last) { m.read.innerHTML = h; m.last = h } }
   for (const k of m.keys) k.update();
+  // Fit again when the page gets other contents, and when longer text no longer fits.
+  const kind = [!!V(), V()?.class_name, !!S.weapons, !!S.actor, !!S.game?.debug, actionsVersion, m.scroll.clientWidth, m.scroll.clientHeight, m.view.querySelectorAll('.block .row').length].join(), now = Date.now();
+  if (kind !== m.fitted) { m.fitted = kind; m.checked = now; fit(m) }
+  else if (now - m.checked > 500) { m.checked = now; if (m.scroll.scrollHeight > m.scroll.clientHeight + 2 && +m.view.style.zoom > 1) fit(m) }
 }
 function layout() {
   const w = innerWidth, h = innerHeight, tall = h > w, one = single();
@@ -1866,7 +1902,7 @@ function layout() {
   $('deck').style.grid = tall ? `repeat(${n},minmax(0,1fr)) / minmax(0,1fr)` : `minmax(0,1fr) / repeat(${n},minmax(0,1fr))`;
   // On a big screen the frame, its lamps, title and page keys grow with the display; pages do their own sizing.
   document.documentElement.style.setProperty('--big', Math.max(1, Math.min(2.4, (tall ? w : w / n) / 900, (tall ? h / n : h) / 640)).toFixed(2));
-  if (mfds.length === n && tall === tallBefore && one === oneBefore) return;
+  if (mfds.length === n && tall === tallBefore && one === oneBefore) return refit();
   tallBefore = tall; oneBefore = one;
   const pages = saved();
   $('deck').replaceChildren(); mfds = [];
@@ -1874,14 +1910,14 @@ function layout() {
     const el = document.createElement('section'); el.className = 'mfd'; el.setAttribute('aria-label', 'Display ' + (i + 1));
     el.dataset.side = !tall && n > 1 && i === 0 ? 'left' : 'right';
     const lamps = n === 1 ? [...LAMPS_L, ...LAMPS_R] : i === 0 ? LAMPS_L : i === n - 1 ? LAMPS_R : [];
-    el.innerHTML = `<div class="strip">${lamps.map(lamp).join('')}</div><div class="view"></div><div class="foot"><button class="step" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><button class="title" aria-label="All pages"></button><button class="step" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button></div><nav class="tabs"></nav>`;
-    const m = { el, view: el.querySelector('.view'), tabs: el.lastChild, title: el.querySelector('.title') };
+    el.innerHTML = `<div class="strip">${lamps.map(lamp).join('')}</div><div class="view"><div class="page"></div></div><div class="foot"><button class="step" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><button class="title" aria-label="All pages"></button><button class="step" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button></div><nav class="tabs"></nav>`;
+    const m = { el, view: el.querySelector('.page'), scroll: el.querySelector('.view'), tabs: el.lastChild, title: el.querySelector('.title') };
     m.show = id => { openPage(m, id); choose(i, id) };
     el.querySelectorAll('.foot .step').forEach((b, k) => b.onclick = () => step(m, k ? 1 : -1));
     m.title.onclick = () => openMenu(m);
     let x0 = null, y0;
-    m.view.addEventListener('touchstart', e => { x0 = e.touches.length === 1 && !e.target.closest('[data-drag],[data-pan]') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY }, { passive: true });
-    m.view.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 != null) swipe(m, t.clientX - x0, t.clientY - y0); x0 = null });
+    m.scroll.addEventListener('touchstart', e => { x0 = e.touches.length === 1 && !e.target.closest('[data-drag],[data-pan]') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY }, { passive: true });
+    m.scroll.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 != null) swipe(m, t.clientX - x0, t.clientY - y0); x0 = null });
     fillTabs(m); $('deck').append(el); mfds.push(m); openPage(m, pages[i]);
   }
 }
@@ -1909,7 +1945,7 @@ function header() {
   // Every style but Plain has its own color unless one was picked.
   if (skin() === 'hornet' && !store.get('theme', '')) root.style.removeProperty('--accent'); else root.style.setProperty('--accent', THEMES[theme]);
   root.toggleAttribute('data-demo', !!S.link?.demo);
-  const look = style(); if (root.dataset.look !== look) { root.dataset.look = look; root.dataset.lamps = STYLES[look][2]; root.dataset.skin = skin(); for (const f of balls.wake) f() } // the star map is a drawing, so it needs the new colors
+  const look = style(); if (root.dataset.look !== look) { root.dataset.look = look; root.dataset.lamps = STYLES[look][2]; root.dataset.skin = skin(); refit(); for (const f of balls.wake) f() } // the star map is a drawing, so it needs the new colors
 }
 
 function gate(lost) {
@@ -1967,7 +2003,7 @@ function tap({ kind, id, x, y, by }) {
     if (t.moved) {
       if (kind !== 'up') return;
       if (performance.now() - t.when < 60) glide(t);
-      const m = mfds.find(m => m.view.contains(t.at)); if (m && !t.at.closest('[data-pan]')) swipe(m, x - t.x0, y - t.y0); return;
+      const m = mfds.find(m => m.scroll.contains(t.at)); if (m && !t.at.closest('[data-pan]')) swipe(m, x - t.x0, y - t.y0); return;
     }
     fire(t.el, kind === 'up' ? 'pointerup' : 'pointercancel');
     if (kind !== 'up' || !t.el?.isConnected) return;
@@ -2091,7 +2127,7 @@ function setup(d) {
   box.className = 'setup';
   const name = document.createElement('input'); name.type = 'text'; name.maxLength = 40; name.value = d.name;
   const screens = list([[0, 'Automatic'], [-1, 'One MFD filling the window'], [1, '1'], [2, '2'], [3, '3']], d.view.screens ?? 0);
-  const now = Object.assign(['FLT', 'SHLD', 'PWR'], d.view.pages), pages = now.map(p => list(ORDER.map(id => [id, TITLES[id]]), known(p)));
+  const now = Object.assign(['FLT', 'SHIP', 'PWR'], d.view.pages), pages = now.map(p => list(ORDER.map(id => [id, TITLES[id]]), known(p)));
   const trio = document.createElement('div'); trio.className = 'trio'; trio.append(...pages.map((p, i) => field('Screen ' + (i + 1), p)));
   const fit = () => pages.forEach((p, i) => p.parentNode.hidden = i >= (+screens.value === 0 ? 3 : Math.abs(+screens.value)));
   screens.onchange = fit; fit();
