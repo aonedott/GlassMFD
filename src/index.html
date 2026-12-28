@@ -154,6 +154,20 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .about [aria-expanded] span:first-child::before{content:"+";display:inline-block;width:1.1em;color:var(--accent)} .about [aria-expanded=true] span:first-child::before{content:"\2212"} .fold{padding-left:1.1em}
 .find input{-webkit-appearance:none;appearance:none} .chips{display:flex;flex-wrap:wrap;gap:6px} .chips .act{min-height:44px;padding:4px 12px} .chips .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
 
+/* ship overview: readings either side of the ship, or under it where there is no room */
+.over{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:10px;container-type:inline-size}
+.over .states{display:flex;flex-wrap:wrap;gap:6px;justify-content:center} .over .states span{flex:0 1 auto;min-width:58px;padding:4px 8px;text-align:center;font-size:13px;line-height:1.2;border:1px solid var(--edge);border-radius:min(var(--r,3px),8px);color:var(--dim);text-transform:var(--case,none)}
+.over .states .on{background:var(--accent);border-color:var(--accent);color:var(--ink)} .over .states .busy{border-color:var(--caution);color:var(--caution)}
+.around{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"mid mid" "left right";gap:12px 22px}
+.around .mid{grid-area:mid;min-width:0;display:grid;align-content:center;justify-items:center} .around .left{grid-area:left} .around .right{grid-area:right} .around :is(.left,.right){display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:9px;min-width:0}
+.mid .course{padding:1px 14px;border:2px solid var(--accent);color:var(--accent);font-size:19px;font-weight:600;line-height:1.3} .mid .tape{max-width:440px;margin-top:4px} .mid .doing{color:var(--accent);letter-spacing:.08em;text-transform:var(--case,none)}
+.scene{display:block;width:100%;max-height:56vh} .scene path{stroke-linejoin:round} .scene .cut{fill:var(--key);stroke:var(--accent);stroke-width:.7} .scene .off{fill:var(--accent);fill-opacity:.1;stroke:var(--accent);stroke-opacity:.35;stroke-width:.4} .scene .lit{fill:var(--accent)} .scene .low{fill:var(--caution)} .scene .bad{fill:var(--danger)}
+.meter{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px 6px} .meter span{color:var(--dim);font-size:14px;text-transform:var(--case,none)} .meter b{font-weight:500;font-size:19px;line-height:1.1;white-space:nowrap} .meter b small{color:var(--dim);font-size:13px;font-weight:400}
+.meter.main{grid-template-columns:1fr} .meter.main b{font-size:clamp(32px,9cqi,46px);line-height:1;font-weight:600;color:var(--accent)}
+.meter u{grid-column:1/-1;height:7px;background:var(--key);overflow:hidden} .meter.main u{height:12px} .meter u i{display:block;height:100%;background:var(--accent)} .meter.low u i{background:var(--caution)} .meter.bad u i{background:var(--danger)} .meter.low b{color:var(--caution)} .meter.bad b{color:var(--danger)}
+@container (max-width:330px){.around{column-gap:16px} .meter:not(.main) small{display:none} .meter span{font-size:13px;letter-spacing:0}}
+@container (min-width:600px){.around{grid-template-columns:minmax(120px,1fr) minmax(0,3.6fr) minmax(120px,1fr);grid-template-areas:"left mid right"} .meter.main b{font-size:clamp(34px,5.4cqi,56px)}}
+
 .log{display:grid;gap:14px;container-type:inline-size} .log .stack{min-width:0} .log .pairs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))} .log .rows{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))} .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} .seg .act{min-height:46px;padding:0 4px} .seg .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
 .take{color:var(--dim)} .take b{font-size:clamp(28px,11cqi,54px);line-height:1.1;font-weight:600;color:var(--accent);margin-right:4px} .date{color:var(--text)}
 .entry{width:100%;align-items:center;justify-content:flex-start;text-align:left} button.entry{background:none;border-width:0 0 1px;border-style:solid;min-height:48px}
@@ -536,6 +550,90 @@ function shields() {
   const middle = ship ? `<g class="hull" transform="translate(150 130) scale(.94)"><path d="${ship[1]}"/><path class="in" d="${ship[2]}"/></g>` :
     `<text x="150" y="134" font-size="42" font-weight="600" style="fill:var(--accent)">${level}</text><text class="soft" x="150" y="156" font-size="15">${n ? 'shields' : 'no shields'}</text>`;
   return `<svg class="dial" viewBox="-36 -18 372 296" role="img" aria-label="${esc(V().name)}, shields ${level}">${g}${middle}</svg>` + (ship ? n ? bar('Shields', s.level) : missing('This one has no shields.') : '') + bar('Hull', V().health, .4);
+}
+
+/* ---------- ship overview ---------- */
+// The ship from behind and a little above, inside its ring of shields. x is to starboard, y to the nose and z up, in the units of ships.js.
+const TILT = 21 * Math.PI / 180, AWAY = 560, RING = 126, LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const seen = (x, y, z) => { const s = AWAY / (AWAY + y * Math.cos(TILT) - z * Math.sin(TILT)); return (x * s).toFixed(1) + ' ' + (-(y * Math.sin(TILT) + z * Math.cos(TILT)) * s).toFixed(1) };
+const flat = path => { // the closed shapes of an outline as lists of points
+  const shapes = []; let x = 0, y = 0;
+  for (const [, c, n] of path.matchAll(/([Mlz])([^Mlz]*)/g)) (n.match(/-?\d*\.?\d+/g) || []).forEach((v, i, all) => {
+    if (i % 2) return; const first = c === 'M' && !i; if (first) shapes.push([]);
+    x = first ? +v : x + +v; y = first ? +all[i + 1] : y + +all[i + 1]; shapes[shapes.length - 1].push([x, y]);
+  });
+  return shapes;
+};
+const solids = new Map();
+// ships.js has the shape from above and the heights along and across the ship. Together they give a slice every few feet;
+// each is filled, so drawing them from the nose back hides what is behind.
+function solid(ship) {
+  if (!ship) return `<path class="cut" d="M${[[0, 80], [55, -60], [0, -35], [-55, -60]].map(([x, y]) => seen(x, y, 0)).join('L')}z"/>`; // an unknown ship gets an arrow that points forward
+  if (solids.has(ship)) return solids.get(ship);
+  const shapes = flat(ship[1]), all = shapes.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), tall = ship[3], mid = tall / 2, steps = 56, fit = Math.min(1, 76 / tall); // a very tall ship is drawn smaller, to stay inside the ring
+  const at = (line, t, top) => { const n = line.length / 2, f = Math.max(0, Math.min(n - 1, t * n - .5)), i = Math.floor(f), v = k => LETTERS.indexOf(line[Math.min(k, n - 1) * 2 + top]) / 63; return (v(i) + (v(i + 1) - v(i)) * (f - i)) * tall - mid };
+  let out = '';
+  for (let k = 0; k < steps; k++) {
+    const y = y0 + (k + .5) / steps * (y1 - y0), cuts = [];
+    for (const s of shapes) s.forEach(([ax, ay], i) => { const [bx, by] = s[(i + 1) % s.length]; if (ay <= y !== by <= y) cuts.push(ax + (y - ay) / (by - ay) * (bx - ax)) });
+    cuts.sort((a, b) => a - b);
+    let d = '';
+    for (let i = 0; i + 1 < cuts.length; i += 2) {
+      const [a, b] = [cuts[i], cuts[i + 1]], n = Math.max(2, Math.ceil((b - a) / 3)), top = [], low = [];
+      for (let j = 0; j <= n; j++) {
+        const x = a + (b - a) * j / n, along = (y - y0) / (y1 - y0), across = (x - x0) / (x1 - x0);
+        let h = Math.min(at(ship[4], along, 1), at(ship[5], across, 1)), l = Math.max(at(ship[4], along, 0), at(ship[5], across, 0));
+        if (h < l) h = l = (h + l) / 2;
+        top.push(seen(x * fit, -y * fit, h * fit)); low.unshift(seen(x * fit, -y * fit, l * fit));
+      }
+      d += 'M' + top.concat(low).join('L') + 'z';
+    }
+    if (d) out += `<path class="cut" d="${d}"/>`;
+  }
+  solids.set(ship, out); return out;
+}
+// Where each shield face sits, in degrees from the nose to starboard. The game sends front, back, left, right.
+const SIDES = { 4: [['Front', 0], ['Rear', 180], ['Left', 270], ['Right', 90]], 2: [['Front', 0], ['Rear', 180]], 1: [['All round', 0]] };
+const weak = v => v < .25 ? 'bad' : v < .5 ? 'low' : '';
+function ring(faces) {
+  const sides = SIDES[faces.length] || [], far = [], near = [], n = sides.length === 4 ? 13 : 52 / (sides.length || 1), wide = sides.length === 4 ? 78 : sides.length === 2 ? 170 : 360;
+  const p = (deg, z) => { const t = deg * Math.PI / 180; return seen(RING * Math.sin(t), RING * Math.cos(t), z) };
+  sides.forEach(([, turn], f) => {
+    const v = Math.max(0, Math.min(1, faces[f] ?? 0)), lit = v > .01 ? Math.max(1, Math.round(v * n)) : 0;
+    // The strength that is left stays in the middle of the face, as on the Shields page.
+    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2)), on = new Set(order.slice(0, lit));
+    for (let i = 0; i < n; i++) {
+      const a = turn - wide / 2 + i * wide / n, b = a + wide / n * .86, m = (a + b) / 2;
+      (Math.cos(m * Math.PI / 180) > 0 ? far : near).push(`<path class="${on.has(i) ? weak(v) || 'lit' : 'off'}" d="M${p(a, 13)}L${p(m, 13)}L${p(b, 13)}L${p(b, -13)}L${p(m, -13)}L${p(a, -13)}z"/>`);
+    }
+  });
+  return [far.join(''), near.join('')];
+}
+const meter = (name, value, v, kind = '', unit = '') => value == null ? '' : `<div class="meter ${kind}"><span>${name}</span><b>${value}${unit && ` <small>${unit}</small>`}</b>${v == null ? '' : `<u><i style="width:${Math.max(0, Math.min(1, v)) * 100}%"></i></u>`}</div>`;
+function mountShip(m) {
+  const box = document.createElement('div'); box.className = 'over';
+  box.innerHTML = '<div class="states"></div><div class="around"><div class="left"></div><div class="mid"><b class="course"></b><div></div><span class="doing"></span><svg class="scene" viewBox="-138 -66 276 142" role="img"><g></g><g></g><g></g></svg></div><div class="right"></div></div>';
+  const q = s => box.querySelector(s), html = new Map(), put = (el, h) => { if (html.get(el) !== h) { html.set(el, h); el.innerHTML = h } };
+  const scene = q('.scene'), [far, middle, near] = scene.children;
+  const chip = (name, on) => on == null ? '' : `<span class="${on === 'busy' ? 'busy' : on ? 'on' : ''}">${name}</span>`;
+  m.view.append(box);
+  m.keys.push({ update() {
+    const v = V(); box.hidden = !v; if (!v) return;
+    const i = I() || {}, d = v.doors, s = v.shields || {}, faces = s.faces || [], sides = SIDES[faces.length] || [], w = S.weapons, climb = i.vertical_speed_indicator, h = i.heading;
+    const count = t => w ? w.countermeasures.filter(c => c.type === t).reduce((a, c) => a + c.amount, 0) : null;
+    put(q('.states'), chip('Gear', moving('gear')()) + chip('VTOL', moving('vtol')()) + chip('Doors open', d?.open_state ? d.open_state === 1 : null) + chip('Locked', d?.lock_state ? d.lock_state === 2 : null) + chip('Lights', v.lights_enabled));
+    const order = faces.length === 4 ? [0, 3, 1, 2] : faces.length === 2 ? [0, 1] : [], fuel = x => x < .25 ? 'bad' : '';
+    put(q('.left'), (sides.length ? meter('Shields', pct(s.level), s.level, 'main ' + weak(s.level)) : meter('Shields', 'None')) + order.map(f => meter(sides[f][0], pct(faces[f]), faces[f], weak(faces[f]))).join('') + meter('Hull', v.health == null ? null : pct(v.health), v.health, v.health < .4 ? 'bad' : '') +
+      (P() && sides.length ? `<div class="states">${chip('Gen', P().shield_generators)}${chip('Emit', P().shield_emitters)}</div>` : ''));
+    const [speed, unit] = fast(i.speed);
+    put(q('.right'), meter('Speed', speed, null, 'main', unit) + meter('Climb', climb == null ? null : (Math.round(climb) ? climb > 0 ? '\u25b2 ' : '\u25bc ' : '') + num(Math.abs(climb)), null, '', 'm/s') + meter('G-force', i.g_meter ? num(i.g_meter.current, 1) : null) +
+      meter('Hydrogen', i.hydrogen_fuel == null ? null : pct(i.hydrogen_fuel), i.hydrogen_fuel, fuel(i.hydrogen_fuel)) + meter('Quantum', i.quantum_fuel == null ? null : pct(i.quantum_fuel), i.quantum_fuel, fuel(i.quantum_fuel)) + meter('Boost', i.boost ? pct(i.boost.reserves) : null, i.boost?.reserves, fuel(i.boost?.reserves)) + meter('Decoys', count(1)) + meter('Noise', count(2)));
+    const course = q('.course'); course.hidden = h == null; put(course, h == null ? '' : String(Math.round(h) % 360).padStart(3, '0')); put(course.nextElementSibling, tape(h));
+    put(q('.doing'), [v.master_mode && ['', 'NAV', 'SCM', 'Stealth'][v.master_mode.mode], MODES[S.actor?.state?.operator_mode || 1]].filter(x => x && x !== 'None').join(' '));
+    const [a, b] = ring(faces); put(far, a); put(near, b); put(middle, solid(outline(v.class_name)));
+    scene.setAttribute('aria-label', `${v.name}, shields ${sides.length ? pct(s.level) : 'none'}`);
+  } });
 }
 
 function quantum() {
@@ -1359,6 +1457,7 @@ const PAGES = {
       return `<div class="rows">${rows((l?.hierarchy || []).map((p, i, all) => [i === all.length - 1 ? 'You are at' : i ? 'Near' : 'System', p.display_name]))}${rows([['Law', l?.jurisdiction?.display_name || 'None'], ['Armistice zone', l?.armistice_zone ? 'Yes' : 'No', l?.armistice_zone], ['CrimeStat', a.crime_stat]])}</div>` + missing("The contact list and incoming calls aren't sent to other apps.") },
     keys: [go('Landing request', 'v_atc_request'), go('Loading area', 'v_atc_loading_area_request'), go('Docking', 'v_toggle_docking_request'), go('Hail target', 'v_target_hail'), go('FOIP channel', 'foip_cyclechannel')]
   },
+  SHIP: { mount: mountShip, read: () => V() ? '' : '<p class="empty">Take a pilot seat to see this page.</p>', keys: [sw('Shields', power('shield_generators'), 'v_power_set_shields_on', 'v_power_set_shields_off'), SCM, NAV, GEAR, LIGHTS] },
   FLT: {
     read: needShip(() => { const i = I() || {}; return `<div class="big">${fast(i.speed)[0]}<small>${fast(i.speed)[1]}</small></div>` + tape(i.heading) +
       pairs({ 'Above ground': i.radar_altitude ? dist(i.radar_altitude) : '--', Altitude: i.altitude == null ? null : dist(i.altitude), Climb: num(i.vertical_speed_indicator) + ' m/s', 'G (peak)': i.g_meter ? num(i.g_meter.current, 1) + ' (' + num(i.g_meter.max, 1) + ')' : null }) +
@@ -1489,7 +1588,7 @@ function openMenu(m) {
     $(box).replaceChildren(...ids.map(id => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = `${TITLES[id]}<small>${id}</small>`; b.setAttribute('aria-pressed', id === m.page); b.onclick = () => { $('menu').close(); m.show(id) }; return b }));
   $('menu').showModal();
 }
-const TITLES = { FLT: 'Flight', LOG: 'Trip log', WARN: 'Warnings', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
+const TITLES = { SHIP: 'Ship overview', FLT: 'Flight', LOG: 'Trip log', WARN: 'Warnings', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
 const IN_GAME = ['SELF', 'TGT', 'PWR', 'SHLD', 'WPN', 'IFCS', 'SCAN', 'COM', 'DIAG', 'CONF']; // the game's own MFD views, as of Alpha 5.0
 const ORDER = [...IN_GAME, ...Object.keys(PAGES).filter(p => !IN_GAME.includes(p))];
 const LAMPS_L = ['pwr', 'wpn', 'thr', 'shld', 'cool'], LAMPS_R = ['qdrv', 'radr', 'prox', 'hit', 'misl'];
