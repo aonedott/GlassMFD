@@ -1,5 +1,6 @@
 **New in this version**
 - Power has a drop-down under each heading, and under Output for the power plants, to pick the parts you have really fitted. Pips, output, IR and EM then follow your loadout. It lists the parts that fit your ship, about 500 in all, remembers your picks for each ship and shows them on every device. Guns are read from the game when it names them. It changes only what the page shows, not your ship. See [Power management](https://github.com/aonedott/GlassMFD#power-management).
+- Pages now change only the parts that are different instead of redrawing whole blocks, so they ask less of the device showing them.
 - Fixed: the IR and EM maximums for NAV counted the quantum drive twice, and the shields, which are off in NAV.
 
 **From v0.7.0**
