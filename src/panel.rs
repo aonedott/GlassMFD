@@ -132,6 +132,17 @@ pub fn window(url: &str, page: &str) {
     start(url, page, area, true);
 }
 
+/// Leaves out what this one page never needs, and lets all windows share one process for it, which saves memory.
+const LIGHTER: [&str; 7] = [
+    "--process-per-site",
+    "--disable-extensions",
+    "--disable-component-extensions-with-background-pages",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-default-apps",
+    "--disable-features=msImplicitSignin,SpareRendererForSitePerProcess,Translate,OptimizationHints,MediaRouter",
+];
+
 fn start(url: &str, page: &str, area: Area, small: bool) {
     let Some(desk) = DESK.get() else { return }; // running without windows
     let page: String = page.chars().filter(char::is_ascii_alphanumeric).collect();
@@ -153,8 +164,9 @@ fn start(url: &str, page: &str, area: Area, small: bool) {
     let profile = std::env::temp_dir().join(desk.profile);
     let started = Command::new(edge)
         .raw_arg(format!("--app=\"{url}?panel={id}{single}\" --user-data-dir=\"{}\"", profile.display()))
-        .args(["--inprivate", "--disable-sync", "--allow-browser-signin=false", "--disable-features=msImplicitSignin"])
+        .args(["--inprivate", "--disable-sync", "--allow-browser-signin=false"])
         .args(["--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required"])
+        .args(LIGHTER)
         .args(size)
         .spawn();
     // A new Edge window takes focus when it opens, and sometimes again a moment later. Return it to whatever had it.
