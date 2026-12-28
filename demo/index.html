@@ -562,6 +562,8 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
       <div class="acts"><button class="act" type="button" id="picAdd">Add pictures or a zip</button><button class="act" type="button" id="picClear">Remove them</button></div><input type="file" id="picFile" multiple accept=".zip,.png,.jpg,.jpeg,.webp" hidden></div>
     <label class="check"><input type="checkbox" id="keepTrips"><span>Keep a trip history<br><small>Saves the time, money, ships and places of each trip in the history folder beside the hub. It stays on this PC, and your paired devices can look at it.</small></span></label>
     <button class="act" type="button" id="forget">Delete all trips</button>
+    <div id="newBox" class="stack"><label class="check"><input type="checkbox" id="keepNew"><span>Keep Glasspit up to date<br><small>Looks for a new version on GitHub a few times a day and installs it by itself, but never while Star Citizen is running. Companions follow. Your settings and trips stay.</small></span></label>
+      <p class="hint" id="newText" role="status"></p><button class="act" type="button" id="newAsk">Update now</button></div>
     <div><h2>Paired devices</h2><div id="devices"></div></div>
     <button class="act" type="button" id="addOpen">Add a device</button>
   </div>
@@ -2086,7 +2088,7 @@ const saved = () => { if (lone) { let p; try { p = sessionStorage.getItem('page'
   const want = Object.assign(['FLT', 'SHIP', 'PWR'], store.get('pages', [])), out = want.map(known);
   return out.map((p, i) => p !== want[i] && out.indexOf(p) !== i ? ['FLT', 'WPN', 'SHIP', 'PWR', 'CHAR'].find(q => !out.includes(q)) : p) };
 function choose(i, id) {
-  if (lone) { try { sessionStorage.setItem('page', id) } catch {} return }
+  if (lone) { try { sessionStorage.setItem('page', id) } catch {} if (panel) reportFrame(); return }
   const s = saved(); s[i] = id; store.set('pages', s); report();
 }
 function step(m, by) { m.show(ORDER[(ORDER.indexOf(m.page) + by + ORDER.length) % ORDER.length]) }
@@ -2307,11 +2309,15 @@ function gate(lost) {
 }
 
 /* ---------- live data ---------- */
-let source, lastSeen = Date.now();
+let source, lastSeen = Date.now(), built, stale = false; // built: the version of the program this page came with
+// After an update this page is the old one, so load the new one, but not while someone is in the middle of something.
+const renew = () => { if (stale && !document.querySelector('dialog[open]') && !mfds.some(m => custom.editing(m))) { stale = false; location.reload() } };
 function listen() {
   source?.close();
   source = new EventSource('/events');
+  source.onopen = () => { if (built) api('me').then(me => { stale = !!me.version && me.version !== built }).catch(() => {}) };
   source.onmessage = e => {
+    if (stale) renew();
     lastSeen = Date.now(); S = JSON.parse(e.data);
     if (S.link.actions !== actionsVersion) {
       actionsVersion = S.link.actions;
@@ -2386,9 +2392,10 @@ function typing(field) {
 }
 if (panel) document.addEventListener('focusout', () => setTimeout(() => { if (writing && !(document.hasFocus() && document.activeElement?.matches(WRITES))) typing(null) }, 400));
 // Tell the PC how big Edge's own title bar is, so it can be tucked out of sight.
+// And which page a small window shows, so that it can come back after an update.
 function reportFrame() {
   const r = devicePixelRatio;
-  api('panel', { id: panel, top: Math.round((outerHeight - innerHeight) * r), side: Math.round((outerWidth - innerWidth) * r) }).catch(() => {});
+  api('panel', { id: panel, page: mfds[0]?.page, top: Math.round((outerHeight - innerHeight) * r), side: Math.round((outerWidth - innerWidth) * r) }).catch(() => {});
 }
 if (panel) { $('full').textContent = lone ? 'Close this window' : 'Leave full screen'; new EventSource('/taps?' + panel).onmessage = e => tap(JSON.parse(e.data)); addEventListener('resize', reportFrame); setTimeout(reportFrame, 300) }
 // A browser gives itself focus on every touch and a page can't stop that, so point to the windows that don't.
@@ -2405,7 +2412,7 @@ async function openSettings() {
     try {
       const s = await api('settings');
       $('pass').value = ''; $('passHint').textContent = s.has_passphrase ? 'Saved. Leave empty to keep it.' : 'Copy it from the game under Options, Comms, FOIP, VR & Head Tracking.';
-      $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; $('locate').checked = s.locate; $('readScreen').checked = s.read_screen; $('keepTrips').checked = s.history; $('forget').hidden = s.demo; pictureText(); showDevices(s.devices);
+      $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; $('locate').checked = s.locate; $('readScreen').checked = s.read_screen; $('keepTrips').checked = s.history; $('newBox').hidden = s.update === undefined; $('keepNew').checked = s.update; newsText(s); $('forget').hidden = s.demo; pictureText(); showDevices(s.devices);
     } catch { return note('Lost contact with the hub.') }
   }
   $('ownOpen').hidden = !custom.works; $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = kept('skin');
@@ -2426,10 +2433,18 @@ $('dlg').addEventListener('close', async () => {
     if ($('locate').checked !== old.locate) change.locate = $('locate').checked;
     if ($('readScreen').checked !== old.read_screen) change.read_screen = $('readScreen').checked;
     if ($('keepTrips').checked !== old.history) change.history = $('keepTrips').checked;
+    if (old.update !== undefined && $('keepNew').checked !== old.update) change.update = $('keepNew').checked;
     if (!Object.keys(change).length) return;
     await api('settings', change);
   } catch { note("Couldn't save. Check the passphrase and try again.") }
 });
+// The hub finds and installs new versions itself; this only tells how it is getting on.
+let newsTimer;
+function newsText(s) { $('newText').textContent = `This is version ${s.version}. ${s.update_text || ''}`.trim() }
+$('newAsk').onclick = () => {
+  clearInterval(newsTimer); newsTimer = setInterval(() => { if (!$('dlg').open) return clearInterval(newsTimer); api('settings').then(newsText).catch(() => {}) }, 1500);
+  api('update', {}).then(newsText).catch(() => note('Lost contact with the hub.'));
+};
 // Choosing files needs a real click, which the panel windows can't pass on, so they say where it works.
 $('picAdd').hidden = $('picWhere').hidden = !!panel;
 function pictureText(t) {
@@ -2573,7 +2588,7 @@ $('pairForm').onsubmit = e => { e.preventDefault(); pairWith($('pairCode').value
 async function stillPaired() { try { const me = await api('me'); if (!me.paired && source) { role = me.role; showPair('This device was removed.') } } catch {} }
 async function start() {
   try {
-    const me = await api('me'); role = me.role;
+    const me = await api('me'); role = me.role; built = me.version;
     if (!me.paired) {
       const code = location.hash.slice(1);
       if (code) { history.replaceState(null, '', '/'); return pairWith(code) }
@@ -2583,7 +2598,7 @@ async function start() {
   $('pair').hidden = true;
   if (panel) await api('prefs').then(p => Object.assign(prefs, p)).catch(() => {});
   await custom.load().catch(() => {}); // an older hub doesn't keep pages
-  lastSeen = Date.now(); layout(); report(); header(); gate(false); listen();
+  lastSeen = Date.now(); layout(); if (panel) reportFrame(); report(); header(); gate(false); listen();
   if (role === 'pc' && new URLSearchParams(location.search).has('add')) { history.replaceState(null, '', '/'); openAdd() }
 }
 header(); start();</script>
