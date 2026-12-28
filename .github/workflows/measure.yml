@@ -1,0 +1,32 @@
+name: Measure
+# Compares this branch with the last C# release on the same machine. Runs when the script or this file changes, or by hand.
+on:
+  push:
+    branches: [rust]
+    paths: [tools/measure.ps1, .github/workflows/measure.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [waiting, demo, panel]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.4.0 -p GlasspitHub.exe -D old
+          New-Item -ItemType Directory shots | Out-Null; $env:SHOTS = "$PWD\shots"
+          ./tools/measure.ps1 -Scene ${{ matrix.scene }} -Builds ([ordered]@{ 'C#' = 'old\GlasspitHub.exe' })
+      - uses: actions/upload-artifact@v4
+        if: matrix.scene == 'panel'
+        with:
+          name: shots
+          path: shots

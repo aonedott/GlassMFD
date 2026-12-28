@@ -1,0 +1,37 @@
+# Measures memory and processor use of one or more builds of the hub, side by side on this PC.
+#   tools\measure.ps1 -Scene panel -Builds @{ 'C#' = 'old\GlasspitHub.exe'; 'Rust' = 'GlasspitHub.exe' }
+# Scenes: waiting (no game, no screens), demo (telemetry, no screens), panel (telemetry and the full-screen panel)
+param([string]$Scene = 'demo', [System.Collections.IDictionary]$Builds, [int]$Seconds = 15, [int]$Rounds = 2)
+$ErrorActionPreference = 'Stop'
+
+function Edges { @(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*glasspit-hub-panel*' } | ForEach-Object { [int]$_.ProcessId }) }
+function Family($id) { # the panel's processes: those with its profile and everything they started
+    $all = Get-CimInstance Win32_Process; $set = [System.Collections.Generic.HashSet[int]]::new(); Edges | ForEach-Object { [void]$set.Add($_) }
+    do { $n = $set.Count; $all | Where-Object { $_.Name -eq 'msedge.exe' -and $set.Contains([int]$_.ParentProcessId) } | ForEach-Object { [void]$set.Add([int]$_.ProcessId) } } while ($set.Count -gt $n)
+    @($set)
+}
+function Cpu($ids) { $t = 0; foreach ($i in $ids) { $p = Get-Process -Id $i -ErrorAction SilentlyContinue; if ($p) { $t += $p.TotalProcessorTime.TotalMilliseconds } }; $t }
+function Memory($ids) { $t = 0; Get-CimInstance Win32_PerfRawData_PerfProc_Process | Where-Object { $ids -contains [int]$_.IDProcess } | ForEach-Object { $t += $_.WorkingSetPrivate }; [math]::Round($t / 1MB, 1) }
+function Commit($ids) { $t = 0; foreach ($i in $ids) { $p = Get-Process -Id $i -ErrorAction SilentlyContinue; if ($p) { $t += $p.PrivateMemorySize64 } }; [math]::Round($t / 1MB, 1) }
+
+$rows = foreach ($round in 1..$Rounds) { foreach ($name in $Builds.Keys) {
+    $dir = Join-Path $env:TEMP ('measure-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $dir | Out-Null
+    Set-Content "$dir\settings.json" ('{"demo":' + $(if ($Scene -eq 'waiting') { 'false' } else { 'true' }) + '}')
+    $hub = Start-Process (Resolve-Path $Builds[$name]) "--data=$dir", '--port=18950', '--panel=0,0,1024,768' -PassThru
+    Start-Sleep 12
+    if ($Scene -ne 'panel') { Edges | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Sleep 5 }
+    $edge = if ($Scene -eq 'panel') { Family } else { @() }
+    $h0 = Cpu $hub.Id; $e0 = Cpu $edge; $clock = [Diagnostics.Stopwatch]::StartNew()
+    Start-Sleep $Seconds
+    $ms = $clock.ElapsedMilliseconds; $h1 = Cpu $hub.Id; $e1 = Cpu $edge
+    [pscustomobject]@{ Scene = $Scene; Build = $name; 'Hub MB' = Memory @($hub.Id); 'Hub commit MB' = Commit @($hub.Id); 'Hub threads' = (Get-Process -Id $hub.Id).Threads.Count
+        'Hub % of a core' = [math]::Round(100 * ($h1 - $h0) / $ms, 2); 'Edge processes' = $edge.Count; 'Edge MB' = Memory $edge; 'Edge % of a core' = [math]::Round(100 * ($e1 - $e0) / $ms, 1) }
+    if ($Scene -eq 'panel' -and $env:SHOTS) {
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+        $shot = [System.Drawing.Bitmap]::new($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($shot); $g.CopyFromScreen($b.X, $b.Y, 0, 0, $shot.Size); $shot.Save((Join-Path $env:SHOTS ("$name-$round.png" -replace '#', 's')))
+    }
+    Stop-Process -Id $hub.Id -Force; Family | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Sleep 2
+    Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+} }
+$rows | Format-Table -AutoSize | Out-String -Width 200
+if ($env:GITHUB_STEP_SUMMARY) { $rows | ConvertTo-Json | Add-Content $env:GITHUB_STEP_SUMMARY }
