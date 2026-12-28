@@ -438,9 +438,9 @@ fn small_window() {
     f2.choose(prefs("plain", 3, "MIN"));
     assert_eq!(f2.page(0), now, "another style keeps the page");
     tap(&mut f2, (title.x + title.w / 2.0, title.y + title.h / 2.0));
+    f2.draw(&mut Canvas { px: &mut vec![0; 700 * 1200], at: Area { l: 0, t: 0, r: 700, b: 1200 } });
     let at = key(&f2, "Settings");
-    f2.down(1, at.0, at.1);
-    f2.up(1, at.0, at.1);
+    tap(&mut f2, at);
     f2.answered(&Ask::Get("settings".into()), Some(json!({ "devices": [] })));
     let says = f2.doc.says(TOP);
     assert!(says.contains("Close this window") && !says.contains("Screens on this device"), "{says}");
