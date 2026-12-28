@@ -130,8 +130,8 @@ Ships don't share one kind of screen in the game, so there is a style per ship: 
 
 ## Warnings
 
-When something needs you, a bar covers the ship's name, or the page name when one MFD fills the window. Serious ones are red in most styles and keep flashing, along with the edge of the screen. The rest are yellow in most styles and flash only at first.
-Tap the bar to silence it on every connected screen. What is still wrong stays as a small sign with a number; tap that to see the list.
+When something needs you, a bar covers the ship's name, or the page name when one MFD fills the window. It flashes twice and goes away by itself, even if the problem is still there. Serious ones are red in most styles and flash the edge of the screen too; the rest are yellow in most styles.
+If several come at once, they take turns, the worst first. The same one comes back only after it has cleared or when it gets worse. Tap the bar to clear it sooner on every connected screen. The WARN page lists what is still wrong.
 
 - **Combat:** missile, shields low or down, one shield side down, hull damage, taking hits, decoys or noise running out.
 - **Ship:** hydrogen and quantum fuel, failing systems, doors open in flight, boost used up (off until you turn it on).
@@ -170,6 +170,7 @@ The API can only switch systems on and off. For priority, the hub presses the ga
 
 - Turn on **Power priority keys** in the hub's settings, or on the PWR page on the gaming PC. It is off until you do.
 - Drag the weapons, thrusters or shields column on the PWR page: each pip is one press. Tapping above or below the arrow is one press too, and **Min** and **Max** hold the key.
+- On a narrow window or a phone, swipe, drag or turn the mouse wheel over the columns to see the rest, or use the bar and arrows under them.
 - Coolers, radar, life support and the quantum drive have no keys, so they can't be moved from here. Change their share on the ship's own screen.
 - Nothing is sent unless Star Citizen is the active window.
 - If you changed those keys in the game, set them back to the defaults. The keys are in `press` in `src/game.rs`.

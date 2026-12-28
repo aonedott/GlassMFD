@@ -31,11 +31,10 @@ check('a bare ship with nothing filled in is quiet', !play([[5, (v, a, s) => { s
 check('every rule has a group, a name and a tone it can play', RULES.every(r => r.group && r.name && (!r.tone || TONES[r.tone])) && new Set(RULES.map(r => r.id)).size === RULES.length);
 
 let o = play([[2], [4, v => { v.annunciators.misl = 5 }]]);
-check('a missile warns at once and keeps sounding', names(o)[0] === 'Missile warning' && o.sounds.length === 3, o.sounds);
-o.w.silence(o.at); o.go(3, v => { v.annunciators.misl = 5 });
-check('a tap silences it while it lasts', o.sounds.length === 3 && o.w.list()[0].quiet);
-o.go(.5); check('and it leaves when it is over', !names(o).length, names(o));
-o.go(.2, v => { v.annunciators.misl = 3 }); check('the next missile warns again', o.sounds.length === 4 && !o.w.list()[0].quiet);
+check('a missile sounds once and leaves the bar by itself', names(o)[0] === 'Missile warning' && o.sounds.length === 1 && o.w.list()[0].quiet, o.sounds);
+o.go(1.2); check('and it leaves when it is over', !names(o).length, names(o));
+o.go(.2, v => { v.annunciators.misl = 3 }); check('the next missile warns again', o.sounds.length === 2 && !o.w.list()[0].quiet);
+o.go(.8, v => { v.annunciators.misl = 3 }); o.w.silence(o.at); o.go(1, v => { v.annunciators.misl = 3 }); check('a tap clears it sooner', o.sounds.length === 2 && o.w.list()[0].quiet);
 o = play([[1], [1, v => { v.annunciators.misl = 5 }], [1], [.2, v => { v.annunciators.misl = 5 }]]);
 check('also when it comes while the last is still on show', o.sounds.length === 2, o.sounds);
 o = play([[1], [.3, v => { v.annunciators.misl = 5 }]]); o.w.silence(o.at);
@@ -44,7 +43,9 @@ check("a tap can't silence what just appeared", !o.w.list()[0].quiet);
 const shields = (level, faces) => v => { v.shields = { level, faces: faces || [level, level, level, level] } };
 o = play([[1], [1, shields(.2)], [1, shields(.01)]]);
 check('shields go from low to down', o.texts[0] === 'Shields low, 20%' && names(o)[0] === 'Shields down' && o.w.list().length === 1, o.texts);
-o.go(20, shields(.01)); check('a red warning stops sounding by itself but stays on show', o.sounds.filter(t => t === 'Shields down').length === 6 && !o.w.list()[0].quiet, o.sounds);
+o.go(.5, shields(.01)); check('it stays on the bar for two flashes', !o.w.list()[0].quiet); o.go(1, shields(.01)); check('and no longer', o.w.list()[0].quiet);
+o.go(60, shields(.01)); check('a lasting problem does not come back', o.sounds.join() === 'Shields low,Shields down'.replace(/low/, 'low, 20%') && o.w.list()[0].quiet, o.sounds);
+o.go(8); o.go(1, shields(.01)); check('unless it had cleared', o.sounds.length === 3 && !o.w.list()[0].quiet, o.sounds);
 o = play([[5, shields(0)], [5, shields(.1)], [5, shields(.6)]]);
 check('shields still charging are no warning', !o.texts.length, o.texts);
 o = play([[2], [10, v => { v.master_mode.mode = 1; shields(0)(v) }], [2, shields(.1)]]);
@@ -63,7 +64,7 @@ check('hull damage gets worse', o.texts.join() === 'Hull damaged, 48%,Hull criti
 o = play([[2, v => { v.health = .65 }]], { at: { hull: .7 } }); check('the limit can be changed', names(o)[0] === 'Hull damaged, 65%', names(o));
 o = play([[3, v => { v.health = .1; v.annunciators.misl = 5 }]], { pick: { hull: false } }); check('a warning can be turned off', names(o).join() === 'Missile warning', names(o));
 o = play([[3, v => { v.health = .1 }]], { on: false }); check('so can all of them', !names(o).length);
-o = play([[20, v => { v.health = .4 }]]); check('a yellow warning makes room after a while', o.w.list()[0].quiet && o.sounds.length === 1);
+o = play([[20, v => { v.health = .4 }]]); check('a yellow warning goes away too', o.w.list()[0].quiet && o.sounds.length === 1);
 
 o = play([[1, v => { fly(v).hydrogen_fuel = .15 }]]); check('fuel has to stay low for a moment', !o.texts.length); o.go(1, v => { fly(v).hydrogen_fuel = .15 });
 check('then it warns', names(o)[0] === 'Hydrogen low, 15%', names(o));
@@ -107,8 +108,7 @@ check('an old CrimeStat is no news', !play([[5, (v, a) => { a.state.crime_stat =
 check('a contract with four minutes left', names(play([[1, (v, a, s) => { a.state.tracked_contract = { details: { ends_at_unix_ms: s.header.game_time_unix_ms + 245000 } } }]]))[0] === 'Contract ends in 4:05');
 
 o = play([[1], [10, v => { v.health = .1; v.health = .2; v.annunciators.wpn = 5; v.annunciators.cool = 5 }]]);
-check('red ones take turns and yellow waits', o.sounds.slice(0, 4).join() === 'Hull critical, 20%,Cooling fault,Hull critical, 20%,Cooling fault', o.sounds);
-check('the newest of the worst is on top', o.w.list()[0].level === 3 && o.w.list().at(-1).text === 'Weapon fault', names(o));
+check('several take turns, the worst first', o.sounds.join() === 'Hull critical, 20%,Cooling fault,Weapon fault' && o.w.list().every(w => w.quiet), o.sounds);
 check('each is logged once', o.w.log.length === 3, o.w.log);
 o.w.clear(); check('clearing empties it', !o.w.list().length);
 console.log('warnings: ' + (failed ? failed + ' failed' : 'all passed')); process.exitCode = failed ? 1 : 0;
