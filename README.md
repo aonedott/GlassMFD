@@ -85,7 +85,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | PWR Power management | The game's own power screen: a column of pips for weapons, thrusters, shields, quantum drive, radar, life support, coolers and gear, with the power plants and their output; switches; doors. See [Power management](#power-management) | Real pip levels, heat, live emissions |
 | WPN Weapons | Weapons, active group, gimbals, decoys and noise, aiming marks; scan, focus, ping and hail buttons, radar state, surroundings | Ammo, missile counts and locks, changing groups; targets, contacts and scan results |
 | CHAR Crew | Vitals, balance, tracked contract and mobiGlas; location, law, landing and docking requests; seat, operator modes and remote turrets | Contact list and calls |
-| MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
+| MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in a 3D hologram like the game's own map, with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
 | MINE Mining | Ship, vehicle and hand mining and salvage, each with its own buttons, the rocks found where you are, and a scan signature lookup: see [Mining](#mining) | Laser power, beam output, rock and cargo readings; any control of the multi-tool |
 | WARN Warnings | What is wrong right now and what was earlier, with buttons to silence and choose them: see [Warnings](#warnings). The ten warning systems, hull, doors, gear, VTOL and wings | Health, wear and heat of single parts; Repair All |
 | LOG Trip log | This trip and past ones: profit, money per hour, payments, time played, distance, ships; totals for 7 days, 30 days or all, see [Trip history](#trip-history) | What a payment was for |
@@ -177,13 +177,20 @@ The API can only switch systems on and off. For priority, the hub presses the ga
 
 ## Star map
 
-Drag to turn a planet or the whole system, pinch or use the wheel to zoom, and tap a planet twice to open it. Two fingers, or the right mouse button, move the system view.
+The map is laid out like the game's own star map: a blue 3D hologram that goes from the whole system to a planet and its moons, and down to the places on the ground.
+
+- **Drag** to turn it, and drag with the right mouse button or two fingers to move it. **Pinch**, the wheel or + and - zoom, all the way from the system to the surface and back.
+- **Tap** something to pick it, and tap it twice to fly there. An orange dotted line shows the way to it.
+- **Step back** goes up one level, and **My location** flies to you. The names at the bottom left do the same, next to the position in degrees and distance from the star, as the game writes it.
+- The search button, or the panel on the left of a wide screen, finds places and opens the guide.
+
+Planets, moons and stars are drawn much larger than they are, as in the game, or you couldn't see them. The orbits and the positions along them are to scale. The orange line is a straight one, because the game doesn't share the stops and fuel its own route needs. Contracts, friends, other ships and the maps inside stations aren't shared either, so they aren't shown.
 
 The planets and moons show the game's real terrain, lit from where their star stands right now. The pictures are our own drawings from its height data, because
-the game's own artwork can't be shared here. Mountains are drawn four times too tall so they show. Colors follow the game's, except on Nyx I, where they are picked by eye.
+the game's own artwork can't be shared here. Mountains are drawn four times too tall so they show. The main colors, and how much there is of each toward the poles and on high ground, are measured from the game's star map. Where each patch lies is ours. On Nyx I the colors are picked by eye.
 Crusader, ArcCorp and Pyro V have no height data, so they are smooth. You can use [your own pictures](#planet-pictures) instead. The maps are about 1 to 7 km per dot, so buildings and small craters don't show.
 
-Under the map is a guide to whatever you tapped, or to the planet you have open:
+The guide tells you about whatever you picked, or the planet you have open:
 
 - **Planets and moons:** air, gravity, temperature, day length, ores, plants, and a list of every place there.
 - **Places:** landing pads, hangars, services, who holds it, whether it's day or night there, and each shop with its goods and prices.

@@ -7,7 +7,7 @@
 `src/guide.json` is made by `tools/guide.py`. Planet facts, services, landing pads, law and ores come from StarOrg Lab (`public/map.json`).
 Shop goods, prices, and the services and pads marked as reported by players come from the [UEX](https://uexcorp.space) API, which UEX lets any project use. UEX is a community project and is not affiliated with Cloud Imperium Games. The descriptions are our own words.
 
-`src/planets` was drawn by `tools/planets.py` from the terrain heights in StarOrg Lab's `public/terrain`. Its colors are averages by latitude and height, measured from the globe pictures in [VerseTime](https://github.com/dydrmr/VerseTime). None of the game's pictures is included.
+`src/planets` was drawn by `tools/planets.py` from the terrain heights in StarOrg Lab's `public/terrain`. Its main colors, and how much there is of each by latitude and height, were measured from the planet pictures in [sc-fleet-starmap-data](https://github.com/elios134/sc-fleet-starmap-data) and [VerseTime](https://github.com/dydrmr/VerseTime). The patches are placed by our own noise. None of the game's pictures is included.
 `src/mining.js`, the rocks on the Mining page, was made by `tools/mining.py` from the mining part of StarOrg Lab's `public/map.json`.
 
 `src/power.js`, the stock power figures of each ship, was made by `tools/power.py` from the game data the [Star Citizen Wiki](https://github.com/StarCitizenWiki/scunpacked-data) unpacks after each patch. It holds numbers and part names only.
