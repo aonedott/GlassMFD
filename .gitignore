@@ -5,5 +5,9 @@ update/
 # Your passphrase, keys and paired devices. Never commit these.
 settings.json*
 companion.json*
+history/
 pair-error.txt
 _site/
+
+# Planet pictures a player added; the artwork is not ours to share
+/pictures/

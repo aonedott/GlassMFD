@@ -29,8 +29,9 @@ class Device
 class Settings
 {
     public string Passphrase = "";
-    public bool Demo, Lan, PowerKeys, Locate, ReadScreen;
+    public bool Demo, Lan, PowerKeys, Locate, ReadScreen, History = true;
     public Map PanelPrefs = new Map(); // the private panel window cannot remember these itself
+    public string WindowAt = ""; // where the last small window stood
     public int GamePort = 2942;
     public List<Device> Devices = new List<Device>();
     public List<Map> OwnPages = new List<Map>(); // the pages the player put together, the same for every device
@@ -42,7 +43,7 @@ class Settings
     {
         var f = new Store(file);
         var s = new Settings { file = file, Demo = f.Get("demo", false), GamePort = f.Get("game_port", 2942), PanelPrefs = f.Get("panel", new Map()) };
-        s.Lan = f.Get("lan", false); s.PowerKeys = f.Get("power_keys", false); s.Locate = f.Get("locate", false); s.ReadScreen = f.Get("read_screen", false);
+        s.WindowAt = f.Get("window", ""); s.Lan = f.Get("lan", false); s.PowerKeys = f.Get("power_keys", false); s.Locate = f.Get("locate", false); s.ReadScreen = f.Get("read_screen", false); s.History = f.Get("history", true);
         s.Passphrase = Encoding.UTF8.GetString(Secret.Unprotect(f.Get("passphrase", "")));
         s.Certificate = Secret.Unprotect(f.Get("certificate", ""));
         foreach (object o in f.Get("devices", new ArrayList()))
@@ -91,7 +92,7 @@ class Settings
     }
     static string Text(Map m, string key, int most)
     {
-        object v; string s = m.TryGetValue(key, out v) && v is string ? Regex.Replace((string)v, @"\p{C}", "").Trim() : "";
+        object v; string s = m.TryGetValue(key, out v) && v is string ? Regex.Replace((string)v, @"\p{Cc}", "").Trim() : "";
         return s.Length > most ? s.Substring(0, most) : s;
     }
     static int Number(Map m, string key, int least, int most) { object v; return Math.Max(least, Math.Min(most, m.TryGetValue(key, out v) && v is int ? (int)v : least)); }
@@ -112,7 +113,7 @@ class Settings
         var devices = new List<object>();
         foreach (var d in Devices) devices.Add(new Map { { "id", d.Id }, { "name", d.Name }, { "kind", d.Kind }, { "token_hash", d.TokenHash }, { "view", d.View }, { "view_version", d.ViewVersion } });
         Store.Save(file, new Map { { "passphrase", Secret.Protect(Encoding.UTF8.GetBytes(Passphrase)) }, { "certificate", Secret.Protect(Certificate) },
-            { "demo", Demo }, { "lan", Lan }, { "power_keys", PowerKeys }, { "locate", Locate }, { "read_screen", ReadScreen }, { "game_port", GamePort }, { "panel", PanelPrefs }, { "own_pages", OwnPages }, { "own_version", OwnVersion }, { "devices", devices } });
+            { "demo", Demo }, { "lan", Lan }, { "power_keys", PowerKeys }, { "locate", Locate }, { "read_screen", ReadScreen }, { "history", History }, { "game_port", GamePort }, { "panel", PanelPrefs }, { "window", WindowAt }, { "own_pages", OwnPages }, { "own_version", OwnVersion }, { "devices", devices } });
     }
 }
 
@@ -143,6 +144,7 @@ class HubServer
 {
     readonly Settings settings;
     readonly GameLink link;
+    readonly Pictures pictures;
     readonly int port;
     readonly IPAddress only; // tests use this instead of the real network addresses
     readonly X509Certificate2 certificate;
@@ -151,8 +153,9 @@ class HubServer
     readonly Dictionary<string, TcpListener> lan = new Dictionary<string, TcpListener>();
     UdpClient finder;
 
-    public HubServer(Settings s, GameLink l, int port, IPAddress only)
+    public HubServer(Settings s, GameLink l, int port, IPAddress only, string dir)
     {
+        pictures = new Pictures(Path.Combine(dir, "pictures"), new Atlas());
         settings = s; link = l; this.port = port; this.only = only;
         certificate = new X509Certificate2(s.Certificate, "");
         fingerprint = Secret.Hash(certificate.RawData);
@@ -219,7 +222,7 @@ class HubServer
             ssl.AuthenticateAsServer(certificate, false, SslProtocols.Tls12, false);
             raw = ssl;
         }
-        Request r = Request.Read(new BufferedStream(raw));
+        Request r = Request.Read(new BufferedStream(raw), local ? Pictures.Largest : 0);
         if (r == null) return;
         if ((local && !r.LoopbackHost) || !r.FromOurPage) { Web.Refuse(r.Out, "403 Forbidden", "Not allowed"); return; }
         if (Web.Static(r)) return;
@@ -234,6 +237,7 @@ class HubServer
         if (!local && device == null) { Web.Refuse(r.Out, "401 Unauthorized", "Pair this device first"); return; }
 
         if (r.Route == "GET /events") Events(r.Out, device);
+        else if (pictures.Read(r)) { }
         else if (r.Route == "GET /api/actions") Web.ReplyJson(r.Out, link.Actions());
         else if (r.Route == "POST /api/action")
         {
@@ -241,13 +245,23 @@ class HubServer
             b.TryGetValue("name", out name); b.TryGetValue("hold_ms", out hold);
             Web.ReplyJson(r.Out, link.Trigger(name as string ?? "", hold is int ? (int)hold : 0));
         }
+        else if (r.Route == "GET /api/history") Web.ReplyJson(r.Out, link.Log.List());
+        else if (r.Route.StartsWith("GET /api/history/", StringComparison.Ordinal)) Reply(r, link.Log.Read(r.Path.Substring(13)));
+        else if (r.Route == "POST /api/history")
+        {
+            var b = r.Json(); object id, n, counts;
+            b.TryGetValue("id", out id); b.TryGetValue("n", out n); b.TryGetValue("counts", out counts);
+            Reply(r, id is string && n is int && counts is bool ? link.Log.Count((string)id, (int)n, (bool)counts) : null);
+        }
         else if (r.Route == "POST /api/view" && device != null) { Report(device, r.Json()); Web.ReplyJson(r.Out, new Map()); }
         else if (r.Route == "GET /api/pages") { Map all; lock (settings) all = new Map { { "version", settings.OwnVersion }, { "pages", settings.OwnPages.ToArray() } }; Web.ReplyJson(r.Out, all); }
         else if (r.Route == "POST /api/page") Web.ReplyJson(r.Out, SavePage(r.Json()));
-        else if (local && Manage(r)) { }
-        else if (local && LocalUi.Handle(r, delegate { return settings.PanelPrefs; }, delegate(Map m) { lock (settings) { settings.PanelPrefs = m; settings.Save(); } })) { }
+        else if (local && (Manage(r) || pictures.Write(r))) { }
+        else if (local && LocalUi.Handle(r, "http://127.0.0.1:" + port + "/", delegate { return settings.PanelPrefs; }, delegate(Map m) { lock (settings) { settings.PanelPrefs = m; settings.Save(); } })) { }
         else Web.Refuse(r.Out, "404 Not Found", "");
     }
+
+    static void Reply(Request r, Map m) { if (m == null) Web.Refuse(r.Out, "404 Not Found", ""); else Web.ReplyJson(r.Out, m); }
 
     Device Find(string token)
     {
@@ -323,6 +337,7 @@ class HubServer
             {
                 var state = link.Snapshot(); state["own_pages"] = settings.OwnVersion;
                 if (d != null) lock (settings) if (d.ViewVersion != 0) state["view"] = new Map(d.View) { { "version", d.ViewVersion } };
+                if (pictures.Version != 0) state["pictures"] = pictures.Version;
                 string now = Web.Json(state);
                 if (now != before || ++quiet >= 10) { Web.Event(s, now); before = now; quiet = 0; }
                 Thread.Sleep(100);
@@ -362,6 +377,12 @@ class HubServer
             }
             Web.ReplyJson(r.Out, Public());
         }
+        else if (r.Route == "POST /api/forget")
+        {
+            var b = r.Json(); object id, all; b.TryGetValue("id", out id); b.TryGetValue("all", out all);
+            if (all is bool && (bool)all) link.Log.Delete(null); else if (id is string) link.Log.Delete((string)id);
+            Web.ReplyJson(r.Out, link.Log.List());
+        }
         else if (r.Route == "POST /api/newcode")
         {
             lock (settings) { settings.Lan = true; settings.Save(); }
@@ -381,7 +402,7 @@ class HubServer
         {
             var l = new List<object>();
             foreach (var d in settings.Devices) l.Add(new Map { { "id", d.Id }, { "name", d.Name }, { "kind", d.Kind }, { "online", d.Online > 0 }, { "view", d.View } });
-            return new Map { { "has_passphrase", settings.Passphrase != "" }, { "demo", settings.Demo }, { "lan", settings.Lan }, { "power_keys", settings.PowerKeys }, { "locate", settings.Locate }, { "read_screen", settings.ReadScreen }, { "devices", l } };
+            return new Map { { "has_passphrase", settings.Passphrase != "" }, { "demo", settings.Demo }, { "lan", settings.Lan }, { "power_keys", settings.PowerKeys }, { "locate", settings.Locate }, { "read_screen", settings.ReadScreen }, { "history", settings.History }, { "devices", l } };
         }
     }
 
@@ -401,6 +422,7 @@ class HubServer
             if (m.TryGetValue("power_keys", out v) && v is bool) settings.PowerKeys = (bool)v;
             if (m.TryGetValue("locate", out v) && v is bool) settings.Locate = (bool)v;
             if (m.TryGetValue("read_screen", out v) && v is bool) settings.ReadScreen = (bool)v;
+            if (m.TryGetValue("history", out v) && v is bool) settings.History = (bool)v;
             settings.Save();
         }
         Refresh();
@@ -421,7 +443,8 @@ static class HubProgram
         bool headless = Array.IndexOf(args, "--headless") >= 0;
         string bind = Ui.Arg(args, "bind"), spot = Ui.Arg(args, "panel"), url = "http://127.0.0.1:" + port + "/";
         var settings = Settings.Load(Path.Combine(dir, "settings.json"));
-        try { var link = new GameLink(settings); new HubServer(settings, link, port, bind == null ? null : IPAddress.Parse(bind)); if (!headless) link.Watch(); }
+        GameLink link;
+        try { link = new GameLink(settings, Path.Combine(dir, "history")); new HubServer(settings, link, port, bind == null ? null : IPAddress.Parse(bind), dir); if (!headless) link.Watch(); }
         catch (SocketException)
         {
             if (!headless) MessageBox.Show("Glasspit is already running, or something else uses port " + port + ".\n\nLook for its icon by the clock.", "Glasspit Hub");
@@ -431,10 +454,11 @@ static class HubProgram
         if (headless) { Thread.Sleep(Timeout.Infinite); return 0; }
 
         Panel.Profile = "glasspit-hub-panel";
-        Panel.Init();
+        Panel.Save = delegate { lock (settings) { settings.WindowAt = Panel.Last; settings.Save(); } };
+        Panel.Init(settings.WindowAt);
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Open", null, delegate { Process.Start(url); });
-        menu.Items.Add("Open a single MFD window", null, delegate { Panel.Window(url); });
+        menu.Items.Add("Open in the browser", null, delegate { Process.Start(url); });
+        menu.Items.Add("Open a single MFD window", null, delegate { ThreadPool.QueueUserWorkItem(delegate { Panel.Window(url, ""); }); });
         menu.Items.Add("Add a device", null, delegate { Process.Start(url + "?add"); });
         menu.Items.Add(new ToolStripSeparator());
         int n = 1;
@@ -443,7 +467,7 @@ static class HubProgram
             Screen screen = sc;
             menu.Items.Add("Full screen on " + Ui.Describe(sc, n++).Replace("Display", "display"), null, delegate { ThreadPool.QueueUserWorkItem(delegate { Panel.Open(url, screen.Bounds); }); });
         }
-        menu.Items.Add("Close full screen", null, delegate { Panel.Close(); });
+        menu.Items.Add("Close full screen", null, delegate { Panel.CloseFull(); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit", null, delegate { Application.Exit(); });
 
@@ -456,7 +480,8 @@ static class HubProgram
             Process.Start(url);
         }
         Application.Run();
-        Panel.Close();
+        link.Quit();
+        Panel.CloseAll();
         icon.Visible = false;
         return 0;
     }

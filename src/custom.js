@@ -1,7 +1,7 @@
 // The player's own pages: buttons and readouts picked from a list and arranged on a grid. The hub keeps them, so every
 // paired device has them like any other page. This file loads before the script in index.html and uses its helpers,
 // so nothing in here may touch those until that script calls in. One tap is always one action: there are no macros.
-const own = (() => {
+const custom = (() => {
   const pages = new Map(); // id: { id, name, tag, cols, items: [{ id, x, y, w, h, label }] }, with places and sizes in cells
   const MOST = 40, PAGES_MOST = 20, GAP = 8, ROWS = 6; // items on a page, pages, pixels between cells, rows a page always has
   let version, standard; // the hub's count of changes, and the app's own pages; both unset with a hub that keeps no pages
@@ -16,8 +16,8 @@ const own = (() => {
   const drawing = html => html?.match(/<svg[^]*?<\/svg>/)?.[0]; // only the picture out of a standard page
   const me = () => S.actor?.state, body = f => () => ratio(S.actor?.vitals?.[f]), air = () => S.actor?.environment, pc = () => S.game?.debug, jump = () => V()?.quantum_travel;
   const decoys = t => () => S.weapons && [num(S.weapons.countermeasures.filter(c => c.type === t).reduce((a, c) => a + c.amount, 0))];
-  // The trip so far: from the hub's log if it keeps one, else what this page counted.
-  const tour = () => S.log ? S.log.now && { ...S.log.now, gain: S.log.now.earned - S.log.now.spent } : typeof trip === 'undefined' ? null : { ...trip, gain: trip.money == null || !me() ? null : me().uec_balance - trip.money };
+  const trip = f => () => S.log?.now ? f(S.log.now) : null; // the trip so far, from the hub's log
+  const LEVELS = ['', 'up', 'warn', 'bad']; // how a warning's level looks
   const READOUTS = {
     Flight: {
       speed: ['Speed', 2, 1, 'value', () => I() && fast(I().speed)],
@@ -41,6 +41,7 @@ const own = (() => {
       ship: ['Ship', 2, 1, 'text', () => V() && [V().name || V().class_name]],
       ring: ['Ship and shields', 2, 3, 'html', () => V() && drawing(shields())],
       hull: ['Hull', 2, 1, 'gauge', () => V()?.health, .4], shields: ['Shields', 2, 1, 'gauge', () => V()?.shields?.faces?.length ? V().shields.level : null],
+      warn: ['Warnings', 4, 2, 'html', () => { const l = warnings.list(); return '<div class="lines now">' + (l?.length ? l.map(w => `<div class="row ${LEVELS[w.level]}"><span>${esc(w.text)}</span></div>`).join('') : `<p class="empty">${l ? 'No warnings right now.' : 'Warnings are off on this device.'}</p>`) + '</div>' }],
       lamps: ['Warning lights', 4, 1, 'html', () => '<div class="lights">' + [...LAMPS_L, ...LAMPS_R].map(lamp).join('') + '</div>'],
       systems: ['Power systems', 4, 2, 'html', () => P() && '<div class="cells">' + Object.entries({ powerplants: 'Power plant', shield_generators: 'Shields', weapons: 'Weapons', engines: 'Thrusters', coolers: 'Coolers', sensors: 'Radar', life_support: 'Life support', gravity_generators: 'Gravity' }).map(([k, n]) => `<div class="${P()[k] ? 'on' : ''}"><span>${n}</span><b>${P()[k] ? 'On' : 'Off'}</b></div>`).join('') + '</div>'],
       doors: ['Doors', 2, 1, 'state', () => { const d = V()?.doors; return d?.open_state ? [['', 'Open', 'Closed'][d.open_state] + ['', ', unlocked', ', locked'][d.lock_state || 0], d.open_state === 1] : null }],
@@ -74,8 +75,9 @@ const own = (() => {
       contract: ['Contract', 4, 1, 'html', () => { const c = me()?.tracked_contract?.details; return c && `<div class="job"><b>${esc(c.title)}, ${c.objectives_completed} of ${c.objectives_total} done</b><span>${esc(c.current_objective?.text)}</span></div>` }]
     },
     'Trip and game': {
-      far: ['Traveled', 2, 1, 'value', () => tour() && cut(dist(tour().far))], gain: ['Profit', 2, 1, 'value', () => tour()?.gain == null ? null : [(tour().gain > 0 ? '+' : '') + num(tour().gain), 'aUEC']],
-      jumps: ['Quantum trips', 1, 1, 'value', () => tour() && [num(tour().jumps)]],
+      gain: ['Profit', 2, 1, 'value', trip(t => [plus(profit(t)), 'aUEC'])], hourly: ['Profit per hour', 2, 1, 'value', trip(t => rate(t) && [rate(t), 'aUEC'])],
+      earned: ['Earned', 2, 1, 'value', trip(t => [num(t.earned), 'aUEC'])], spent: ['Spent', 2, 1, 'value', trip(t => [num(t.spent), 'aUEC'])],
+      played: ['Time played', 2, 1, 'value', trip(t => [span(t.seconds)])], far: ['Traveled', 2, 1, 'value', trip(t => cut(dist(t.far)))], jumps: ['Quantum trips', 1, 1, 'value', trip(t => [num(t.jumps)])],
       time: ['Clock', 1, 1, 'value', () => [new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })]],
       fps: ['Frame rate', 1, 1, 'value', () => pc() && [num(pc().fps), 'fps']], ping: ['Ping', 1, 1, 'value', () => pc()?.network && [num(pc().network.ping_ms), 'ms']],
       server: ['Server rate', 1, 1, 'value', () => pc()?.server && [num(pc().server.fps), 'fps']], vram: ['Video memory', 2, 1, 'gauge', () => pc()?.vram?.budget_mb ? pc().vram.used_mb / pc().vram.budget_mb : null, 0],
@@ -93,6 +95,7 @@ const own = (() => {
   // The ones on the standard pages, each once, with a name that also makes sense away from its page.
   const NAMES = { v_power_set_weapons_on: 'Weapon power', v_power_set_thrusters_on: 'Thruster power', v_power_set_shields_on: 'Shield power', v_set_flight_mode: 'Flight mode', v_set_guns_mode: 'Guns mode', v_set_scan_mode: 'Scanning mode', v_set_quantum_mode: 'Quantum mode', v_set_mining_mode: 'Mining mode', v_set_salvage_mode: 'Salvage mode', v_set_refuel_mode: 'Refueling mode', v_starmap: 'Game star map', v_toggle_qdrive_engagement: 'Engage / stop jump', v_atc_request: 'Request landing' };
   const POWER = { weapons: 'Weapons', engines: 'Thrusters', shields: 'Shields' }, HOW = { up: '+', down: '−', max: 'max', min: 'min' };
+  const HUB = { silence_warnings: 'Silence warnings', show_location: 'Show my location' }; // what the hub does itself
   let keys, groups; // what each button is, by its action's name; and [group, names]
   function buttons() {
     if (keys) return;
@@ -105,7 +108,7 @@ const own = (() => {
     const priority = Object.keys(POWER).flatMap(s => Object.keys(HOW).map(h => [`power_${s}_${h}`, POWER[s] + ' ' + HOW[h]])).concat([['power_reset', 'Reset power']]);
     for (const [n, label] of priority) keys.set(n, { label, on: n });
     groups.splice(3, 0, ['Power priority', priority.map(p => p[0])]);
-    keys.set('show_location', { label: 'Show my location', on: 'show_location' });
+    for (const [n, label] of Object.entries(HUB)) keys.set(n, { label, on: n });
   }
   // Anything else the game offers right now, which depends on the ship and the game version.
   const others = () => { const known = new Set([...keys.values()].flatMap(k => [k.on, k.off])); return [...actions.values()].filter(a => !known.has(a.action_name)) };
@@ -231,7 +234,7 @@ const own = (() => {
 
   /* ---------- one page on a display ---------- */
   function mount(m, id) {
-    const box = el('div', 'own'), bench = el('div', 'bench'), about = el('div', 'about'), grid = el('div', 'grid'), slots = el('div', 'slots'), ghost = el('div', 'ghost'), empty = el('div', 'empty stack'), back = button('Undo', undo), tiles = new Map();
+    const box = el('div', 'own'), bench = el('div', 'bench'), about = el('div', 'chosen'), grid = el('div', 'grid'), slots = el('div', 'slots'), ghost = el('div', 'ghost'), empty = el('div', 'empty stack'), back = button('Undo', undo), tiles = new Map();
     bench.append(row(button('Add', () => picker()), back, button('Page', () => details(m, id)), button('Done', finish, 'act main')), about);
     empty.append(el('p', '', 'Nothing on this page yet.'), button('Add something', () => { begin(m, id); picker() }));
     ghost.hidden = true; grid.append(slots, ghost); box.append(bench, empty, grid); m.view.append(box);
@@ -385,7 +388,7 @@ const own = (() => {
       buttons(); const text = find.value.trim().toLowerCase(), more = {};
       for (const a of others()) (more[a.category] ||= []).push('key:' + a.action_name);
       const readouts = Object.entries(READOUTS).map(([t, o]) => [t, Object.keys(o)]);
-      const taps = [...groups.map(([t, l]) => [t, l.filter(n => !/^power_/.test(n) || actions.has(n)).map(n => 'key:' + n)]), ['Star map', actions.has('show_location') ? ['key:show_location'] : []], ...Object.entries(more).map(([c, l]) => ['More: ' + pretty(c.replace(/^(spaceship|player|seat)_(?=.)/, '')), l])];
+      const taps = [...groups.map(([t, l]) => [t, l.filter(n => !/^power_/.test(n) || actions.has(n)).map(n => 'key:' + n)]), ['Warnings and star map', Object.keys(HUB).filter(n => actions.has(n)).map(n => 'key:' + n)], ...Object.entries(more).map(([c, l]) => ['More: ' + pretty(c.replace(/^(spaceship|player|seat)_(?=.)/, '')), l])];
       for (const b of kinds.children) b.setAttribute('aria-pressed', !text && b.dataset.kind === kind);
       const hit = (text ? [...readouts, ...taps.map(([t, l]) => ['Buttons: ' + t, l])] : kind === 'buttons' ? taps : readouts).map(([t, ids]) => [t, ids.filter(id => !text || what(id).name.toLowerCase().includes(text))]).filter(g => g[1].length);
       list.replaceChildren(...hit.map(([t, ids]) => { const g = el('div'), c = el('div', 'pick'); c.append(...ids.map(choice)); g.append(el('h2', '', t), c); return g }));

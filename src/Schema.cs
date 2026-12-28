@@ -13,7 +13,7 @@ static class Schema
     // Types: b bool, f float, d double, i integer/enum, s string, otherwise a message name.
     // "?" = optional (left out when the game does not send it), "*" = repeated.
     const string Text = @"
-Frame: 1 header Header, 3 vehicle VehicleFrame, 4 weapons Weapons, 6 actor Actor, 8 turret Turret, 9 game Game
+Frame: 1 header Header, 3 vehicle VehicleFrame, 4 weapons Weapons, 5 events Events, 6 actor Actor, 7 force_feedback ForceFeedback, 8 turret Turret, 9 game Game
 Header: 1 sequence i, 2 game_time_unix_ms i
 VehicleFrame: 2 state Vehicle
 Vehicle: 1 name s, 2 class_name s, 3 manufacturer s, 4 type i, 5 lights_enabled b, 6 doors Doors, 7 annunciators Annunciators, 8 flight Flight, 9 power Power, 10 shields Shields, 11 health ?f, 12 master_mode MasterMode, 13 quantum_travel Quantum
@@ -43,6 +43,9 @@ Contract: 1 revision i, 2 details ContractDetails
 ContractDetails: 1 contract_id s, 2 title s, 3 giver_name s, 4 current_objective Objective, 5 objectives_completed i, 6 objectives_total i, 7 ends_at_unix_ms ?i
 Objective: 1 text s
 Environment: 1 external_temperature f, 2 ambient_radiation_rate f, 3 breathable_atmosphere b
+ForceFeedback: 5 stick_shaker f
+Events: 1 events *Event
+Event: 1 type i
 Turret: 1 light_amplification b
 Game: 1 state i, 2 menu_open b, 3 game_mode s, 5 debug Debug
 Debug: 1 fps f, 2 frame_time_ms f, 3 main_thread_ms f, 4 render_thread_ms f, 5 gpu_ms ?f, 6 vram VideoMemory, 7 network Network, 8 server Server, 10 shard_id ?s, 11 shard_name ?s

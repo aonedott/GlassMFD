@@ -19,7 +19,7 @@ using Map = System.Collections.Generic.Dictionary<string, object>;
 
 class Request
 {
-    public string Method, Path;
+    public string Method, Path, Query = "";
     public Dictionary<string, string> Headers = new Dictionary<string, string>();
     public byte[] Body;
     public Stream Out;
@@ -56,12 +56,14 @@ class Request
         }
     }
 
-    public static Request Read(Stream s)
+    // picture: how large a planet picture may be; everything else is small.
+    public static Request Read(Stream s, int picture = 0)
     {
         int budget = 16384, length;
         string[] first = ReadLine(s, ref budget).Split(' ');
         if (first.Length < 2) return null;
         var r = new Request { Method = first[0], Path = first[1].Split('?')[0], Out = s };
+        if (r.Path.Length < first[1].Length) r.Query = first[1].Substring(r.Path.Length + 1);
         string line;
         while ((line = ReadLine(s, ref budget)) != "")
         {
@@ -69,7 +71,7 @@ class Request
             if (i > 0) r.Headers[line.Substring(0, i).ToLowerInvariant()] = line.Substring(i + 1).Trim();
         }
         int.TryParse(r.Header("content-length"), out length);
-        if (length < 0 || length > 8192) return null;
+        if (length < 0 || length > (r.Route.StartsWith("POST /api/picture/", StringComparison.Ordinal) ? Math.Max(8192, picture) : 8192)) return null;
         r.Body = new byte[length];
         for (int got = 0; got < length; ) { int n = s.Read(r.Body, got, length - got); if (n <= 0) return null; got += n; }
         return r;
@@ -83,7 +85,7 @@ static class Web
     public static void Reply(Stream s, string status, string type, byte[] body, string extra = "")
     {
         byte[] h = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.Length + "\r\n" + extra +
-            "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
+            (extra.StartsWith("Cache-Control") ? "" : "Cache-Control: no-store\r\n") + "Referrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
         s.Write(h, 0, h.Length); s.Write(body, 0, body.Length); s.Flush();
     }
 
@@ -102,7 +104,7 @@ static class Web
         s.Write(b, 0, b.Length); s.Flush();
     }
 
-    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Rocks = Load("mining.js"), Own = Load("custom.js"), Chart = Load("map.json");
+    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Rocks = Load("mining.js"), Alarms = Load("warnings.js"), Own = Load("custom.js"), Chart = Load("map.json"), Guide = Load("guide.json");
     static byte[] Load(string name)
     {
         using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
@@ -116,9 +118,11 @@ static class Web
     {
         if (r.Route == "GET /") Reply(r.Out, "200 OK", "text/html; charset=utf-8", Page);
         else if (r.Route == "GET /ships.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Ships);
+        else if (r.Route == "GET /warnings.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Alarms);
         else if (r.Route == "GET /mining.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Rocks);
         else if (r.Route == "GET /custom.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Own);
         else if (r.Route == "GET /map.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Chart);
+        else if (r.Route == "GET /guide.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Guide);
         else if (r.Route.StartsWith("GET /planets/", StringComparison.Ordinal))
         {
             // Only names built into the program exist, so a made-up path finds nothing.
@@ -258,31 +262,42 @@ class Store
     }
 }
 
-// Requests about the full-screen panel on this PC, answered the same way by hub and companion.
+// Requests about the panel windows on this PC, answered the same way by hub and companion.
 static class LocalUi
 {
-    public static bool Handle(Request r, Func<Map> prefs, Action<Map> save)
+    public static bool Handle(Request r, string url, Func<Map> prefs, Action<Map> save)
     {
-        if (r.Route == "GET /taps") Taps(r.Out);
+        if (r.Route == "GET /taps") Taps(r);
         else if (r.Route == "GET /api/prefs") Web.ReplyJson(r.Out, prefs());
         else if (r.Route == "POST /api/prefs") { save(r.Json()); Web.ReplyJson(r.Out, new Map()); }
-        else if (r.Route == "POST /api/typing") { Panel.AllowTyping((bool)r.Json()["on"]); Web.ReplyJson(r.Out, new Map()); }
-        else if (r.Route == "POST /api/panel") { var b = r.Json(); Panel.Trim((int)b["top"], (int)b["side"]); Web.ReplyJson(r.Out, new Map()); }
-        else if (r.Route == "POST /api/closepanel") { Web.ReplyJson(r.Out, new Map()); Panel.Close(); }
+        else if (r.Route == "POST /api/typing") { var b = r.Json(); Panel.AllowTyping(b["id"] as string, (bool)b["on"]); Web.ReplyJson(r.Out, new Map()); }
+        else if (r.Route == "POST /api/panel") { var b = r.Json(); Panel.Trim(b["id"] as string, (int)b["top"], (int)b["side"]); Web.ReplyJson(r.Out, new Map()); }
+        else if (r.Route == "POST /api/closepanel") { Web.ReplyJson(r.Out, new Map()); Panel.Close(r.Json()["id"] as string); }
+        else if (r.Route == "POST /api/window")
+        {
+            string page = r.Json()["page"] as string ?? "";
+            ThreadPool.QueueUserWorkItem(delegate { Panel.Window(url, page); }); Web.ReplyJson(r.Out, new Map());
+        }
+        else if (r.Route == "POST /api/fill")
+        {
+            var here = Panel.Here();
+            ThreadPool.QueueUserWorkItem(delegate { Panel.Open(url, here); }); Web.ReplyJson(r.Out, new Map());
+        }
         else return false;
         return true;
     }
 
-    static void Taps(Stream s)
+    // The touches on one panel window, named by its id.
+    static void Taps(Request r)
     {
-        var taps = new BlockingCollection<string>(256);
-        lock (Panel.Listeners) Panel.Listeners.Add(taps);
+        var taps = Panel.Listen(r.Query); Stream s = r.Out;
+        if (taps == null) { Web.Refuse(s, "404 Not Found", ""); return; }
         try
         {
             Web.StartEvents(s);
             while (true) { string t; Web.Event(s, taps.TryTake(out t, 1000) ? t : null); }
         }
-        finally { lock (Panel.Listeners) Panel.Listeners.Remove(taps); }
+        finally { Panel.Unlisten(r.Query, taps); }
     }
 }
 

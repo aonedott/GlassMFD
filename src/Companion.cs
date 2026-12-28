@@ -24,6 +24,7 @@ class CompanionSettings
     public int Port;
     public bool AutoFull; public int Display;
     public Map PanelPrefs = new Map();
+    public string WindowAt = "";
     string file;
 
     public bool Paired { get { return Token != "" && Pin != ""; } }
@@ -32,13 +33,13 @@ class CompanionSettings
     {
         var f = new Store(file);
         return new CompanionSettings { file = file, Host = f.Get("host", ""), Port = f.Get("port", 8950), HubName = f.Get("hub", ""), Pin = f.Get("pin", ""),
-            Token = Encoding.ASCII.GetString(Secret.Unprotect(f.Get("token", ""))), AutoFull = f.Get("auto_full", false), Display = f.Get("display", 0), PanelPrefs = f.Get("panel", new Map()) };
+            Token = Encoding.ASCII.GetString(Secret.Unprotect(f.Get("token", ""))), AutoFull = f.Get("auto_full", false), Display = f.Get("display", 0), PanelPrefs = f.Get("panel", new Map()), WindowAt = f.Get("window", "") };
     }
 
     public void Save()
     {
         lock (this) Store.Save(file, new Map { { "host", Host }, { "port", Port }, { "hub", HubName }, { "pin", Pin }, { "token", Secret.Protect(Encoding.ASCII.GetBytes(Token)) },
-            { "auto_full", AutoFull }, { "display", Display }, { "panel", PanelPrefs } });
+            { "auto_full", AutoFull }, { "display", Display }, { "panel", PanelPrefs }, { "window", WindowAt } });
     }
 }
 
@@ -192,14 +193,14 @@ class HubLink
         if (r == null) return;
         if (!r.LoopbackHost || !r.FromOurPage) { Web.Refuse(r.Out, "403 Forbidden", "Not allowed"); return; }
         if (Web.Static(r)) return;
-        if (LocalUi.Handle(r, delegate { return settings.PanelPrefs; }, delegate(Map m) { settings.PanelPrefs = m; settings.Save(); })) return;
+        if (LocalUi.Handle(r, "http://" + r.Header("host") + "/", delegate { return settings.PanelPrefs; }, delegate(Map m) { settings.PanelPrefs = m; settings.Save(); })) return;
         if (r.Route == "GET /api/me")
         {
             string state = settings.Paired ? Check() : "removed";
             Web.ReplyJson(r.Out, new Map { { "role", "companion" }, { "hub", settings.HubName }, { "paired", state != "removed" } });
             return;
         }
-        if (r.Route != "GET /events" && r.Route != "GET /api/actions" && r.Route != "POST /api/action" && r.Route != "POST /api/view" && r.Route != "GET /api/pages" && r.Route != "POST /api/page") { Web.Refuse(r.Out, "404 Not Found", ""); return; }
+        if (r.Route != "GET /events" && r.Route != "GET /api/pictures" && !r.Route.StartsWith("GET /api/picture/", StringComparison.Ordinal) && r.Route != "GET /api/actions" && r.Route != "POST /api/action" && r.Route != "POST /api/view" && r.Route != "GET /api/pages" && r.Route != "POST /api/page" && r.Route != "GET /api/history" && r.Route != "POST /api/history" && !r.Route.StartsWith("GET /api/history/", StringComparison.Ordinal)) { Web.Refuse(r.Out, "404 Not Found", ""); return; }
         SslStream hub;
         try { hub = Connect(); } catch { Web.Refuse(r.Out, "502 Bad Gateway", "Can't reach the hub"); return; }
         using (hub)
@@ -331,12 +332,12 @@ class CompanionWindow : Form
         body.Controls.Add(pick);
         Push("Show full screen", true, FullScreen);
         Push("Open in a browser window", false, delegate { Process.Start(url); });
-        Push("Open a single MFD window", false, delegate { Panel.Window(url); });
+        Push("Open a single MFD window", false, delegate { Background(delegate { Panel.Window(url, ""); }); });
         var auto = new CheckBox { Text = "Go full screen when this app starts", AutoSize = true, Checked = settings.AutoFull, Margin = new Padding(0, (int)(8 * Zoom), 0, (int)(8 * Zoom)) };
         auto.CheckedChanged += delegate { settings.AutoFull = auto.Checked; settings.Save(); };
         body.Controls.Add(auto);
         Say("To leave full screen, open settings in the top right corner of the panel.", 10.5f, Dim);
-        Push("Pair with a different hub", false, delegate { Panel.Close(); settings.Token = settings.Pin = ""; settings.Save(); Show(false); });
+        Push("Pair with a different hub", false, delegate { Panel.CloseAll(); settings.Token = settings.Pin = ""; settings.Save(); Show(false); });
         new Thread((ThreadStart)delegate
         {
             while (view == mine && !IsDisposed)
@@ -383,11 +384,12 @@ static class CompanionProgram
         if (headless) { Thread.Sleep(Timeout.Infinite); return 0; }
 
         Panel.Profile = "glasspit-companion-panel";
-        Panel.Init();
+        Panel.Save = delegate { settings.WindowAt = Panel.Last; settings.Save(); };
+        Panel.Init(settings.WindowAt);
         var w = new CompanionWindow(settings, link, url);
         if (spot != null) ThreadPool.QueueUserWorkItem(delegate { Panel.Open(url, Ui.Area(spot)); });
         Application.Run(w);
-        Panel.Close();
+        Panel.CloseAll();
         return 0;
     }
 }

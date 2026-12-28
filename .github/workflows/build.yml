@@ -14,6 +14,16 @@ jobs:
       - name: Test
         shell: cmd
         run: test.cmd
+      - name: Test the warning rules
+        run: node tests/warnings.mjs
+      - name: Touch beside a stand-in game
+        shell: cmd
+        run: tests\Tests.exe touch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Touch pictures
+          path: tests/touch-*.png
       - uses: actions/upload-artifact@v4
         with:
           name: Glasspit

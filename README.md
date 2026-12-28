@@ -32,7 +32,18 @@ They aren't code-signed, so Windows may warn that the publisher is unknown. GitH
 
 A code works once and lasts five minutes. Devices stay paired until you remove them in the hub's settings.
 
-**Touchscreen on the gaming PC:** right-click the icon and pick the display. Taps there don't take focus from the game.
+**Touchscreen on the gaming PC:** right-click the icon and pick the display, or choose **Open a single MFD window**. Touching these windows doesn't take focus from the game.
+
+## Touching it while you fly
+
+On the gaming PC, use the full-screen panel or single MFD windows. Taps, swipes, drags and two fingers all work there while the game stays the active window, and the mouse pointer doesn't move.
+
+- **A normal browser tab takes focus on every touch**, and a page can't prevent that. Touch one on the gaming PC and it offers to open a panel instead.
+- **Opening a window** takes focus for a moment and hands it back. The icon by the clock and its menu take focus too, so open your panels before you fly.
+- **Typing in a text field**, such as the passphrase, needs the keyboard, so the window takes focus until you leave the field. The rest of the settings don't need it.
+- **Windows' own touch gestures still take focus.** Turn them off under Windows Settings > Bluetooth & devices > Touch: **Three- and four-finger touch gestures**, and the left and right swipes under **Touch screen edge gestures**.
+- Clicking a panel with the mouse doesn't take focus either, but the game sees the mouse move. Use touch while flying.
+- Run the game in borderless window mode if touching another display disturbs it.
 
 ## If a device can't connect
 
@@ -60,6 +71,7 @@ Pair as many devices as you like; each one shows its own screens and they all st
 
 - **Fill a whole device with one MFD:** in its settings, set **Screens on this device** to **One MFD filling the window**.
 - **Add a small window on a PC:** right-click the hub's icon and choose **Open a single MFD window**, or use the same button in the companion. Open several; each keeps its own page.
+  Drag the bar above it to move it, drag its left corner to resize it, and tap the cross to close it. It stays on top of other windows.
 - **Switch pages:** use the arrows beside the page name, swipe left or right, press the left and right arrow keys, or tap the page name for the full list and settings.
 
 ## Pages
@@ -80,13 +92,14 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | CONF Configuration | HUD, IFCS and aiming settings | Settings without a button are view only |
 | FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
 | QTM Quantum | Spool, calibration, destination, time left | Setting a route |
-| MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, and distances | Your coordinates, so see [Star map](#star-map) |
+| MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
 | MINE Mining | Ship, vehicle and hand mining, each with its own buttons, the rocks found where you are, and a scan signature lookup: see [Mining](#mining) | Laser power, rock and cargo readings; any control of the multi-tool |
 | SALV Salvage | Salvage mode, heads, modifiers, beam spacing | Beam output and cargo readings |
 | CREW Crew seat | Seat, role, operator modes, remote turrets | |
 | CHAR Character | Vitals, balance, tracked contract, mobiGlas | |
 | PERF Performance | Frame rate, video memory, server, connection (needs **Game Telemetry Debug Info** set to Yes in the game) | |
-| LOG Trip log | Distance, quantum trips, money in and out, arrivals | |
+| WARN Warnings | What is wrong right now and what was earlier, with buttons to silence and choose them | See [Warnings](#warnings) |
+| LOG Trip log | This trip and past ones: profit, money per hour, payments, time played, distance, ships; totals for 7 days, 30 days or all, see [Trip history](#trip-history) | What a payment was for |
 | ALL All actions | Every action the game offers right now | |
 
 Main power off, opening or unlocking doors, and jettisoning cargo need a press and hold.
@@ -102,6 +115,23 @@ Pick one under **Style** in Settings. It shows at once, and each device keeps it
 - **Match the ship I fly** changes the style when you board a ship from another maker. Smaller makers use the closest style: Tumbril uses Anvil's, Greycat uses Argo's, Consolidated Outland uses MISC's and Kruger uses RSI's. On foot, or in a ship it doesn't know, the last style stays.
 
 **Color** replaces a style's main color. **Automatic** gives it back.
+
+## Warnings
+
+When something needs you, a bar covers the ship's name, or the page name when one MFD fills the window. Serious ones are red in most styles and keep flashing, along with the edge of the screen. The rest are yellow in most styles and flash only at first.
+Tap the bar to silence it on every connected screen. What is still wrong stays as a small sign with a number; tap that to see the list.
+
+- **Combat:** missile, shields low or down, one shield side down, hull damage, taking hits, decoys or noise running out.
+- **Ship:** hydrogen and quantum fuel, failing systems, doors open in flight, boost used up (off until you turn it on).
+- **Flying:** ground ahead, something close, stall, landing gear still up, arriving from a quantum jump.
+- **You:** health, oxygen, body temperature, radiation, food and water, CrimeStat, a contract running out.
+
+Choose them in **Settings > Warnings and sounds** or on the WARN page. Each device keeps its own choices, and can change the levels at which some of them start.
+**Sound is off until you turn it on** for a device: tones, or tones and a voice. The tones are made by the page itself, not taken from the game, and only voices that are on the device are used.
+A phone or browser needs one tap on the page before it may play sound, and an iPhone's silent switch can mute it.
+
+Warnings only tell you something. They never press anything in the game, and they can only be as good as what it sends: there are no part-by-part damage, ammo or target readings.
+The rules are in `src/warnings.js`.
 
 ## Limits set by the game's API
 
@@ -127,8 +157,18 @@ The API can only switch systems on and off. For priority, the hub presses the ga
 Drag to turn a planet or the whole system, pinch or use the wheel to zoom, and tap a planet twice to open it. Two fingers, or the right mouse button, move the system view.
 
 The planets and moons show the game's real terrain, lit from where their star stands right now. The pictures are our own drawings from its height data, because
-the game's own artwork can't be shared here. Mountains are drawn four times too tall so they show. Colors in Stanton follow the game's; in Pyro and Nyx they are a guess.
-Crusader, ArcCorp and Pyro V have no height data, so they are plain. The maps are about 1 to 7 km per dot, so buildings and small craters don't show.
+the game's own artwork can't be shared here. Mountains are drawn four times too tall so they show. Colors follow the game's, except on Nyx I, where they are picked by eye.
+Crusader, ArcCorp and Pyro V have no height data, so they are smooth. You can use [your own pictures](#planet-pictures) instead. The maps are about 1 to 7 km per dot, so buildings and small craters don't show.
+
+Under the map is a guide to whatever you tapped, or to the planet you have open:
+
+- **Planets and moons:** air, gravity, temperature, day length, ores, plants, and a list of every place there.
+- **Places:** landing pads, hangars, services, who holds it, whether it's day or night there, and each shop with its goods and prices.
+- **Find a place or a shop:** search for a place or something to buy, or tap a service such as Refinery to see the nearest ones.
+
+Small dots are caves, camps, wrecks and other small sites. Zoom in to tap them. Many of them have no name of their own in the game.
+Facts come from the files of Alpha 5.0. Shops and prices were reported by players to [UEX](https://uexcorp.space) and are a copy from the date shown, so nothing is looked up online while you play.
+What neither source has says "Not known". To refresh it after a patch, run `tools/guide.py`; it leaves out price reports older than a year.
 
 The API names the place you're at and gives speed and heading, but no coordinates. The map says which kind of position it shows:
 
@@ -149,6 +189,32 @@ There is no promise how Cloud Imperium Games treats them, so using them is your 
 
 Planets and moons spin, so after `/showlocation` the spot on the ground can be out by a few kilometers. A screen reading doesn't have that problem, and corrects it for that planet until you quit the hub.
 The map is from Alpha 5.0 (build in `src/map.json`), and a patch can move things. `tools/planets.py` draws the terrain maps in `src/planets`. Its data comes from StarOrg Lab and StarOrg Codex, under the MIT license: see [THIRD-PARTY.md](THIRD-PARTY.md).
+
+## Planet pictures
+
+The globes can use flat maps of the planets and moons in place of the built-in ones. In the hub's settings, under **Planet pictures**, choose **Add pictures or a zip**.
+
+Glasspit doesn't include or download any, because the known maps are made from Star Citizen's own artwork, which belongs to Cloud Imperium Games and which this project has no permission to share. Players have put sets online. Whether and how you may use them is between you and their owners:
+
+- [VerseTime](https://github.com/dydrmr/VerseTime): all of Stanton and Pyro, the most detail. On that page choose **Code**, **Download ZIP** (about 170 MB).
+- [SC Fleet Manager's star map data](https://github.com/elios134/sc-fleet-starmap-data): Stanton, Nyx I and all of Pyro except Pyro V, about 13 MB.
+
+Add the zip as it is. Glasspit finds the maps in it by name, turns them so they line up with the terrain, and shades the mountains itself. Single pictures work too if they are PNG, JPEG or WebP, twice as wide as they are high, and named after the planet, such as `Daymar.png` or `Stanton_2b.png`.
+
+They are kept in the `pictures` folder next to the hub and go only to your paired devices. **Remove them** deletes them there and brings the built-in maps back.
+
+## Trip history
+
+The hub logs each trip while you play, also when no page is open, and shows it on the LOG page. **Trip history** on the waiting screen opens it without the game.
+
+- A trip starts when you spawn and ends once you have been out of the game for half an hour. Menus, loading screens and Arena Commander don't count as time played.
+- Profit is what your balance gained minus what it lost while the hub was watching. Money that came or went while the hub or the game was closed isn't counted.
+- Tap a payment to leave it out, such as a new ship or a gift, so that the profit and money per hour stay meaningful.
+- The game doesn't say what a payment was for. When the contract you track ends within 15 seconds of a payment, the log calls it the likely source.
+
+**Your data:** each trip is a small readable file in the `history` folder beside the hub, holding times, payments, ships, places, distance and deaths, but not your name. It is kept until you delete it.
+Your paired devices can look at it and leave payments out; nothing is sent anywhere else. In the hub's settings, turn off **Keep a trip history** or delete all trips. One trip can be deleted from its own page on the gaming PC.
+The demo uses made-up trips and never touches yours.
 
 ## Mining
 
@@ -173,11 +239,12 @@ A ship that isn't in the list yet shows its shield level instead. `src/ships.js`
 
 ## Changing it
 
-`build.cmd` rebuilds both programs with the compiler included in Windows. `test.cmd` runs the tests (one part contacts nghttp2.org).
+`build.cmd` rebuilds both programs with the compiler included in Windows. `test.cmd` runs the tests (one part contacts nghttp2.org), and `node tests/warnings.mjs` checks the warning rules.
+After it, `tests\Tests.exe touch` checks with simulated fingers that the panels leave a stand-in game in front. It uses the screen for a minute.
 The pages are in `src/index.html`. The website is in `site/`: `node site/build.mjs` puts it together, with the same pages running on a pretend ship.
  If a game patch changes the API, update the field list in `src/Schema.cs`
 from the .proto files at https://github.com/cig-oss/starcitizen-sdk.
 
 `settings.json` (hub) and `companion.json` (companion) sit next to the programs. The passphrase, certificate key and
 companion token in them are encrypted for your Windows account, so pair again after moving to another PC.
-They hold your private data, so `.gitignore` keeps them out of the repository. Don't share them.
+They hold your private data, so `.gitignore` keeps them and the `history` folder out of the repository. Don't share them.
