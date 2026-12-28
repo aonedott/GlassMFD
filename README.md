@@ -124,7 +124,7 @@ Put the buttons and readouts you use most on a page of your own.
 3. Drag things into place and pull a corner to resize them. Whatever is in the way moves aside, and **Undo** takes back the last step.
 4. Tap **Done**. The page gets a key of its own and shows up on every paired device.
 
-- **Change it later:** tap the pencil beside it in the page list. **Page** holds its name, the letters on its key, the number of columns, and buttons to copy or delete it.
+- **Change it later:** tap the pencil beside it in the page list. **Page** holds its name, the number of columns, and buttons to copy or delete it.
 - **Rename or remove one thing:** tap it while you change the page.
 - **With a keyboard:** arrow keys move what is selected, Shift and arrow keys resize it, and Delete removes it.
 - Buttons send nothing to the game while you change a page. After that, one tap is one action. There are no macros.
