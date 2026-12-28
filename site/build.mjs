@@ -9,6 +9,7 @@ cpSync(new URL('site/demo.js', root), out + '/demo/demo.js');
 cpSync(new URL('src/ships.js', root), out + '/demo/ships.js');
 cpSync(new URL('src/mining.js', root), out + '/demo/mining.js');
 cpSync(new URL('src/warnings.js', root), out + '/demo/warnings.js');
+cpSync(new URL('src/custom.js', root), out + '/demo/custom.js');
 cpSync(new URL('src/map.json', root), out + '/demo/map.json');
 cpSync(new URL('src/guide.json', root), out + '/demo/guide.json');
 cpSync(new URL('src/demo-trips.json', root), out + '/demo/demo-trips.json');
