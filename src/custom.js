@@ -39,7 +39,7 @@ const custom = (() => {
     },
     Ship: {
       ship: ['Ship', 2, 1, 'text', () => V() && [V().name || V().class_name]],
-      ring: ['Ship and shields', 2, 3, 'html', () => V() && drawing(shields())],
+      ring: ['Ship and shields from above', 2, 3, 'html', () => V() && drawing(shields())], scene: ['Ship and shields from behind', 4, 3, 'mount', m => mountShip(m)],
       hull: ['Hull', 2, 1, 'gauge', () => V()?.health, .4], shields: ['Shields', 2, 1, 'gauge', () => V()?.shields?.faces?.length ? V().shields.level : null],
       warn: ['Warnings', 4, 2, 'html', () => { const l = warnings.list(); return '<div class="lines now">' + (l?.length ? l.map(w => `<div class="row ${LEVELS[w.level]}"><span>${esc(w.text)}</span></div>`).join('') : `<p class="empty">${l ? 'No warnings right now.' : 'Warnings are off on this device.'}</p>`) + '</div>' }],
       lamps: ['Warning lights', 4, 1, 'html', () => '<div class="lights">' + [...LAMPS_L, ...LAMPS_R].map(lamp).join('') + '</div>'],
@@ -66,7 +66,7 @@ const custom = (() => {
       pulse: ['Pulse', 1, 1, 'value', () => S.actor?.vitals && [num(S.actor.vitals.heart_rate), 'bpm']],
       place: ['Where you are', 2, 1, 'text', () => { const l = me()?.location?.hierarchy; return l?.length ? [l[l.length - 1].display_name] : null }],
       law: ['Law', 2, 1, 'text', () => me() && [me().location?.jurisdiction?.display_name || 'None']],
-      armistice: ['Armistice zone', 1, 1, 'state', () => yesNo(me()?.location && !!me().location.armistice_zone)],
+      armistice: ['Armistice', 1, 1, 'state', () => yesNo(me()?.location && !!me().location.armistice_zone)],
       crime: ['CrimeStat', 1, 1, 'value', () => me() && [num(me().crime_stat || 0)]],
       balance: ['Balance', 2, 1, 'value', () => me() && [num(me().uec_balance), 'aUEC']],
       outside: ['Outside', 1, 1, 'value', () => air() && [num(air().external_temperature), '°C']],
@@ -77,7 +77,7 @@ const custom = (() => {
     'Trip and game': {
       gain: ['Profit', 2, 1, 'value', trip(t => [plus(profit(t)), 'aUEC'])], hourly: ['Profit per hour', 2, 1, 'value', trip(t => rate(t) && [rate(t), 'aUEC'])],
       earned: ['Earned', 2, 1, 'value', trip(t => [num(t.earned), 'aUEC'])], spent: ['Spent', 2, 1, 'value', trip(t => [num(t.spent), 'aUEC'])],
-      played: ['Time played', 2, 1, 'value', trip(t => [span(t.seconds)])], far: ['Traveled', 2, 1, 'value', trip(t => cut(dist(t.far)))], jumps: ['Quantum trips', 1, 1, 'value', trip(t => [num(t.jumps)])],
+      played: ['Time played', 2, 1, 'value', trip(t => [span(t.seconds)])], far: ['Traveled', 2, 1, 'value', trip(t => cut(dist(t.far)))], jumps: ['Quantum trips', 2, 1, 'value', trip(t => [num(t.jumps)])],
       time: ['Clock', 1, 1, 'value', () => [new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })]],
       fps: ['Frame rate', 1, 1, 'value', () => pc() && [num(pc().fps), 'fps']], ping: ['Ping', 1, 1, 'value', () => pc()?.network && [num(pc().network.ping_ms), 'ms']],
       server: ['Server rate', 1, 1, 'value', () => pc()?.server && [num(pc().server.fps), 'fps']], vram: ['Video memory', 2, 1, 'gauge', () => pc()?.vram?.budget_mb ? pc().vram.used_mb / pc().vram.budget_mb : null, 0],
@@ -89,7 +89,7 @@ const custom = (() => {
     },
     Layout: { text: ['Heading', 2, 1, 'words', () => null] }
   };
-  const READ = Object.assign({}, ...Object.values(READOUTS)), SMALLEST = { power: [3, 3], map: [2, 2] };
+  const READ = Object.assign({}, ...Object.values(READOUTS)), SMALLEST = { power: [3, 3], map: [2, 2], scene: [2, 2] };
 
   /* ---------- buttons ---------- */
   // The ones on the standard pages, each once, with a name that also makes sense away from its page.
@@ -102,7 +102,7 @@ const custom = (() => {
     keys = new Map(); groups = [];
     const more = { CHAR: MINING[2].keys(), MINE: [...MINING[0].keys(), ...MINING[1].keys()] }; // the mining page has its own buttons for each mode
     for (const p of new Set(['FLT', 'IFCS', 'PWR', 'WPN', 'QTM', 'SCAN', 'COM', 'CREW', 'CHAR', 'MINE', 'SALV', 'CONF', ...standard])) {
-      const fresh = [...PAGES[p].keys, ...more[p] || []].filter(k => k.on && !keys.has(k.on) && keys.set(k.on, { ...k, label: NAMES[k.on] || k.label }));
+      const fresh = [...PAGES[p].keys, ...more[p] || []].filter(k => k.on && !keys.has(k.on) && keys.set(k.on, { ...k, label: NAMES[k.on] || k.label, hold: k.on === 'v_invoke_ping' ? 'Tap or hold' : k.hold }));
       if (fresh.length) groups.push([TITLES[p], fresh.map(k => k.on)]);
     }
     const priority = Object.keys(POWER).flatMap(s => Object.keys(HOW).map(h => [`power_${s}_${h}`, POWER[s] + ' ' + HOW[h]])).concat([['power_reset', 'Reset power']]);
@@ -178,7 +178,7 @@ const custom = (() => {
 
   const failed = new Set();
   function face(d, title) {
-    let v; try { v = d.show() } catch (e) { if (!failed.has(d.name)) { failed.add(d.name); console.error('Readout ' + d.name, e) } }
+    let v; try { v = d.show?.() } catch (e) { if (!failed.has(d.name)) { failed.add(d.name); console.error('Readout ' + d.name, e) } }
     const head = `<span style="--l:${Math.max(6, title.length)}">${esc(title)}</span>`; // the lengths set the letter sizes, see .readout in the styles
     if (d.kind === 'words') return `<h2 style="--n:${Math.max(4, title.length)}">${esc(title)}</h2>`;
     if (d.kind === 'html' && v) return v;
@@ -281,7 +281,11 @@ const custom = (() => {
     function tile(i, k) {
       const d = what(i.id), t = el('div', 'tile'), title = i.label || d.name, grip = el('span', 'grip');
       if (d.key) { const b = makeKey(Object.assign(Object.create(d.key), { label: title })); b.style.setProperty('--n', Math.max(5, ...title.split(/[ /]+/).map(w => w.length))); t.append(b); t.update = b.update }
-      else if (d.kind === 'mount') { const r = el('div', 'panel'), inner = { view: r, keys: [] }; t.append(r); try { d.show(inner) } catch (e) { r.textContent = title; console.error('Panel ' + title, e) } t.update = () => { for (const b of inner.keys) b.update() } }
+      else if (d.kind === 'mount') {
+        const r = el('div', 'panel'), none = el('div', 'readout'), inner = { view: r, keys: [] }; none.innerHTML = face({}, title); // for when there is no ship
+        try { d.show(inner) } catch (e) { console.error('Panel ' + title, e) } r.append(none); t.append(r);
+        t.update = () => { for (const b of inner.keys) b.update(); none.hidden = r.firstChild !== none && !r.firstChild.hidden };
+      }
       else { const r = el('div', 'readout ' + d.kind); let last; t.append(r); t.update = () => { const h = face(d, title); if (h !== last) r.innerHTML = last = h } }
       grip.dataset.drag = ''; t.append(grip);
       t.addEventListener('pointerdown', e => { if (editing()) grab(e, k, t, false) });
@@ -403,6 +407,8 @@ const custom = (() => {
   const k = a => 'key:v_' + a;
   const STARTS = {
     Blank: ['Add everything yourself', []],
+    Cockpit: ['The ship, speed, fuel and the usual switches', [['scene', 0, 0, 4, 3], ['speed', 0, 3, 2, 1], ['ground', 2, 3, 2, 1], ['shields', 0, 4, 2, 1], ['hydrogen', 2, 4, 2, 1],
+      [k('master_mode_set_scm'), 0, 5, 1, 1], [k('master_mode_set_nav'), 1, 5, 1, 1], [k('deploy_landing_system'), 2, 5, 1, 1], [k('lights_on'), 3, 5, 1, 1], [k('atc_request'), 0, 6, 2, 1], [k('toggle_qdrive_engagement'), 2, 6, 2, 1]]],
     Combat: ['Shields, hull, weapons and flight assists', [['ring', 0, 0, 2, 3], ['speed', 2, 0, 2, 1], ['hull', 2, 1, 2, 1], ['boost', 2, 2, 2, 1], ['ready', 0, 3, 1, 1], ['decoys', 1, 3, 1, 1], ['noise', 2, 3, 1, 1], ['force', 3, 3, 1, 1],
       [k('master_mode_set_scm'), 0, 4, 1, 1], [k('set_guns_mode'), 1, 4, 1, 1], [k('weapon_gimbals_state_set_unlocked'), 2, 4, 1, 1], [k('invoke_ping'), 3, 4, 1, 1], [k('ifcs_vector_decoupling_off'), 0, 5, 1, 1], [k('ifcs_gsafe_on'), 1, 5, 1, 1], [k('power_set_shields_on'), 2, 5, 1, 1], [k('power_set_weapons_on'), 3, 5, 1, 1]]],
     Landing: ['Height, climb, landing gear and hangar calls', [['ground', 0, 0, 2, 1], ['speed', 2, 0, 2, 1], ['tape', 0, 1, 4, 1], ['climb', 0, 2, 1, 1], ['force', 1, 2, 1, 1], ['landed', 2, 2, 1, 1], ['outside', 3, 2, 1, 1],
@@ -415,7 +421,7 @@ const custom = (() => {
   // The letters on the page's bezel key: the start of the name, or of its first two words, and never ones that are taken.
   function tagFor(name, id) {
     const words = name.toUpperCase().match(/[\p{L}\p{N}]+/gu) || ['PAGE'], taken = [...standard, ...[...pages.values()].filter(p => p.id !== id).map(p => p.tag)];
-    const base = words.length > 1 ? words[0].slice(0, 3) + words[1][0] : words[0].slice(0, 4);
+    const start = words.length > 1 ? words[0].slice(0, 3) + words[1][0] : words[0].slice(0, 4), base = { COCK: 'CKPT', ANAL: 'ANLS' }[start] || start; // Cockpit and Analysis
     for (let n = 1; ; n++) { const t = n === 1 ? base : base.slice(0, 4 - String(n).length) + n; if (!taken.includes(t)) return t }
   }
   function make(m, name, cols, items) {
