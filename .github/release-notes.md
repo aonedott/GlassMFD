@@ -1,5 +1,8 @@
 **New in this version**
-- Your own planet pictures: add flat maps of the planets, as files or a zip, under **Planet pictures** in the hub's settings. Glasspit lines them up with the terrain. None are included: see [Planet pictures](https://github.com/aonedott/GlassMFD#planet-pictures).
+- Touching the app on the gaming PC no longer takes focus from the game. Single MFD windows and settings now work like the full-screen panel, with a bar to move, resize and close each window. A normal browser tab still takes focus on touch, so it offers to open a panel instead. See [Touching it while you fly](https://github.com/aonedott/GlassMFD#touching-it-while-you-fly).
+
+**From v0.5.0**
+- Your own planet pictures: add flat maps of the planets, as files or a zip, under **Planet pictures** in the hub's settings, opened in a normal browser. Glasspit lines them up with the terrain. None are included: see [Planet pictures](https://github.com/aonedott/GlassMFD#planet-pictures).
 - The built-in planets and moons have colors closer to the game's.
 - Nine new styles named after ship makers, and **Match the ship I fly**, which changes the style when you board. Pick one under **Style** in Settings.
 - Mining has a mode each for ship, vehicle and hand mining, which can follow what you're doing. It lists the rocks found where you are and turns a scan signature into the rock it can be.
