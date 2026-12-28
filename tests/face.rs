@@ -263,3 +263,74 @@ fn settings() {
     assert!(matches!(&asks[0], Ask::Post(p, v) if p == "prefs" && v["skin"] == "sabre"));
     assert_eq!(asks[1..], [Ask::Post("settings".into(), json!({ "lan": true, "passphrase": "q-7" }))]);
 }
+
+#[test]
+fn own_pages() {
+    let mut f = Face::new(prefs("hornet", 1, "OWN1"));
+    f.resize(W, H, 1.0);
+    f.update(state(0));
+    f.asks();
+    let item = |id: &str, x: i32, y: i32| json!({ "id": id, "x": x, "y": y, "w": 1, "h": 1 });
+    f.answered(&Ask::Get("pages".into()), Some(json!({ "pages": [{ "id": "OWN1", "name": "Mine", "tag": "MINE", "cols": 4, "items": [item("speed", 0, 0), item("heading", 1, 0)] }] })));
+    let mut px = vec![0u32; (W * H) as usize];
+    draw(&mut f, &mut px);
+    assert!(f.doc.says(TOP).contains("355"), "{}", f.doc.says(TOP));
+    let title = f.doc.place(f.doc.by_class(TOP, "title").unwrap());
+    tap(&mut f, (title.x + title.w / 2.0, title.y + 20.0));
+    draw(&mut f, &mut px);
+    let near = |f: &mut Face, what: &str| {
+        draw(f, &mut vec![0; (W * H) as usize]);
+        let p = f.doc.place(f.doc.find(TOP, |d, n| d.value(n, "data-do").is_some_and(|v| v.starts_with(what))).pop().unwrap_or_else(|| panic!("no {what}")));
+        (p.x + p.w / 2.0, p.y + p.h / 2.0)
+    };
+    let tile = |f: &mut Face, n: usize| {
+        draw(f, &mut vec![0; (W * H) as usize]);
+        f.doc.place(f.doc.find(TOP, |d, n| d.value(n, "class").is_some_and(|c| c.split(" ").any(|c| c == "tile")))[n])
+    };
+    let saved = |f: &mut Face| {
+        std::thread::sleep(std::time::Duration::from_millis(450));
+        f.held();
+        let sent = f.asks().into_iter().find_map(|a| match a { Ask::Post(p, v) if p == "page" => Some(v), _ => None }).expect("nothing is saved");
+        f.answered(&Ask::Post("page".into(), sent.clone()), Some(json!({ "ok": true })));
+        sent["items"].as_array().unwrap().iter().map(|i| (i["id"].as_str().unwrap().to_string(), ["x", "y", "w", "h"].map(|k| i[k].as_i64().unwrap()))).collect::<Vec<_>>()
+    };
+    let spot = |id: &str, at: [i64; 4]| (id.to_string(), at);
+    let pencil = near(&mut f, "change OWN1");
+    tap(&mut f, pencil);
+    // Dragged one column on: the other one makes room.
+    let (a, b) = (tile(&mut f, 0), tile(&mut f, 1));
+    let (x, y) = (a.x + a.w / 2.0, a.y + 20.0);
+    f.down(1, x, y);
+    f.moved(1, x + 20.0, y);
+    f.moved(1, x + b.x - a.x, y);
+    draw(&mut f, &mut px);
+    f.up(1, x + b.x - a.x, y);
+    let now = saved(&mut f);
+    assert_eq!(now[0], spot("speed", [1, 0, 1, 1]));
+    assert_ne!(now[1].1[..2], [1, 0], "{now:?}");
+    // Pulled at its corner until it is two wide.
+    let a = tile(&mut f, 0);
+    let (x, y) = (a.x + a.w - 2.0, a.y + a.h - 2.0);
+    f.down(1, x, y);
+    f.moved(1, x + a.w, y);
+    f.up(1, x + a.w, y);
+    assert_eq!(saved(&mut f)[0], spot("speed", [1, 0, 2, 1]));
+    // Taken back, then picked and removed.
+    let at = near(&mut f, "own undo");
+    tap(&mut f, at);
+    assert_eq!(saved(&mut f), now);
+    let a = tile(&mut f, 0);
+    tap(&mut f, (a.x + 30.0, a.y + 30.0));
+    let at = near(&mut f, "own remove");
+    tap(&mut f, at);
+    assert_eq!(saved(&mut f).len(), 1);
+    // Something new from the list.
+    let at = near(&mut f, "own add");
+    tap(&mut f, at);
+    draw(&mut f, &mut px);
+    let at = near(&mut f, "put climb");
+    tap(&mut f, at);
+    let at = near(&mut f, "own done");
+    assert_eq!(saved(&mut f).len(), 2);
+    let _ = at;
+}

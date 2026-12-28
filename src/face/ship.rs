@@ -197,6 +197,39 @@ impl Face {
     }
 }
 
+/// The ship from above in the middle of its shields, for the player's own pages.
+pub fn above(v: &Value, ship: Option<&Vec<Value>>) -> String {
+    let faces = list(&v["shields"]["faces"]);
+    let n = faces.len();
+    // Face order from the API: front, back, left, right.
+    let (spans, spots): (&[(f64, f64)], [(i32, i32); 4]) = match n {
+        4 => (&[(-41., 41.), (139., 221.), (229., 311.), (49., 131.)], [(150, -1), (150, 273), (-2, 136), (302, 136)]),
+        2 => (&[(-86., 86.), (94., 266.)], [(150, -1), (150, 273), (0, 0), (0, 0)]),
+        1 => (&[(0., 359.9)], [(150, -1); 4]),
+        _ => (&[], [(0, 0); 4]),
+    };
+    let mut g = String::new();
+    for (i, &(a, b)) in spans.iter().enumerate() {
+        let v = faces[i].as_f64().unwrap_or(0.).clamp(0., 1.);
+        let color = if v < 0.25 { "--danger" } else if v < 0.5 { "--caution" } else { "--accent" };
+        let piece = |a: f64, b: f64, c: &str| format!("<path class=\"arc\" d=\"{}\" stroke=\"var({c})\" stroke-width=\"16\" fill=\"none\"/>", arc(116., a, b));
+        let (mid, half) = ((a + b) / 2., (b - a) / 2. * v);
+        g += &piece(a, b, "--key");
+        if v > 0.01 {
+            g += &piece(mid - half, mid + half, color);
+        }
+        g += &format!("<text x=\"{}\" y=\"{}\" font-size=\"18\">{}</text>", spots[i].0, spots[i].1, pct(Some(v)));
+    }
+    let middle = match ship {
+        Some(ship) => format!("<g class=\"hull\" transform=\"translate(150 130) scale(.94)\"><path d=\"{}\"/><path class=\"in\" d=\"{}\"/></g>", ship[1].as_str().unwrap_or(""), ship[2].as_str().unwrap_or("")),
+        None => format!(
+            "<text x=\"150\" y=\"134\" font-size=\"42\" font-weight=\"600\" style=\"fill:var(--accent)\">{}</text><text class=\"soft\" x=\"150\" y=\"156\" font-size=\"15\">{}</text>",
+            if n > 0 { pct(v["shields"]["level"].as_f64()) } else { "--".into() }, if n > 0 { "shields" } else { "no shields" }
+        ),
+    };
+    format!("<svg class=\"dial\" viewBox=\"-36 -18 372 296\">{g}{middle}</svg>")
+}
+
 pub fn outline(name: &str) -> Option<Vec<Value>> {
     closest("/ships.js", name)
 }

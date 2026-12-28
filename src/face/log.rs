@@ -36,11 +36,11 @@ pub struct Book {
 fn n(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.)
 }
-fn span(s: f64) -> String {
+pub fn span(s: f64) -> String {
     let m = round(s / 60.);
     if m < 60 { format!("{m} min") } else { format!("{} h {} min", num((m / 60) as f64, 0), m % 60) }
 }
-fn plus(v: f64) -> String {
+pub fn plus(v: f64) -> String {
     format!("{}{}", if v > 0. { "+" } else if v < 0. { "\u{2212}" } else { "" }, num(v.abs(), 0))
 }
 fn short(v: f64) -> String {
@@ -50,10 +50,10 @@ fn short(v: f64) -> String {
 fn hour(at: &Value) -> String {
     at.as_f64().map_or("--".into(), |t| time(t as i64, false))
 }
-fn profit(t: &Value) -> f64 {
+pub fn profit(t: &Value) -> f64 {
     n(&t["earned"]) - n(&t["spent"])
 }
-fn rate(t: &Value) -> Option<String> {
+pub fn rate(t: &Value) -> Option<String> {
     (n(&t["seconds"]) >= 600.).then(|| plus(round(profit(t) / n(&t["seconds"]) * 3600.) as f64)) // a few minutes say nothing about an hour
 }
 

@@ -312,6 +312,13 @@ impl Run {
                 }
                 spaced = space;
             }
+            // Room before an element that stands in a line of text.
+            let before = s.layout.margin.left.into_raw();
+            if i > 0 && !std::ptr::eq(*s, pieces[i - 1].1) && before.tag() == taffy::CompactLength::LENGTH_TAG
+                && let Some(g) = self.glyphs.last_mut()
+            {
+                g.wide += before.value();
+            }
             if !clean.is_empty() {
                 fonts.lay(&clean, &s.letters, s.zoom, i as u16, &mut self.glyphs);
             }

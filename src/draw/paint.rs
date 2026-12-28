@@ -463,11 +463,11 @@ impl Doc {
             let bar = whole(Place { x: node.at.x + node.at.w - 6. * z, y: top, w: 4. * z, h: part });
             to.pour(mine, &Round::new(bar, [2. * z; 4]), |_, _| ready(color, 1.));
         }
-        if let Some((w, away, c, _)) = s.outline {
+        if let Some((w, away, c, broken)) = s.outline {
             let a = whole(node.at);
             let (o, w) = (away.round() as i32, w.round().max(1.) as i32);
             let far = Area { l: a.l - o - w, t: a.t - o - w, r: a.r + o + w, b: a.b + o + w };
-            frame(far, [w; 4], [ready(c, 1.); 4], area, to);
+            (if broken { dashes } else { frame })(far, [w; 4], [ready(c, 1.); 4], area, to);
         }
     }
 

@@ -1,6 +1,8 @@
 //! What opens over the pages: lists to choose from and the settings. Each is written again with every update, and only what differs is changed.
 use super::forms::*;
 use super::power::Fitting;
+use super::own::{MOST, STARTS};
+use super::readouts::{buttons, preview, readouts};
 use super::read::list;
 use super::warnings::{self, DANGER, GROUPS, LIMITS, RULES, SOUNDS, Set};
 use super::{Ask, Choice, Face, Logged, OLD, PAGES, STYLES, THEMES, shared};
@@ -16,6 +18,11 @@ pub enum Kind {
     Settings(Value, Option<Instant>),
     Warnings,
     Choose(String),
+    /// What can go on the player's own page: buttons or readouts, where the next one goes, and whether the page is full.
+    Picker { buttons: bool, at: Option<(i32, i32)>, full: bool },
+    New(usize),
+    Page(Option<Instant>),
+    Rename(String),
 }
 
 pub struct Dialog {
@@ -58,7 +65,8 @@ impl Face {
             Kind::Trips(_) => "class=\"trips\"",
             Kind::Menu(_) => "id=\"menu\"",
             Kind::Warnings => "id=\"warn\"",
-            Kind::Settings(..) | Kind::Choose(_) => "class=\"popup\"",
+            Kind::Picker { .. } => "class=\"popup picker\"",
+            _ => "class=\"popup\"",
         };
         let vals = match &kind {
             Kind::Settings(hub, _) => {
@@ -68,6 +76,9 @@ impl Face {
                 v
             }
             Kind::Warnings => self.warning_vals(),
+            Kind::New(_) => json!({ "from": 0 }).as_object().unwrap().clone(),
+            Kind::Page(_) => self.edited().map_or(Map::new(), |p| json!({ "name": p.name, "tag": p.tag, "cols": p.cols }).as_object().unwrap().clone()),
+            Kind::Rename(k) => self.edited().and_then(|p| p.items[p.names().iter().position(|n| n == k)?].label.clone()).map_or(Map::new(), |l| json!({ "label": l }).as_object().unwrap().clone()),
             _ => Map::new(),
         };
         let body = self.doc.kids(TOP)[0];
@@ -113,7 +124,13 @@ impl Face {
                 Kind::Menu(i) => {
                     let now = self.mfds.get(*i).map_or("", |m| &m.id);
                     let pages: String = PAGES.iter().map(|p| pick(&format!("open {}", p.0), &format!("{}<small>{}</small>", p.1, HOLDS.iter().find(|h| h.0 == p.0).map_or(p.0, |h| h.1)), p.0 == now)).collect();
-                    Some(format!("<div class=\"stack\"><div><h2>Pages</h2><div class=\"pick\">{pages}</div></div><div class=\"acts\">{}{}{}</div></div>", act("close", "Close", ""), act("settings", "Settings", ""), act("window", "Open in its own window", "")))
+                    let own = if self.owns.ready {
+                        let page = |p: &super::own::Own| format!("<div class=\"both\">{}<button class=\"act\" data-do=\"change {}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M4 20l1-5L16 4l4 4L9 19z\"/></svg></button></div>", pick(&format!("open {}", p.id), &format!("{}<small>{}</small>", esc(&p.name), esc(&p.tag)), p.id == *now), p.id);
+                        format!("<div><h2>Your pages</h2><div class=\"pick\" id=\"ownPages\">{}{}</div></div>", self.owns.list.iter().map(page).collect::<String>(), act("new", "New page", ""))
+                    } else {
+                        String::new()
+                    };
+                    Some(format!("<div class=\"stack\">{own}<div><h2>Pages</h2><div class=\"pick\">{pages}</div></div><div class=\"acts\">{}{}{}</div></div>", act("close", "Close", ""), act("settings", "Settings", ""), act("window", "Open in its own window", "")))
                 }
                 Kind::Settings(hub, sure) => {
                     if sure.is_some_and(|s| s.elapsed() > Duration::from_secs(4)) {
@@ -123,6 +140,34 @@ impl Face {
                     Some(self.settings_page(hub, sure, &d.vals))
                 }
                 Kind::Warnings => Some(self.warning_page(&d.vals)),
+                Kind::Picker { buttons, full, .. } => Some(self.picker(*buttons, *full, &d.vals)),
+                Kind::New(_) => {
+                    let from = d.vals["from"].as_u64().unwrap_or(0) as usize;
+                    let starts: String = STARTS.iter().enumerate().map(|(i, s)| pick(&format!("from {i}"), &format!("{}<small>{}</small>", s.0, s.1), i == from)).collect();
+                    let name = self.text_box("name", d.vals.get("name").and_then(Value::as_str).unwrap_or(""), if from == 0 { "My page" } else { STARTS[from].0 });
+                    Some(format!("<div class=\"stack\"><h1>New page</h1><form><label>Name{name}</label><div><h2>Start with</h2><div class=\"pick\">{starts}</div></div><div class=\"acts\">{}{}</div></form></div>", act("make", "Make the page", " main"), act("close", "Cancel", "")))
+                }
+                Kind::Page(sure) => {
+                    if sure.is_some_and(|s| s.elapsed() > Duration::from_secs(4)) {
+                        *sure = None;
+                    }
+                    let word = |k: &str| self.text_box(k, d.vals.get(k).and_then(Value::as_str).unwrap_or(""), "");
+                    let gone = if sure.is_some() { act("delete", "Tap again to delete it for good", " danger") } else { act("delete", "Delete page", "") };
+                    Some(format!(
+                        "<div class=\"stack\"><h1>This page</h1><form><label>Name{}</label><label>Letters on its key{}<small>Up to four, for the keys that switch pages.</small></label><label>Grid{}<small>More columns make everything smaller. A narrow screen shows fewer.</small></label><div class=\"acts\">{}{gone}</div><div class=\"acts\">{}{}</div></form></div>",
+                        word("name"), word("tag"), self.chosen_now("cols", &d.vals), act("copy", "Make a copy", ""), act("save", "Save", " main"), act("close", "Cancel", "")
+                    ))
+                }
+                Kind::Rename(k) => {
+                    let id = k.split('|').next().unwrap_or("");
+                    let is = id == "text";
+                    let usual = if is { "Heading".into() } else { self.usual_name(id) };
+                    let word = self.text_box("label", d.vals.get("label").and_then(Value::as_str).unwrap_or(""), &usual);
+                    Some(format!(
+                        "<div class=\"stack\"><h1>{}</h1><form><label>{}{word}{}</label><div class=\"acts\">{}{}</div></form></div>",
+                        if is { "Heading" } else { "Rename" }, if is { "Text" } else { "Name on this page" }, if is { "" } else { "<small>Leave it empty for the usual name.</small>" }, act("save", "Save", " main"), act("close", "Cancel", "")
+                    ))
+                }
                 Kind::Choose(name) => {
                     let now = self.dialogs.last().and_then(|d| d.vals.get(name)).cloned().unwrap_or_default();
                     let (title, all) = self.choices(name);
@@ -168,6 +213,8 @@ impl Face {
                     Kind::Menu(i) => {
                         match verb {
                             "open" => self.show(*i, rest),
+                            "change" => self.begin(*i, rest),
+                            "new" => self.new_page(*i),
                             "window" => self.asks.push(Ask::Post("window".into(), json!({ "page": self.mfds[*i].id }))),
                             _ => self.settings(),
                         }
@@ -212,6 +259,58 @@ impl Face {
                         }
                         _ => true,
                     },
+                    Kind::Picker { buttons, at, full } => match verb {
+                        "put" => {
+                            let on = self.edited().is_some_and(|p| p.items.iter().any(|i| i.id == rest));
+                            *full = self.edited().is_some_and(|p| p.items.len() >= MOST) && (!on || rest == "text");
+                            if !*full {
+                                then = self.put_on(rest, at).map(Kind::Rename);
+                            }
+                            false
+                        }
+                        "kind" => {
+                            *buttons = rest == "buttons";
+                            d.vals.clear();
+                            self.doc.scroll_to(d.body, 0., 0.);
+                            false
+                        }
+                        _ => true,
+                    },
+                    Kind::New(i) => {
+                        if verb == "from" {
+                            d.vals.insert("from".into(), rest.parse::<usize>().unwrap_or(0).into());
+                            false
+                        } else {
+                            let from = d.vals["from"].as_u64().unwrap_or(0) as usize;
+                            let name = d.vals.get("name").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty()).unwrap_or(if from == 0 { "My page" } else { STARTS[from].0 });
+                            self.make(*i, &name.chars().take(24).collect::<String>(), from);
+                            true
+                        }
+                    }
+                    Kind::Page(sure) => match verb {
+                        "delete" if sure.is_none() => {
+                            *sure = Some(Instant::now());
+                            false
+                        }
+                        "delete" => {
+                            self.delete_page();
+                            true
+                        }
+                        "copy" => {
+                            self.copy_page();
+                            true
+                        }
+                        _ => {
+                            let word = |k: &str| d.vals[k].as_str().unwrap_or("").to_string();
+                            self.page_details(&word("name").chars().take(24).collect::<String>(), &word("tag"), d.vals["cols"].as_i64().unwrap_or(4) as i32);
+                            true
+                        }
+                    },
+                    Kind::Rename(k) => {
+                        let label: String = d.vals.get("label").and_then(Value::as_str).unwrap_or("").chars().take(20).collect();
+                        self.relabel(k, &label);
+                        true
+                    }
                     Kind::Choose(name) => {
                         let value = rest.parse().ok().and_then(|i: usize| self.choices(name).1.get(i).map(|c| c.1.clone()));
                         if let (Some(v), Some(mut up)) = (value, at.checked_sub(1).map(|i| self.dialogs.remove(i))) {
@@ -224,7 +323,10 @@ impl Face {
                 };
         if done {
             self.doc.remove(d.veil);
-            self.write_in(None, "");
+            // A page that opens with this has its own field.
+            if self.dialogs.len() <= at {
+                self.write_in(None, "");
+            }
             if let Kind::Settings(..) = d.kind {
                 self.trying = None;
                 self.header();
@@ -274,12 +376,60 @@ impl Face {
                 ("Style", all)
             }
             "sound" => ("Sound on this device", options(&SOUNDS)),
+            "cols" => ("Grid", [3, 4, 5, 6, 8].iter().map(|n| (String::new(), json!(n), format!("{n} across"))).collect()),
             _ => ("Warn", LIMITS.iter().map(|l| (String::new(), json!(l), format!("at {}%", (l * 100.).round()))).collect()),
         }
     }
     /// A label with what is chosen now, which opens the list.
     fn chosen_now(&self, name: &str, vals: &Map<String, Value>) -> String {
         choice(name, &self.choices(name).1.into_iter().find(|c| Some(&c.1) == vals.get(name)).map_or(String::new(), |c| c.2))
+    }
+
+    /// The list of everything that can go on a page. A tap puts it on, and another takes it off again.
+    fn picker(&self, taps: bool, full: bool, v: &Map<String, Value>) -> String {
+        let Some(p) = self.edited() else { return String::new() };
+        let find = v.get("find").and_then(Value::as_str).unwrap_or("").trim().to_lowercase();
+        let on = |id: &str| p.items.iter().any(|i| i.id == id);
+        let mut groups: Vec<(String, String)> = vec![];
+        let mut add = |group: String, id: &str, name: &str, small: &dyn Fn() -> String| {
+            if find.is_empty() || name.to_lowercase().contains(&find) {
+                let b = pick(&format!("put {id}"), &format!("{}<small>{}</small>", esc(name), esc(&small())), on(id));
+                match groups.iter_mut().find(|g| g.0 == group) {
+                    Some(g) => g.1 += &b,
+                    None => groups.push((group, b)),
+                }
+            }
+        };
+        if !taps || !find.is_empty() {
+            readouts().for_each(|r| add(r.group.into(), r.id, r.name, &|| preview(self, r)));
+        }
+        if taps || !find.is_empty() {
+            let mut met = vec![];
+            let title = |t: &str| if find.is_empty() { t.to_string() } else { format!("Buttons: {t}") };
+            let small = |n: &str| if !self.actions.is_empty() && !self.actions.contains(n) { "Not offered right now" } else if super::guarded(n) { "Press and hold" } else { "" }.to_string();
+            for (group, keys) in buttons() {
+                for k in keys {
+                    met.extend([Some(k.on.to_string()), k.off.as_ref().map(|o| o.to_string())]);
+                    // What the hub itself does is only there when it is turned on.
+                    if self.actions.contains(&*k.on) || !(k.on.starts_with("power_") || group.starts_with("Warnings")) {
+                        add(title(&group), &format!("key:{}", k.on), &k.label, &|| small(&k.on));
+                    }
+                }
+            }
+            // Anything else the game offers right now, which depends on the ship and the game version.
+            for a in self.offered.iter().filter(|a| !met.contains(&Some(a.name.clone()))) {
+                let short = ["spaceship_", "player_", "seat_"].iter().find_map(|p| a.group.strip_prefix(p)).filter(|n| !n.is_empty()).unwrap_or(&a.group);
+                add(title(&format!("More: {}", super::pretty(short))), &format!("key:{}", a.name), &super::pretty(&a.name), &|| small(&a.name));
+            }
+        }
+        let list: String = groups.iter().map(|(g, b)| format!("<div><h2>{}</h2><div class=\"pick\">{b}</div></div>", esc(g))).collect();
+        let list = if list.is_empty() { "<p class=\"hint\">Nothing by that name.</p>".into() } else { list };
+        let left = if full { format!("A page holds up to {MOST}. Take something off first.") } else if p.items.is_empty() { "Tap what you want on the page. Tap again to take it off.".into() } else { format!("{} of {MOST} on this page", p.items.len()) };
+        format!(
+            "<div class=\"stack\"><div class=\"top stack\"><div class=\"heads\"><h1>Add to {}</h1>{}</div>{}<div class=\"acts\">{}{}</div><p class=\"hint\">{left}</p></div><div class=\"stack\">{list}</div></div>",
+            esc(&p.name), act("done", "Done", " main"), self.text_box("find", v.get("find").and_then(Value::as_str).unwrap_or(""), "Search"),
+            pick("kind readouts", "Readouts", !taps && find.is_empty()), pick("kind buttons", "Buttons", taps && find.is_empty())
+        )
     }
 
     /* ---------- settings ---------- */

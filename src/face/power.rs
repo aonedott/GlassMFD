@@ -100,7 +100,7 @@ fn ready(f: &Face) -> bool {
     f.actions.contains("power_reset")
 }
 
-fn main_keys() -> [Def; 4] {
+pub fn main_keys() -> [Def; 4] {
     let p = |what: &'static str| move |s: &Value| on(&ship_of(s)["power"][what]);
     [
         sw("Main power", p("powerplants"), "v_power_set_on", "v_power_set_off"),
@@ -143,14 +143,14 @@ impl Fit {
 }
 
 impl Face {
-    pub(super) fn open_power(&mut self, i: usize) {
+    pub(super) fn power_in(&mut self, i: usize, page: usize) {
         self.parts.get_or_insert_with(|| parts::Parts::read().into());
         let arrow = |d: &str| format!("<svg viewBox=\"0 0 8 12\"><path d=\"{d}\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.800\"/></svg>");
         let html = format!(
             "<div class=\"power\"><div class=\"pw\"><div class=\"signs\"></div><div class=\"plant\"><h2>{}Output</h2><p class=\"out\"></p><div class=\"gives\"></div></div><div class=\"strip2\"><div class=\"cols\"></div></div><div class=\"pan\" data-pan><button class=\"nudge\" data-do=\"nudge -1\">{}</button><div data-drag><b></b></div><button class=\"nudge\" data-do=\"nudge 1\">{}</button></div><div class=\"tell\"></div><div class=\"keys\"></div></div></div>",
             icon("plant"), arrow("M6.500 1l-5 5 5 5"), arrow("M1.500 1l5 5-5 5")
         );
-        let root = self.doc.add_to(self.mfds[i].page, &html)[0];
+        let root = self.doc.add_to(page, &html)[0];
         let q = |c: &str| self.doc.by_class(root, c).unwrap();
         let p = Power { root, strip: q("strip2"), cols_el: q("cols"), pan: q("pan"), signs: q("signs"), out: q("out"), gives: q("gives"), tell: q("tell"), cols: vec![], built: String::new(), fit: Fit::default() };
         let keys = q("keys");
@@ -164,6 +164,9 @@ impl Face {
         }
         self.mfds[i].power = Some(p);
         self.add_keys(i, keys, defs);
+    }
+    pub(super) fn open_power(&mut self, i: usize) {
+        self.power_in(i, self.mfds[i].page);
         self.reading(i, self.mfds[i].page, |f| {
             if !ship_of(&f.s).is_object() {
                 empty("Take a pilot seat to see this page.")

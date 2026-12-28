@@ -757,6 +757,14 @@ impl Doc {
                 self.nodes[r].flow.stale = true;
             }
             self.nodes[n].flow.stale = true;
+            // Without a box of its own, its parts are listed further up.
+            let mut at = n;
+            while self.nodes[at].style.as_ref().is_some_and(|s| matches!(s.show, Show::Contents | Show::Inline))
+                && let Some(up) = self.nodes[at].up
+            {
+                self.nodes[up].flow.stale = true;
+                at = up;
+            }
             for k in self.nodes[n].kids.clone() {
                 self.look(k, all);
             }

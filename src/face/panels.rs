@@ -14,7 +14,7 @@ pub struct Panel {
     pub keys: Vec<Def>,
 }
 
-const QUANTUM: [&str; 6] = ["Unknown", "Drive off", "Ready", "Aligning", "Traveling", "Cooling down"];
+pub const QUANTUM: [&str; 6] = ["Unknown", "Drive off", "Ready", "Aligning", "Traveling", "Cooling down"];
 
 pub fn on_page(id: &str) -> Option<Vec<Panel>> {
     Some(match id {
@@ -100,7 +100,7 @@ fn assists() -> Panel {
     Panel { title: "Flight assists", roomy: false, read: None, keys }
 }
 
-fn quantum() -> Panel {
+pub fn quantum() -> Panel {
     let read: Option<Read> = in_ship!(|f: &Face| {
         let v = ship_of(&f.s);
         let q = &v["quantum_travel"];
@@ -348,7 +348,7 @@ fn millis(v: &Value) -> Option<String> {
     v.as_f64().map(|v| num(v, 1) + " ms")
 }
 
-fn rate(f: &Face) -> String {
+pub fn rate(f: &Face) -> String {
     let Some(d) = debug(f) else { return empty("In Star Citizen, open Options, then Comms, FOIP, VR &#38; Head Tracking, and set <b>Game Telemetry Debug Info</b> to Yes.") };
     let big = format!("<div class=\"big\">{}<small>fps</small></div>", some(&d["fps"], 0));
     let n = f.perf.len();

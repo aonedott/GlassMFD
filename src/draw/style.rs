@@ -795,7 +795,8 @@ impl Style {
             "grid-template-areas" => self.areas = Rc::new(areas(v)),
             "outline" => {
                 let w = words(v);
-                self.outline = Some((r.px(w[0])?, 0., color(w.get(2)?, t.color)?, w[1] == "dashed"));
+                let away = self.outline.map_or(0., |o| o.1);
+                self.outline = Some((r.px(w[0])?, away, color(w.get(2)?, t.color)?, w[1] == "dashed"));
             }
             "outline-offset" => self.outline.as_mut()?.1 = r.px(v)?,
             "text-decoration" => self.struck = v == "line-through",

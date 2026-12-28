@@ -58,7 +58,7 @@ pub struct Mining {
     was: [String; 4],
 }
 
-fn keys(mode: usize) -> Vec<Def> {
+pub fn keys(mode: usize) -> Vec<Def> {
     let mining = || pick("Mining mode", "v_set_mining_mode", |s| seat(s, 7));
     let scan = || pick("Scanning mode", "v_set_scan_mode", |s| seat(s, 6));
     let ping = || go("Radar ping", "v_invoke_ping").hold("Hold for a stronger ping");

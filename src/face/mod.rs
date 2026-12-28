@@ -16,10 +16,12 @@ mod dialogs;
 pub mod forms;
 mod log;
 mod mining;
+mod own;
 mod panels;
 mod parts;
 mod power;
 mod read;
+mod readouts;
 mod ship;
 pub mod warnings;
 
@@ -75,7 +77,7 @@ const JOINED: [(&str, &str); 12] = [
     ("SYS", "PWR"), ("SELF", "SHIP"), ("SHLD", "SHIP"), ("DIAG", "SHIP"), ("IFCS", "FLT"), ("QTM", "FLT"), ("CONF", "FLT"), ("TGT", "WPN"), ("SCAN", "WPN"), ("COM", "CHAR"), ("CREW", "CHAR"), ("SALV", "MINE"),
 ];
 fn known(id: &str) -> &str {
-    if PAGES.iter().any(|p| p.0 == id) { id } else { JOINED.iter().find(|j| j.0 == id).map_or("FLT", |j| j.1) }
+    if id.starts_with("OWN") || PAGES.iter().any(|p| p.0 == id) { id } else { JOINED.iter().find(|j| j.0 == id).map_or("FLT", |j| j.1) }
 }
 
 /// What the player chose for this display.
@@ -158,6 +160,7 @@ pub struct Face {
     letters: Option<usize>, // to write with a finger
     by_finger: bool, // the last touch
     opening: bool,
+    owns: own::Owns,
     trying: Option<String>, // a style being looked at in the settings, before saving
 }
 
@@ -172,6 +175,7 @@ struct Mfd {
     power: Option<power::Power>,
     mining: Option<mining::Mining>,
     log: Option<Logged>,
+    own: Option<own::Board>,
     reads: Vec<(usize, Read, String)>, // the elements that something writes, and what it wrote last
     board: Option<(usize, Vec<usize>)>, // with its panels
     fitted: String,
@@ -206,6 +210,7 @@ enum Grip {
     Track { i: usize, col: usize, from: i64, sent: i64, held: bool, firm: bool },
     Pan { i: usize, hold: f32 },
     Slide(usize),
+    Tile, // on a page that is being changed
 }
 
 /// The finger that stands for the mouse.
@@ -227,7 +232,7 @@ impl Face {
         Face {
             doc, s: Value::Null, choice: Choice::read(&prefs), prefs, asks: vec![Ask::Get("me".into())], now: 0, perf: vec![], perf_at: 0, watch: Default::default(), bar, edge, offered: vec![], actions: HashSet::new(), actions_version: -1, last_style: "hornet".into(), look: String::new(),
             mfds: vec![], before: None, ship, place, deck, gate, note, noted: None, lamps: vec![], fingers: HashMap::new(), lines: HashMap::new(),
-            at_hub: true, asked: HashMap::new(), parts: None, fitted: Value::Null, guns: Default::default(), presses: VecDeque::new(), rocks: None, book: Default::default(), dialogs: vec![], gliding: None, glided: Instant::now(), flash: (None, false, Instant::now()), flashing: vec![], writing: None, letters: None, by_finger: false, opening: false, trying: None,
+            at_hub: true, asked: HashMap::new(), parts: None, fitted: Value::Null, guns: Default::default(), presses: VecDeque::new(), rocks: None, book: Default::default(), dialogs: vec![], gliding: None, glided: Instant::now(), flash: (None, false, Instant::now()), flashing: vec![], writing: None, letters: None, by_finger: false, opening: false, owns: Default::default(), trying: None,
         }
     }
 
@@ -282,6 +287,8 @@ impl Face {
                 self.asked.remove("loadouts");
                 self.say("Couldn't save that.");
             }
+            ("pages", r) => self.own_answered(r),
+            ("page", r) => self.page_saved(sent, r),
             ("action", r) => {
                 let ok = r.as_ref().is_some_and(|r| r["ok"] == true);
                 if !ok {
@@ -345,6 +352,7 @@ impl Face {
         self.now = now_ms();
         self.follow("actions", self.s["link"]["actions"].clone());
         self.follow("loadouts", self.s["loadouts"].clone());
+        self.follow("pages", self.s["own_pages"].clone());
         self.follow_guns();
         let link = &self.s["link"];
         let live = link["status"] == "live";
@@ -506,16 +514,16 @@ impl Face {
                 let lamps = if n == 1 { &LAMPS[..] } else if i == 0 { &LAMPS[..5] } else if i == n - 1 { &LAMPS[5..] } else { &[] };
                 let lamps: String = lamps.iter().map(|l| lamp(l)).collect();
                 let side = if !tall && n > 1 && i == 0 { "left" } else { "right" };
-                let tabs: String = PAGES.iter().map(|p| format!("<button data-page=\"{0}\"><i></i>{0}</button>", p.0)).collect();
                 let step = |d: &str, by: &str| format!("<button class=\"step\" data-step=\"{by}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"{d}\"/></svg></button>");
                 let html = format!(
-                    "<section class=\"mfd\" data-side=\"{side}\"><div class=\"strip\">{lamps}</div><div class=\"view\"><div class=\"page\"></div></div><div class=\"foot\">{}<button class=\"title\"></button>{}</div><nav class=\"tabs\">{tabs}</nav></section>",
+                    "<section class=\"mfd\" data-side=\"{side}\"><div class=\"strip\">{lamps}</div><div class=\"view\"><div class=\"page\"></div></div><div class=\"foot\">{}<button class=\"title\"></button>{}</div><nav class=\"tabs\"></nav></section>",
                     step("M15 5l-7 7 7 7", "-1"), step("M9 5l7 7-7 7", "1")
                 );
                 let el = self.doc.add_to(self.deck, &html)[0];
                 let get = |c: &str| self.doc.by_class(el, c).unwrap();
-                let m = Mfd { view: get("view"), page: get("page"), tabs: get("tabs"), title: get("title"), id: String::new(), keys: vec![], over: None, power: None, mining: None, log: None, reads: vec![], board: None, fitted: String::new(), checked: Instant::now(), zoom: 1. };
+                let m = Mfd { view: get("view"), page: get("page"), tabs: get("tabs"), title: get("title"), id: String::new(), keys: vec![], over: None, power: None, mining: None, log: None, own: None, reads: vec![], board: None, fitted: String::new(), checked: Instant::now(), zoom: 1. };
                 self.mfds.push(m);
+                self.fill_tabs(i);
                 let id = pages(&self.prefs)[i].clone();
                 self.open(i, &id);
             }
@@ -528,13 +536,16 @@ impl Face {
     }
 
     fn open(&mut self, i: usize, id: &str) {
+        // Before the hub has sent the player's pages, and after one was deleted, another page stands in for it.
+        let id = if id.starts_with("OWN") && self.own_page(id).is_none() { "FLT" } else { id };
+        self.leaving(i, id);
         let m = &mut self.mfds[i];
         let d = &mut self.doc;
         m.id = id.into();
         d.swap(m.page, "");
         d.unset(m.page, "style");
         d.scroll_to(m.view, 0., 0.);
-        (m.keys, m.over, m.power, m.mining, m.log, m.reads, m.board) = (vec![], None, None, None, None, vec![], None);
+        (m.keys, m.over, m.power, m.mining, m.log, m.own, m.reads, m.board) = (vec![], None, None, None, None, None, vec![], None);
         m.fitted.clear();
         let page = m.page;
         if id == "SHIP" {
@@ -562,6 +573,8 @@ impl Face {
                 all.push(el);
             }
             self.mfds[i].board = Some((board, all));
+        } else if id.starts_with("OWN") {
+            self.open_own(i, id);
         } else if id == "PWR" {
             self.open_power(i);
         } else if id == "MINE" {
@@ -576,13 +589,9 @@ impl Face {
         } else {
             d.add_to(page, "<p class=\"empty\">This page isn't drawn without Edge yet.</p>");
         }
-        let (d, m) = (&mut self.doc, &self.mfds[i]);
-        let title = PAGES.iter().find(|p| p.0 == id).unwrap().1;
-        d.write(m.title, title);
-        for t in d.kids(m.tabs) {
-            let now = d.value(t, "data-page") == Some(id);
-            d.set(t, "aria-pressed", if now { "true" } else { "false" });
-        }
+        let title = self.title_of(id);
+        self.doc.write(self.mfds[i].title, &title);
+        self.mark_tab(i);
     }
 
     /// An element that `read` fills with every update.
@@ -620,6 +629,13 @@ impl Face {
         }
     }
 
+    fn know_ship(&mut self) {
+        let name = ship_of(&self.s)["class_name"].as_str().unwrap_or("");
+        if !self.lines.contains_key(name) {
+            self.lines.insert(name.into(), ship::outline(name));
+        }
+    }
+
     fn paint(&mut self, i: usize) {
         for n in 0..self.mfds[i].reads.len() {
             let html = self.mfds[i].reads[n].1(self);
@@ -629,16 +645,13 @@ impl Face {
                 r.2 = html;
             }
         }
-        let s = &self.s;
         if self.mfds[i].over.is_some() {
-            let name = ship_of(s)["class_name"].as_str().unwrap_or("");
-            if !self.lines.contains_key(name) {
-                self.lines.insert(name.into(), ship::outline(name));
-            }
+            self.know_ship();
             self.overview(i);
         }
         self.paint_power(i);
         self.paint_mining(i);
+        self.paint_own(i);
         if let Some(mut l) = self.mfds[i].log.take() {
             self.paint_log(&mut l);
             self.mfds[i].log = Some(l);
@@ -698,6 +711,9 @@ impl Face {
         self.doc.settle();
         let (view, page) = (self.mfds[i].view, self.mfds[i].page);
         let (w, h) = self.doc.inside(view);
+        if self.mfds[i].own.is_some() {
+            return self.measure_own(i);
+        }
         let m = &self.mfds[i];
         let scroll = matches!(&*m.id, "ALL" | "LOG");
         if w <= 0. || !(scroll || m.over.is_some() || m.board.is_some() || m.mining.is_some()) {
@@ -776,7 +792,8 @@ impl Face {
         self.gliding = None;
         self.by_finger = id != MOUSE;
         let at = self.doc.hit(x, y);
-        let on = self.control(at);
+        let tile = self.under(at, "data-tile").is_some_and(|t| self.grab(t, self.under(at, "data-grip").is_some(), x, y));
+        let on = self.control(at).filter(|_| !tile);
         if let Some(n) = on {
             self.doc.class(n, "tap", true);
             if self.key(n).is_some_and(|k| guarded(k.def.target(&self.s))) {
@@ -795,6 +812,7 @@ impl Face {
             let i = self.mfds.iter().position(|m| self.doc.within(n, m.page))?;
             Some(Grip::Pan { i, hold: self.seek(i, x, None) })
         });
+        let grip = if tile { Some(Grip::Tile) } else { grip };
         let now = Instant::now();
         self.fingers.insert(id, Finger { on, at, view: at.and_then(|n| self.doc.scroller(n)), grip, start: (x, y), last: (x, y), fast: (0., 0.), moved: false, when: now, since: now, fired: false });
     }
@@ -829,6 +847,7 @@ impl Face {
         let (dx, dy) = ((x - f.start.0) / scale, (y - f.start.1) / scale);
         match f.grip {
             Some(Grip::Slide(n)) => self.slide_to(n, x, false),
+            Some(Grip::Tile) => self.drag_to(x, y),
             Some(Grip::Pan { i, hold }) => _ = self.seek(i, x, Some(hold)),
             // The first few pixels decide between scrolling sideways and moving power up or down.
             Some(Grip::Track { i, .. }) if matches!(f.grip, Some(Grip::Track { firm: false, sent: 0, .. })) && f.view.is_some() && dx.abs() >= 10. && dx.abs() >= dy.abs() => {
@@ -887,6 +906,11 @@ impl Face {
             }
             Some(Grip::Slide(n)) => {
                 self.slide_to(n, x, true);
+                return None;
+            }
+            Some(Grip::Tile) => {
+                self.drag_to(x, y);
+                self.dropped(true);
                 return None;
             }
             Some(Grip::Pan { .. }) => return None,
@@ -963,6 +987,7 @@ impl Face {
                 self.show_warnings();
                 self.draw_all();
             }
+            "own" => self.own_does(i.unwrap_or(0), rest),
             "nudge" => self.nudge(i.unwrap_or(0), rest.parse().unwrap_or(1.)),
             "mine" => self.mining_does(i.unwrap_or(0), rest),
             "log" => {
@@ -989,8 +1014,10 @@ impl Face {
     pub fn cancel(&mut self, id: u32) {
         if let Some(f) = self.fingers.remove(&id) {
             self.release(f.on);
-            if let Some(Grip::Track { i, .. }) = f.grip {
-                self.loose(i);
+            match f.grip {
+                Some(Grip::Track { i, .. }) => self.loose(i),
+                Some(Grip::Tile) => self.dropped(false),
+                _ => {}
             }
         }
     }
@@ -1024,6 +1051,7 @@ impl Face {
     pub fn held(&mut self) {
         self.glide();
         self.flicker();
+        self.own_tick();
         let ready: Vec<u32> = self.fingers.iter().filter(|(_, f)| !f.fired && f.when.elapsed() >= Duration::from_millis(700)).map(|f| *f.0).collect();
         for id in ready {
             let Some(on) = self.fingers[&id].on else { continue };
@@ -1067,8 +1095,9 @@ impl Face {
     }
 
     fn step(&mut self, i: usize, by: i32) {
-        let at = PAGES.iter().position(|p| p.0 == self.mfds[i].id).unwrap_or(0) as i32;
-        self.show(i, PAGES[(at + by).rem_euclid(PAGES.len() as i32) as usize].0);
+        let all = self.order();
+        let at = all.iter().position(|p| *p == self.mfds[i].id).unwrap_or(0) as i32;
+        self.show(i, &all[(at + by).rem_euclid(all.len() as i32) as usize]);
     }
     fn show(&mut self, i: usize, id: &str) {
         self.open(i, id);
