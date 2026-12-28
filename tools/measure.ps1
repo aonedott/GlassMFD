@@ -12,7 +12,7 @@ function Family($id) { # the panel's processes: those with its profile and every
 }
 # Counts processor cycles. Windows' usual processor times only look which program runs every 16 ms, so they miss programs that wake with the clock and finish at once.
 Add-Type 'using System; using System.Runtime.InteropServices; public static class Cycles { [DllImport("kernel32")] static extern IntPtr OpenProcess(int a, bool b, int id); [DllImport("kernel32")] static extern bool CloseHandle(IntPtr h); [DllImport("kernel32")] static extern bool QueryProcessCycleTime(IntPtr h, out ulong c); public static ulong Of(int id) { ulong c = 0; IntPtr h = OpenProcess(0x1000, false, id); if (h != IntPtr.Zero) { QueryProcessCycleTime(h, out c); CloseHandle(h); } return c; } }'
-$perMs = 1000 * (Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0').'~MHz'
+$perMs = 1000 * [Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0', '~MHz', 0)
 function Cpu($ids) { $t = 0; foreach ($i in $ids) { $t += [Cycles]::Of($i) / $perMs }; $t }
 function Memory($ids) { $t = 0; Get-CimInstance Win32_PerfRawData_PerfProc_Process | Where-Object { $ids -contains [int]$_.IDProcess } | ForEach-Object { $t += $_.WorkingSetPrivate }; [math]::Round($t / 1MB, 1) }
 function Commit($ids) { $t = 0; foreach ($i in $ids) { $p = Get-Process -Id $i -ErrorAction SilentlyContinue; if ($p) { $t += $p.PrivateMemorySize64 } }; [math]::Round($t / 1MB, 1) }
