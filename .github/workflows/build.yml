@@ -38,3 +38,8 @@ jobs:
       - name: Test
         shell: cmd
         run: test.cmd
+      - name: Test the warning rules
+        run: node tests/warnings.mjs
+      - name: Touch beside a stand-in game
+        shell: cmd
+        run: cargo test --locked --test touch

@@ -2,6 +2,7 @@
 use crate::game::GameLink;
 use crate::http2::bad;
 use crate::lan::{self, Closer};
+use crate::pictures::{self, Pictures};
 use crate::secret::{self, Identity, same};
 use crate::web::{self, Out, Request, Store, Wire, refuse, reply, reply_json};
 use crate::{panel, spotter, ui};
@@ -40,7 +41,9 @@ pub struct Data {
     pub power_keys: bool,
     pub locate: bool,
     pub read_screen: bool,
+    pub history: bool,
     panel: Map<String, Value>, // the private panel window cannot remember these itself
+    window: String,            // where the last small window stood
     pub game_port: u16,
     pub devices: Vec<Device>,
 }
@@ -84,7 +87,9 @@ impl Settings {
             power_keys: f.flag("power_keys"),
             locate: f.flag("locate"),
             read_screen: f.flag("read_screen"),
+            history: f.on_unless_off("history"),
             panel: f.map("panel"),
+            window: f.text("window").into(),
             game_port: f.number("game_port").and_then(|n| n.try_into().ok()).unwrap_or(2942),
             devices: f.list("devices").iter().filter_map(device).collect(),
         };
@@ -104,7 +109,7 @@ impl Settings {
     fn save(&self, d: &Data) {
         let device = |d: &Device| json!({ "id": d.id, "name": d.name, "kind": d.kind, "token_hash": d.token_hash, "view": d.view, "view_version": d.view_version });
         let all = json!({ "passphrase": secret::protect(d.passphrase.as_bytes()), "certificate": secret::protect(&self.certificate), "demo": d.demo, "lan": d.lan,
-            "power_keys": d.power_keys, "locate": d.locate, "read_screen": d.read_screen, "game_port": d.game_port, "panel": d.panel,
+            "power_keys": d.power_keys, "locate": d.locate, "read_screen": d.read_screen, "history": d.history, "game_port": d.game_port, "panel": d.panel, "window": d.window,
             "devices": d.devices.iter().map(device).collect::<Vec<_>>() });
         let _ = Store::save(&self.file, &all);
     }
@@ -146,6 +151,7 @@ impl Pairing {
 pub struct HubServer {
     settings: Arc<Settings>,
     link: Arc<GameLink>,
+    pictures: Pictures,
     port: u16,
     only: Option<Ipv4Addr>, // tests use this instead of the real network addresses
     identity: Option<Identity>,
@@ -156,11 +162,14 @@ pub struct HubServer {
 }
 
 impl HubServer {
+    /// Planet pictures are kept beside the settings file.
     pub fn start(settings: Arc<Settings>, link: Arc<GameLink>, port: u16, only: Option<Ipv4Addr>) -> io::Result<Arc<HubServer>> {
         let identity = Identity::load(&settings.certificate).ok();
+        let pictures = Pictures::new(settings.file.with_file_name("pictures"), &link.bodies());
         let hub = Arc::new(HubServer {
             settings,
             link,
+            pictures,
             port,
             only,
             identity,
@@ -233,7 +242,7 @@ impl HubServer {
             Box::new(c)
         };
         let mut s = BufReader::with_capacity(2048, raw);
-        let r = Request::read(&mut s)?;
+        let r = Request::read(&mut s, if local { pictures::LARGEST } else { 0 })?;
         let done = self.answer(&r, &mut **s.get_mut(), local, tls);
         s.get_mut().finish();
         done
@@ -268,10 +277,19 @@ impl HubServer {
                 self.report(&d, &r.json()?);
                 return reply_json(out, &json!({}));
             }
+            ("GET", "/api/history", _) => return reply_json(out, &self.link.log().list()),
+            ("POST", "/api/history", _) => {
+                let b = r.json()?;
+                let (Some(id), Some(n), Some(counts)) = (b["id"].as_str(), b["n"].as_i64(), b["counts"].as_bool()) else { return refuse(out, "404 Not Found", "") };
+                return reply_or_none(out, self.link.log().count(id, n, counts));
+            }
+            ("GET", path, _) if path.starts_with("/api/history/") => return reply_or_none(out, self.link.log().read(&path[13..])),
+            _ if self.pictures.read(r, out)? => return Ok(()),
             _ => {}
         }
+        let url = format!("http://127.0.0.1:{}/", self.port);
         let prefs = || self.settings.lock().panel.clone();
-        if local && (self.manage(r, out)? || web::local_ui(r, out, prefs, |m| self.settings.change(|d| d.panel = m))?) {
+        if local && (self.manage(r, out)? || self.pictures.write(r, out)? || web::local_ui(r, out, &url, prefs, |m| self.settings.change(|d| d.panel = m))?) {
             return Ok(());
         }
         refuse(out, "404 Not Found", "")
@@ -341,7 +359,7 @@ impl HubServer {
         online.0.iter().for_each(|o| _ = o.fetch_add(1, SeqCst));
 
         web::start_events(out)?;
-        let (mut before, mut picked, mut quiet) = (Arc::<str>::from(""), 0, 0);
+        let (mut before, mut picked, mut quiet) = (Arc::<str>::from(""), (0, 0), 0);
         loop {
             let mut view = None;
             if let Some(d) = &device {
@@ -350,16 +368,19 @@ impl HubServer {
                 let Some(d) = s.devices.iter().find(|x| s.lan && x.id == d.id) else { return Ok(()) };
                 view = Some(d).filter(|d| d.view_version != 0).map(|d| (d.view_version, d.view.clone()));
             }
-            let (now, version) = (self.link.text(), view.as_ref().map_or(0, |v| v.0));
+            let (now, version) = (self.link.text(), (view.as_ref().map_or(0, |v| v.0), self.pictures.version()));
             quiet += 1;
             if *now != *before || version != picked || quiet >= 10 {
-                match view {
-                    None => web::event(out, &now)?,
-                    Some((version, mut view)) => {
-                        view["version"] = version.into();
-                        web::event(out, &format!("{{\"view\":{view},{}", &now[1..]))?
-                    }
+                // What differs per device goes in front of what all of them get.
+                let mut own = String::new();
+                if let Some((version, mut view)) = view {
+                    view["version"] = version.into();
+                    own += &format!("\"view\":{view},");
                 }
+                if version.1 != 0 {
+                    own += &format!("\"pictures\":{},", version.1);
+                }
+                if own.is_empty() { web::event(out, &now)? } else { web::event(out, &format!("{{{own}{}", &now[1..]))? }
                 (before, picked, quiet) = (now, version, 0);
             }
             thread::sleep(Duration::from_millis(100));
@@ -390,6 +411,16 @@ impl HubServer {
                     }
                 });
             }
+            ("POST", "/api/forget") => {
+                let b = r.json()?;
+                if b["all"] == true {
+                    self.link.log().delete(None);
+                } else if let Some(id) = b["id"].as_str() {
+                    self.link.log().delete(Some(id));
+                }
+                reply_json(out, &self.link.log().list())?;
+                return Ok(true);
+            }
             ("POST", "/api/newcode") => {
                 self.settings.change(|s| s.lan = true);
                 self.refresh();
@@ -407,7 +438,7 @@ impl HubServer {
         let s = self.settings.lock();
         let device = |d: &Device| json!({ "id": d.id, "name": d.name, "kind": d.kind, "online": d.online.load(SeqCst) > 0, "view": d.view });
         let public = json!({ "has_passphrase": !s.passphrase.is_empty(), "demo": s.demo, "lan": s.lan, "power_keys": s.power_keys, "locate": s.locate,
-            "read_screen": s.read_screen, "devices": s.devices.iter().map(device).collect::<Vec<_>>() });
+            "read_screen": s.read_screen, "history": s.history, "devices": s.devices.iter().map(device).collect::<Vec<_>>() });
         drop(s);
         reply_json(out, &public)?;
         Ok(true)
@@ -422,7 +453,8 @@ impl HubServer {
             if !passphrase.is_empty() {
                 (s.passphrase, s.demo) = (passphrase.into(), false);
             }
-            let switches = [("demo", &mut s.demo), ("lan", &mut s.lan), ("power_keys", &mut s.power_keys), ("locate", &mut s.locate), ("read_screen", &mut s.read_screen)];
+            let switches = [("demo", &mut s.demo), ("lan", &mut s.lan), ("power_keys", &mut s.power_keys), ("locate", &mut s.locate),
+                ("read_screen", &mut s.read_screen), ("history", &mut s.history)];
             for (key, value) in switches {
                 *value = m[key].as_bool().unwrap_or(*value);
             }
@@ -433,6 +465,13 @@ impl HubServer {
             self.link.reconnect();
         }
         Ok(())
+    }
+}
+
+fn reply_or_none(out: Out, v: Option<Value>) -> io::Result<()> {
+    match v {
+        Some(v) => reply_json(out, &v),
+        None => refuse(out, "404 Not Found", ""),
     }
 }
 
@@ -451,7 +490,7 @@ pub fn main() -> i32 {
     ui::sharp_text();
     let (port, headless) = (ui::arg("port").and_then(|p| p.parse().ok()).unwrap_or(8950), ui::flag("--headless"));
     let settings = Settings::load(ui::data("settings.json"));
-    let link = GameLink::new(settings.clone());
+    let link = GameLink::new(settings.clone(), Some(ui::data("history")));
     let only = ui::arg("bind").and_then(|b| b.parse().ok());
     let Ok(hub) = HubServer::start(settings.clone(), link.clone(), port, only) else {
         if !headless {
@@ -466,7 +505,8 @@ pub fn main() -> i32 {
     }
 
     spotter::watch_screen(settings.clone(), link.clone());
-    panel::init("glasspit-hub-panel");
+    let (last, keeper) = (settings.lock().window.clone(), settings.clone());
+    panel::init("glasspit-hub-panel", &last, move |at| keeper.change(|d| d.window = at));
     let url = format!("http://127.0.0.1:{port}/");
     let restarted = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
     let tray = TRAY.get_or_init(|| Tray { url: url.clone(), settings, link, restarted });
@@ -479,7 +519,8 @@ pub fn main() -> i32 {
         None => ui::open(&url),
     }
     ui::run(None);
-    panel::close();
+    tray.link.quit();
+    panel::close_all();
     unsafe {
         let _ = Shell_NotifyIconW(NIM_DELETE, &icon_data(h));
     }
@@ -522,19 +563,19 @@ fn show_icon(h: HWND, hello: bool) {
 
 fn show_menu(h: HWND, t: &'static Tray) {
     let screens = ui::screens();
-    let mut lines: Vec<String> = ["Open", "Open a single MFD window", "Add a device", ""].map(String::from).into();
+    let mut lines: Vec<String> = ["Open in the browser", "Open a single MFD window", "Add a device", ""].map(String::from).into();
     lines.extend(screens.iter().enumerate().map(|(i, s)| format!("Full screen on {}", s.describe(i + 1).replace("Display", "display"))));
     lines.extend(["Close full screen", "", "Quit"].map(String::from));
     match ui::menu(h, &lines) {
         0 => {}
         1 => ui::open(&t.url),
-        2 => panel::window(&t.url),
+        2 => _ = thread::spawn(|| panel::window(&t.url, "")),
         3 => ui::open(&format!("{}?add", t.url)),
         n if n > 4 && n <= 4 + screens.len() => {
             let area = screens[n - 5].area;
             thread::spawn(move || panel::open(&t.url, area));
         }
-        n if n == 5 + screens.len() => panel::close(),
+        n if n == 5 + screens.len() => panel::close_full(),
         _ => unsafe { PostQuitMessage(0) },
     }
 }

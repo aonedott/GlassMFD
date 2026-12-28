@@ -7,12 +7,17 @@ use std::collections::HashMap;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::sync::mpsc::RecvTimeoutError;
+use std::thread;
 use std::time::Duration;
 
 include!(concat!(env!("OUT_DIR"), "/files.rs"));
 static PAGE: &[u8] = include_bytes!("index.html");
 static ICON: &[u8] = include_bytes!("icon.png");
-pub static MAP: &[u8] = include_bytes!("map.json");
+
+/// A file built into the program, by its address.
+pub fn built_in(path: &str) -> Option<&'static [u8]> {
+    FILES.iter().find(|f| f.0 == path).map(|f| f.2)
+}
 
 /// A connection, encrypted or not.
 pub trait Wire: Read + Write + Send {
@@ -30,12 +35,14 @@ pub type Out<'a> = &'a mut dyn Write;
 pub struct Request {
     pub method: String,
     pub path: String,
+    pub query: String,
     headers: HashMap<String, String>,
     pub body: Vec<u8>,
 }
 
 impl Request {
-    pub fn read(s: &mut BufReader<Box<dyn Wire>>) -> io::Result<Request> {
+    /// `picture` is how large a planet picture may be; everything else is small.
+    pub fn read(s: &mut BufReader<Box<dyn Wire>>, picture: usize) -> io::Result<Request> {
         let mut s = s.take(16384);
         let mut line = || {
             let mut b = Vec::new();
@@ -48,7 +55,8 @@ impl Request {
         let first = line()?;
         let mut words = first.split(' ');
         let (Some(method), Some(path)) = (words.next(), words.next()) else { return Err(bad("bad request")) };
-        let mut r = Request { method: method.into(), path: path.split('?').next().unwrap().into(), headers: HashMap::new(), body: Vec::new() };
+        let (path, query) = path.split_once('?').unwrap_or((path, ""));
+        let mut r = Request { method: method.into(), path: path.into(), query: query.into(), headers: HashMap::new(), body: Vec::new() };
         loop {
             let l = line()?;
             if l.is_empty() {
@@ -59,7 +67,8 @@ impl Request {
             }
         }
         let length = r.header("content-length").parse().unwrap_or(0);
-        if length > 8192 {
+        let most = if r.method == "POST" && r.path.starts_with("/api/picture/") { picture.max(8192) } else { 8192 };
+        if length > most {
             return Err(bad("too long"));
         }
         r.body.resize(length, 0);
@@ -74,6 +83,10 @@ impl Request {
 
     fn header(&self, name: &str) -> &str {
         self.headers.get(name).map_or("", |v| v)
+    }
+
+    pub fn host(&self) -> &str {
+        self.header("host")
     }
 
     pub fn json(&self) -> io::Result<Value> {
@@ -99,8 +112,9 @@ impl Request {
 }
 
 pub fn reply(out: Out, status: &str, kind: &str, body: &[u8], extra: &str) -> io::Result<()> {
+    let keep = if extra.starts_with("Cache-Control") { "" } else { "Cache-Control: no-store\r\n" };
     let mut all = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n{extra}Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n{extra}{keep}Referrer-Policy: no-referrer\r\n\
          X-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
         body.len()
     )
@@ -154,12 +168,14 @@ pub fn static_file(r: &Request, out: Out) -> io::Result<bool> {
     Ok(true)
 }
 
-/// Requests about the full-screen panel on this PC, answered the same way by hub and companion.
-pub fn local_ui(r: &Request, out: Out, prefs: impl Fn() -> Map<String, Value>, save: impl Fn(Map<String, Value>)) -> io::Result<bool> {
+/// Requests about the panel windows on this PC, answered the same way by hub and companion.
+pub fn local_ui(r: &Request, out: Out, url: &str, prefs: impl Fn() -> Map<String, Value>, save: impl Fn(Map<String, Value>)) -> io::Result<bool> {
     let done = json!({});
+    let id = |b: &Value| b["id"].as_str().unwrap_or("").to_string();
     match (r.method.as_str(), r.path.as_str()) {
         ("GET", "/taps") => {
-            let taps = panel::listen();
+            // The touches on one panel window, named by its id.
+            let Some(taps) = panel::listen(&r.query) else { return refuse(out, "404 Not Found", "").map(|_| true) };
             start_events(out)?;
             loop {
                 match taps.recv_timeout(Duration::from_secs(1)) {
@@ -180,19 +196,30 @@ pub fn local_ui(r: &Request, out: Out, prefs: impl Fn() -> Map<String, Value>, s
             reply_json(out, &done)?
         }
         ("POST", "/api/typing") => {
-            panel::allow_typing(r.json()?["on"].as_bool().ok_or_else(|| bad("bad request"))?);
+            let b = r.json()?;
+            panel::allow_typing(id(&b), b["on"].as_bool().ok_or_else(|| bad("bad request"))?);
             reply_json(out, &done)?
         }
         ("POST", "/api/panel") => {
             let b = r.json()?;
             if let (Some(top), Some(side)) = (b["top"].as_i64(), b["side"].as_i64()) {
-                panel::trim(top as i32, side as i32);
+                panel::trim(id(&b), top as i32, side as i32);
             }
             reply_json(out, &done)?
         }
         ("POST", "/api/closepanel") => {
             reply_json(out, &done)?;
-            panel::close();
+            panel::close(id(&r.json()?));
+        }
+        ("POST", "/api/window") => {
+            let (url, page) = (url.to_string(), r.json()?["page"].as_str().unwrap_or("").to_string());
+            thread::spawn(move || panel::window(&url, &page));
+            reply_json(out, &done)?
+        }
+        ("POST", "/api/fill") => {
+            let (url, here) = (url.to_string(), panel::here());
+            thread::spawn(move || panel::open(&url, here));
+            reply_json(out, &done)?
         }
         _ => return Ok(false),
     }
@@ -213,11 +240,17 @@ impl Store {
     pub fn flag(&self, key: &str) -> bool {
         self.0[key].as_bool().unwrap_or(false)
     }
+    pub fn on_unless_off(&self, key: &str) -> bool {
+        self.0[key].as_bool().unwrap_or(true)
+    }
     pub fn number(&self, key: &str) -> Option<i64> {
         self.0[key].as_i64()
     }
     pub fn list(&self, key: &str) -> &[Value] {
         self.0[key].as_array().map_or(&[], |l| l)
+    }
+    pub fn get(&self, key: &str) -> Option<&Value> {
+        self.0.get(key)
     }
     pub fn map(&self, key: &str) -> Map<String, Value> {
         self.0[key].as_object().cloned().unwrap_or_default()

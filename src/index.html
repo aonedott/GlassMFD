@@ -82,6 +82,7 @@ h2{font-size:16px;font-weight:600;color:var(--dim)}
 
 #note{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--text);color:#111;padding:12px 18px;border-radius:8px;max-width:90vw;visibility:hidden;opacity:0;transition:opacity .15s}
 #note.show{visibility:visible;opacity:1}
+#quiet{position:fixed;inset:auto 0 0;z-index:5;background:var(--glass);border-top:2px solid var(--accent);padding:14px 18px;display:grid;gap:12px} #quiet[hidden]{display:none}
 #gate{position:fixed;inset:0;background:var(--hull);display:none;place-items:center;padding:20px;overflow:auto}
 #gate.show{display:grid}
 .card{max-width:520px;display:flex;flex-direction:column;gap:14px}
@@ -95,7 +96,7 @@ dialog::backdrop{background:#000a}
 dialog form{display:grid;gap:18px}
 dialog h1{font-size:22px;font-weight:600}
 label{display:grid;gap:6px} label small,.hint{color:var(--dim);font-size:14px}
-input[type=password],input[type=text],select{height:48px;width:100%;border-radius:8px;border:1px solid var(--edge);background:var(--hull);padding:0 12px}
+input[type=password],input[type=text],input[type=search],select{height:48px;width:100%;border-radius:8px;border:1px solid var(--edge);background:var(--hull);padding:0 12px}
 label.check{grid-template-columns:28px 1fr;align-items:start;gap:10px}
 label.check input{width:24px;height:24px;accent-color:var(--accent)}
 #code,#pairCode{font-size:30px;letter-spacing:.12em;text-transform:uppercase}
@@ -145,18 +146,38 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .map[data-how=exact] .fix b{color:var(--accent)} .map:is([data-how=estimate],[data-how=jump],[data-how=place]) .fix b{color:var(--caution)}
 .sky{position:relative;height:clamp(240px,46vh,560px);background:var(--hull);border:1px solid var(--edge);overflow:hidden} .sky canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .zoom{position:absolute;right:8px;bottom:8px;display:grid;gap:6px} .zoom button{width:46px;height:46px;border:1px solid var(--edge);background:var(--key);font-size:24px;line-height:1}
-.map .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px} .map .acts .key{grid-column:1/-1} .map .acts>*{min-width:0;min-height:50px;padding:4px 8px} .map .acts .key small{display:none} .map .acts .key:not(:disabled){border-color:var(--accent)}
+.map .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px} .map .acts :is(.key,.wide){grid-column:1/-1} .map .acts>*{min-width:0;min-height:50px;padding:4px 8px} .map .acts .key small{display:none} .map .acts .key:not(:disabled){border-color:var(--accent)}
 .target{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap} .target:empty{display:none} .target b{display:block;font-size:18px;font-weight:600} .target span{color:var(--dim);font-size:14px} .target .act{margin-left:auto}
 .near .row{width:100%;min-height:44px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;text-align:left} .near .row span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis} .map h2:empty{display:none}
+.about,.find{display:grid;gap:10px} .about:empty,.find[hidden]{display:none} .about h2,.find h2{margin:4px 0 0} .about p{margin:0} .about .rows{grid-template-columns:minmax(0,1fr)} .about .row span{white-space:normal} .about div.row span:last-child{text-align:right;flex:0 1 auto;max-width:66%} .about div.row span:first-child{flex:none;max-width:60%}
+.about button.row,.find button.row{width:100%;min-height:44px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;border-color:var(--key);text-align:left} .about button.row span:first-child{min-width:0} .row small{display:block;color:var(--dim)}
+.about [aria-expanded] span:first-child::before{content:"+";display:inline-block;width:1.1em;color:var(--accent)} .about [aria-expanded=true] span:first-child::before{content:"\2212"} .fold{padding-left:1.1em}
+.find input{-webkit-appearance:none;appearance:none} .chips{display:flex;flex-wrap:wrap;gap:6px} .chips .act{min-height:44px;padding:4px 12px} .chips .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+
+.log{display:grid;gap:14px;container-type:inline-size} .log .stack{min-width:0} .log .pairs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))} .log .rows{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))} .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} .seg .act{min-height:46px;padding:0 4px} .seg .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.take{color:var(--dim)} .take b{font-size:clamp(28px,11cqi,54px);line-height:1.1;font-weight:600;color:var(--accent);margin-right:4px} .date{color:var(--text)}
+.entry{width:100%;align-items:center;justify-content:flex-start;text-align:left} button.entry{background:none;border-width:0 0 1px;border-style:solid;min-height:48px}
+.entry :is(i,em){font-style:normal} .entry i{flex:none;min-width:44px;color:var(--dim)} .entry em{flex:1;min-width:0;overflow-wrap:anywhere} .entry b{font-weight:500;text-align:right;white-space:nowrap} .entry small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.entry.in b{color:var(--accent)} .entry.skip b{color:var(--dim);text-decoration:line-through} .entry.past b{font-size:18px}
+.profits{position:relative;display:flex;height:132px;margin-top:8px} .profits button{position:relative;flex:1;min-width:0;border:0;padding:0;background:none} .profits i{position:absolute;left:50%;translate:-50%;width:min(24px,100% - 2px);min-height:2px;background:var(--accent);border-radius:3px 3px 0 0} .profits i.loss{background:var(--dim);border-radius:0 0 3px 3px}
+.profits u{position:absolute;left:0;right:0;height:1px;background:var(--edge)} .profits>span{position:absolute;left:0;top:-4px;font-size:13px;color:var(--dim);pointer-events:none;z-index:1} .profits .low{top:auto;bottom:-4px} .profits .pick{background:var(--key)} .ends2{display:flex;justify-content:space-between;margin-top:6px}
+.mine{display:grid;gap:14px} .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .modes .key{min-height:52px;padding:4px 2px}
+.mine h2{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px} .mine h2 .act{min-height:44px;font-size:15px;font-weight:400;color:var(--text)}
+.rocks{display:grid} .hint+.list{margin-top:8px} button.row{width:100%;min-height:48px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;border-color:var(--key);text-align:left} button.row small{display:block;color:var(--dim);font-size:14px}
+[data-skin=hornet] :is(.modes,.pad) .key{padding-inline:0} [data-skin=hornet] .modes .key{font-size:14px;letter-spacing:0} [data-skin=hornet] :is(.modes,.pad) .key span{overflow-wrap:normal}
+.mine .state .row span:last-child{white-space:normal;text-align:right}
+.sig{display:grid;gap:8px} .sig output{font-size:34px;line-height:1.2;font-weight:600;color:var(--accent);min-height:42px} .pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px} .pad .key{min-height:50px;padding:0;font-size:20px} .pad .key small{display:none}
 
 /* ---------- F7 Hornet Mk II skin, after the in-game screens of Alpha 4.7 ---------- */
 [data-skin=hornet]{--hull:#05090b;--glass:#0b1c25;--key:#16323a;--edge:#3d7f78;--dim:#86b5ae;--text:#c9f3ea;--accent:#6fdcc0;--ink:#062a26;--caution:#f5d970;--danger:#ff5138;
-  --metal:linear-gradient(160deg,#1d2528,#0f1517 45%,#0a0e10)}
+  --metal:linear-gradient(160deg,#1d2528,#0f1517 45%,#0a0e10);--screen:radial-gradient(ellipse at 50% 55%,#0a1a24 35%,#173b43 115%);--rim:#2b383b;
+  --lines:repeating-linear-gradient(0deg,#00000021 0 1px,#0000 1px 3px),linear-gradient(#a6fff00f,#0000 18%);
+  --well:#0d2a3199;--lit:#0d3a35;--step:#24505a80;--led:#2f6a6c;--row:linear-gradient(90deg,#1b414966,#1b414922);--label:#9db0b0;--tick:#6f8a8a;--ledon:#dff7ff;--glow:#3fa9ff;--case:uppercase;--r:3px}
 [data-skin=hornet] body{letter-spacing:.05em}
-[data-skin=hornet] :is(.key span,.key small,.tabs,.title,.lamp,.ship b,.pairs span,.bar span:first-child,.row,h1,h2,.act,svg text){text-transform:uppercase}
+[data-skin=hornet] :is(.key span,.key small,.tabs,.title,.lamp,.ship b,.pairs span,.bar span:first-child,.row,h1,h2,.act,svg text){text-transform:var(--case)}
 [data-skin=hornet] .lamps{display:none}
 [data-skin=hornet] .ship b{font-size:17px;font-weight:500}
-[data-skin=hornet] :is(#gear,.act,.key,input:not([type=checkbox]),select){border-radius:3px}
+[data-skin=hornet] :is(#gear,.act,.key,input:not([type=checkbox]),select){border-radius:var(--r)}
 [data-skin=hornet] dialog{border-radius:4px}
 [data-skin=hornet] .mfd{display:grid;grid-template:auto minmax(0,1fr) auto 10px/10px minmax(0,1fr) 80px;border:0;border-radius:0;background:var(--metal);
   clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,22px 100%,0 calc(100% - 22px),0 22px)}
@@ -164,36 +185,38 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 [data-skin=hornet] .mfd>*{grid-column:2}
 /* the glass behind the page and its title bar, then the LCD's fine lines over both */
 [data-skin=hornet] .mfd::before,[data-skin=hornet] .mfd::after{content:"";grid-area:2/2/4/3;pointer-events:none}
-[data-skin=hornet] .mfd::before{background:radial-gradient(ellipse at 50% 55%,#0a1a24 35%,#173b43 115%);box-shadow:0 0 0 2px #020405,0 0 0 3px #2b383b}
-[data-skin=hornet] .mfd::after{z-index:2;background:repeating-linear-gradient(0deg,#00000021 0 1px,#0000 1px 3px),linear-gradient(#a6fff00f,#0000 18%)}
+[data-skin=hornet] .mfd::before{background:var(--screen);box-shadow:0 0 0 2px #020405,0 0 0 3px var(--rim)}
+[data-skin=hornet] .mfd::after{z-index:2;background:var(--lines)}
 [data-skin=hornet] .strip{grid-row:1;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-content:center;min-height:50px;padding:9px 0}
 [data-skin=hornet] .strip .lamp{flex:0 1 56px;height:30px;background:none;border:2px solid #0000;border-radius:1px;color:#8d9c9d;font-size:13px}
-[data-skin=hornet] .strip .lamp.ok{border-color:var(--accent);background:#0d3a35;color:var(--accent)}
+[data-skin=hornet] .strip .lamp.ok{border-color:var(--accent);background:var(--lit);color:var(--accent)}
 [data-skin=hornet] .strip .lamp.minor{background:var(--caution);border-color:var(--caution);box-shadow:inset 0 0 0 2px #4a3d0c,0 0 12px #f5d97066;color:#3a2f06}
 [data-skin=hornet] .strip .lamp.major{background:var(--danger);border-color:var(--danger);box-shadow:0 0 14px #ff513877;color:#380600}
-[data-skin=hornet] .view{grid-row:2;z-index:1;scrollbar-color:var(--accent) #16323a}
+[data-skin=hornet] .view{grid-row:2;z-index:1;scrollbar-color:var(--accent) var(--key)}
 [data-skin=hornet] .foot{grid-row:3;z-index:1;display:grid;grid-template-columns:64px 1fr 64px;height:48px;border-bottom:2px solid var(--accent)}
-[data-skin=hornet] .foot .step{border:0;background:#24505a80}
+[data-skin=hornet] .foot .step{border:0;background:var(--step)}
 [data-skin=hornet] .foot .title{display:flex;align-items:center;justify-content:center;border:0;padding:0;background:var(--accent);color:var(--ink);font-size:19px;font-weight:600;letter-spacing:.14em;white-space:nowrap;overflow:hidden}
 /* page keys on the bezel */
 [data-skin=hornet] .tabs{grid-area:2/3/4/4;border:0;flex-direction:column;justify-content:center}
 [data-skin=hornet] [data-side=left] .tabs{grid-column:1}
 [data-skin=hornet] .tabs{overflow:hidden auto;justify-content:safe center;scrollbar-width:none}
-[data-skin=hornet] .tabs button{flex:0 1 56px;min-height:36px;height:auto;width:100%;display:flex;align-items:center;gap:6px;border:0;padding:0;font-size:13px;color:#9db0b0;background:none;box-shadow:none}
+[data-skin=hornet] .tabs button{flex:0 1 56px;min-height:36px;height:auto;width:100%;display:flex;align-items:center;gap:6px;border:0;padding:0;font-size:13px;color:var(--label);background:none;box-shadow:none}
 [data-skin=hornet] [data-side=left] .tabs button{flex-direction:row-reverse}
-[data-skin=hornet] .tabs button::before{content:"";flex:none;width:8px;height:2px;background:#6f8a8a}
+[data-skin=hornet] .tabs button::before{content:"";flex:none;width:8px;height:2px;background:var(--tick)}
 [data-skin=hornet] .tabs button::after{content:"";order:-1;flex:none;width:0}
-[data-skin=hornet] .tabs button i{flex:none;width:13px;height:13px;background:#2f6a6c;box-shadow:0 0 0 2px #05090a}
+[data-skin=hornet] .tabs button i{flex:none;width:13px;height:13px;background:var(--led);box-shadow:0 0 0 2px #05090a}
 [data-skin=hornet] .tabs button[aria-pressed=true]{color:#e6fbff;background:none;box-shadow:none}
-[data-skin=hornet] .tabs button[aria-pressed=true] i{background:#dff7ff;box-shadow:0 0 0 2px #05090a,0 0 14px 3px #3fa9ff}
-[data-skin=hornet] .tabs button[aria-pressed=true]::before{background:#dff7ff}
+[data-skin=hornet] .tabs button[aria-pressed=true] i{background:var(--ledon);box-shadow:0 0 0 2px #05090a,0 0 14px 3px var(--glow)}
+[data-skin=hornet] .tabs button[aria-pressed=true]::before{background:var(--ledon)}
 /* page contents */
-[data-skin=hornet] .key{background:#0d2a3199;border:1.5px solid var(--edge);font-size:15px}
+[data-skin=hornet] .key{background:var(--well);border:1.5px solid var(--edge);font-size:15px;letter-spacing:.01em;padding-inline:4px}
+[data-skin=hornet] .key span{max-width:100%;overflow-wrap:anywhere}
 [data-skin=hornet] .key.on{background:var(--accent);border-color:var(--accent)}
 [data-skin=hornet] .big{font-weight:500}
 [data-skin=hornet] .bar{grid-template-columns:104px 1fr 56px}
 [data-skin=hornet] .bar u{height:18px;border-radius:0;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 3px),#0000 calc(5% - 3px) 5%);mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 3px),#0000 calc(5% - 3px) 5%)}
-[data-skin=hornet] .row{align-items:center;padding:9px 10px;margin-bottom:4px;border:0;border-left:3px solid #2f6a6c;background:linear-gradient(90deg,#1b414966,#1b414922)}
+[data-skin=hornet] .row{align-items:center;padding:9px 10px;margin-bottom:4px;border:0;border-left:3px solid var(--led);background:var(--row)}
+[data-skin=hornet] .entry.in{border-left-color:var(--accent)}
 [data-skin=hornet] .row.up{border-left-color:var(--accent)}
 [data-skin=hornet] .row.up span:last-child{background:var(--accent);color:var(--ink);padding:0 8px}
 [data-skin=hornet] .arc{stroke-dasharray:13 3}
@@ -201,6 +224,134 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 @media (max-width:520px){[data-skin=hornet] .strip .lamp{flex-basis:17%}[data-skin=hornet] .bar{grid-template-columns:84px 1fr 48px;gap:8px}[data-skin=hornet] .bar u{-webkit-mask-size:auto;-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),#0000 calc(10% - 3px) 10%);mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),#0000 calc(10% - 3px) 10%)}
   [data-skin=hornet] .mfd{grid-template-columns:6px minmax(0,1fr) 66px}[data-skin=hornet] .tabs button{gap:4px;font-size:12px;letter-spacing:0}[data-skin=hornet] .foot{grid-template-columns:52px 1fr 52px}[data-skin=hornet] .title{font-size:17px}}
 @media (max-height:560px){[data-skin=hornet] .strip{min-height:38px;padding:4px 0}[data-skin=hornet] .strip .lamp{height:26px}[data-skin=hornet] .foot{height:42px}}
+/* ---------- ship makers ----------
+   Our own drawings, after the colors and shapes of each maker's cockpits; no game artwork. They sit on the Hornet's layout
+   (data-skin stays hornet), so a page made for that skin works in all of them. Warning colors must stay apart from the accent. */
+[data-maker=aegis]{--r:0;--hull:#0b0705;--glass:#1c110a;--key:#37210f;--edge:#94562a;--dim:#cf9f78;--text:#ffe3cb;--accent:#ff9547;--ink:#2a1000;--caution:#ffe765;--danger:#ff3a5c;
+  --metal:linear-gradient(160deg,#2f302f,#191a1a 45%,#101010);--screen:linear-gradient(#1f120a,#120a06 60%,#2a170b);--rim:#5a3a22;--lines:repeating-linear-gradient(0deg,#0000002b 0 1px,#0000 1px 3px);
+  --well:#2c190d99;--lit:#42210c;--step:#5a301480;--led:#7d431c;--row:linear-gradient(90deg,#5a311866,#5a311822);--label:#c3ada0;--tick:#8d7364;--ledon:#ffe9d4;--glow:#ff7a1f}
+[data-maker=aegis] .mfd{clip-path:polygon(48px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 48px)}
+[data-maker=aegis] .key{border-width:1px 1px 1px 5px}
+[data-maker=aegis] .foot{border-bottom:0;border-top:2px solid var(--accent)}
+[data-maker=aegis] .foot .title{background:linear-gradient(90deg,var(--accent) 0 8px,var(--lit) 8px calc(100% - 8px),var(--accent) calc(100% - 8px));color:var(--accent)}
+[data-maker=aegis] .bar u{-webkit-mask:repeating-linear-gradient(115deg,#000 0 9px,#0000 9px 12px);mask:repeating-linear-gradient(115deg,#000 0 9px,#0000 9px 12px)}
+
+[data-maker=argo]{--r:8px;--hull:#060a12;--glass:#0f1a2b;--key:#20324d;--edge:#5d7597;--dim:#a3b4cc;--text:#f3f6fb;--accent:#ffa42e;--ink:#261400;--caution:#fff17a;--danger:#ff5560;
+  --metal:linear-gradient(#d98a1c,#b06c10 58px,#262b33 58px,#171b21);--screen:linear-gradient(#0f1b2e,#0a1220);--rim:#4a566a;--lines:none;
+  --well:#1a2a43;--lit:#4a2f08;--step:#2c4366;--led:#3d5272;--row:linear-gradient(90deg,#2f466866,#2f466822);--label:#c5cfdd;--tick:#7d8ba0;--ledon:#ffe3b5;--glow:#ff9a1f}
+[data-maker=argo] .mfd{clip-path:none;border-radius:10px}
+[data-maker=argo] .strip .lamp{background:#14181f;color:#a7b3c4;border-radius:4px}
+[data-maker=argo] .key{border-width:3px;font-weight:600}
+[data-maker=argo] .bar u{height:22px;border-radius:3px;-webkit-mask:none;mask:none}
+[data-maker=argo] .row{border-left-width:8px}
+[data-maker=argo] .tabs button i{border-radius:3px}
+
+[data-maker=crusader]{--r:9px;--hull:#08070f;--glass:#171528;--key:#292645;--edge:#6d67a3;--dim:#b0abd6;--text:#f0eeff;--accent:#bcb2ff;--ink:#17123a;--caution:#ffe26a;--danger:#ff5d73;
+  --metal:linear-gradient(160deg,#3a3a47,#22222c 50%,#191921);--screen:radial-gradient(ellipse at 50% 0,#2a2550,#131122 70%);--rim:#e9e6ff;--lines:none;
+  --well:#24203f99;--lit:#2f2a5c;--step:#3d376a80;--led:#4a447a;--row:linear-gradient(90deg,#443d7866,#443d7822);--label:#c3c0d8;--tick:#7f7b9e;--ledon:#ffffff;--glow:#9d8cff;--case:none}
+[data-maker=crusader] body{letter-spacing:.02em}
+[data-maker=crusader] .mfd{clip-path:none;border-radius:22px 22px 6px 6px}
+[data-maker=crusader] .mfd::before{box-shadow:0 0 0 2px var(--rim),0 0 14px 2px #a79bff66}
+[data-maker=crusader] .key{background:linear-gradient(#353060,#211d3b)} [data-maker=crusader] .key.on{background:var(--accent)}
+[data-maker=crusader] .bar u{height:10px;border-radius:5px;-webkit-mask:none;mask:none}
+[data-maker=crusader] .row{border-left:0;border-radius:6px}
+[data-maker=crusader] .tabs button i{border-radius:50%}
+[data-maker=crusader] .foot .title{letter-spacing:.06em}
+
+[data-maker=drake]{--r:2px;--hull:#080805;--glass:#15160c;--key:#2c2d17;--edge:#7f7b35;--dim:#bcb583;--text:#f4eec3;--accent:#f2c62c;--ink:#1d1700;--caution:#ffffff;--danger:#ff5138;
+  --metal:radial-gradient(circle at 12px 12px,#8b8b78 3px,#0000 4px) 0 0/calc(100% - 24px) calc(100% - 24px),linear-gradient(170deg,#45473a,#2a2c22 45%,#1d1e17);--screen:radial-gradient(ellipse,#1d1e0e 30%,#0c0d05 105%);--rim:#6b6c50;
+  --lines:repeating-linear-gradient(0deg,#0000002e 0 2px,#0000 2px 4px),radial-gradient(ellipse,#0000 72%,#00000052);
+  --well:#24251299;--lit:#3a3408;--step:#0000;--led:#5a5820;--row:linear-gradient(90deg,#4d4a1c66,#4d4a1c22);--label:#c6c4a8;--tick:#86846a;--ledon:#fff6c4;--glow:#ffb300}
+[data-maker=drake] .mfd{clip-path:none;border-radius:4px}
+[data-maker=drake] .strip{margin:0 22px}
+[data-maker=drake] .key{border-width:2px 2px 6px}
+[data-maker=drake] .foot{border-bottom:0;border-top:8px solid;border-image:repeating-linear-gradient(135deg,var(--accent) 0 10px,#15140a 10px 20px) 8}
+[data-maker=drake] .bar u{height:20px;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 4px),#0000 calc(10% - 4px) 10%);mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 4px),#0000 calc(10% - 4px) 10%)}
+[data-maker=drake] .row{border-left:0;border-bottom:2px dashed var(--led);margin-bottom:0}
+[data-maker=drake] .tabs button i{border-radius:50%}
+
+[data-maker=esperia]{--r:20px 4px;--hull:#0a0304;--glass:#1d0a0b;--key:#3a1416;--edge:#94393a;--dim:#d59a92;--text:#ffe0d8;--accent:#ff7d6b;--ink:#2d0503;--caution:#ffd34d;--danger:#ffffff;
+  --metal:radial-gradient(ellipse at 30% 0,#4a2620,#1c0e0c 60%,#0f0706);--screen:radial-gradient(ellipse at 50% 100%,#481114,#170708 70%);--rim:#6b2a26;--lines:none;
+  --well:#2e0f1199;--lit:#4d1513;--step:#5c1c1c80;--led:#7a2a28;--row:linear-gradient(90deg,#6a222066,#6a222022);--label:#c9a49c;--tick:#8a5f58;--ledon:#fff1ec;--glow:#ff3b2b}
+[data-maker=esperia] .mfd{clip-path:none;border-radius:70px 14px 22px 14px}
+[data-maker=esperia] .strip{padding-left:44px}
+[data-maker=esperia] .bar u{clip-path:polygon(0 38%,100% 0,100% 100%,0 62%);-webkit-mask:none;mask:none}
+[data-maker=esperia] .row{border-left:0;border-radius:14px 2px}
+[data-maker=esperia] .foot .title{clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,18px 100%)}
+[data-maker=esperia] .tabs button i{border-radius:50% 0}
+
+[data-maker=misc]{--r:18px;--hull:#0a0b0d;--glass:#1b1e23;--key:#30353d;--edge:#79808b;--dim:#b7b5ac;--text:#f7f1e4;--accent:#ffd9a3;--ink:#2a1c08;--caution:#ffdf33;--danger:#ff5f4c;
+  --metal:repeating-linear-gradient(90deg,#3d3f42 0 14px,#35373a 14px 16px);--screen:linear-gradient(#232a34,#171b21);--rim:#8c8f94;--lines:none;
+  --well:#2a2f3799;--lit:#4a3b26;--step:#3a404a;--led:#565d68;--row:linear-gradient(90deg,#444b5666,#444b5622);--label:#e0dcd2;--tick:#95989c;--ledon:#fff3de;--glow:#ffb35c;--case:none}
+[data-maker=misc] body{letter-spacing:.02em}
+[data-maker=misc] .mfd{clip-path:none;border-radius:26px}
+[data-maker=misc] .mfd::before{border-radius:14px 14px 0 0}
+[data-maker=misc] .strip .lamp{background:#17191d;border-radius:15px;color:#b3b3ae}
+[data-maker=misc] .bar u{height:16px;-webkit-mask:radial-gradient(circle at 8px 50%,#000 6px,#0000 6.6px) 0 0/16px 100%;mask:radial-gradient(circle at 8px 50%,#000 6px,#0000 6.6px) 0 0/16px 100%}
+[data-maker=misc] .row{border-left:0;border-radius:18px;padding-inline:14px}
+[data-maker=misc] .tabs button i{border-radius:50%}
+[data-maker=misc] .foot .title{border-radius:0 0 12px 12px;letter-spacing:.06em}
+
+[data-maker=origin]{--r:31px;--hull:#05070b;--glass:#0c1119;--key:#1b2432;--edge:#4f6078;--dim:#9fb0c6;--text:#f4f8ff;--accent:#d3e6ff;--ink:#0b1a2e;--caution:#ffd84a;--danger:#ff5a5a;
+  --metal:linear-gradient(#e6ebf1,#b9c2cd);--screen:linear-gradient(#0e1520,#080c13);--rim:#7d8b9d;--lines:linear-gradient(115deg,#ffffff0d 0 34%,#0000 34.2%);
+  --well:#0000;--lit:#16315a;--step:#0000;--led:#8a97a8;--row:none;--label:#3b4756;--tick:#7c899a;--ledon:#1465d8;--glow:#5ba4ff;--case:none}
+[data-maker=origin] body{letter-spacing:.01em}
+[data-maker=origin] .mfd{clip-path:none;border-radius:30px 30px 14px 14px}
+[data-maker=origin] .strip .lamp{color:#566272;border-radius:15px;font-weight:400} [data-maker=origin] .strip .lamp.ok{color:#dcebff;border-color:#16315a}
+[data-maker=origin] .key{border-width:1px;font-weight:300}
+[data-maker=origin] .big{font-weight:300}
+[data-maker=origin] .bar u{height:4px;-webkit-mask:none;mask:none}
+[data-maker=origin] .row{border-left:0;border-bottom:1px solid #ffffff1c;padding-inline:0;margin-bottom:0}
+[data-maker=origin] .foot{border-bottom:1px solid var(--accent)}
+[data-maker=origin] .foot .title{background:none;color:var(--text);font-weight:300;font-size:22px;letter-spacing:.04em}
+[data-maker=origin] .tabs button i{width:5px;height:20px;border-radius:3px;box-shadow:none}
+[data-maker=origin] .tabs button[aria-pressed=true]{color:#0b4fb3;font-weight:600} [data-maker=origin] .tabs button[aria-pressed=true] i{box-shadow:none}
+[data-maker=origin] .arc{stroke-dasharray:none}
+
+[data-maker=rsi]{--r:0 14px 0 0;--hull:#04080e;--glass:#0a1826;--key:#143049;--edge:#3c75a3;--dim:#8fb8d8;--text:#dff1ff;--accent:#5cc4ff;--ink:#02192b;--caution:#ffdc52;--danger:#ff4f4f;--trim:#ff8b3d;
+  --metal:linear-gradient(160deg,#333b45,#1b2027 45%,#12161b);--screen:linear-gradient(135deg,#0b2036,#07121e 60%);--rim:#3b5166;--lines:repeating-linear-gradient(90deg,#5cc4ff08 0 1px,#0000 1px 24px),repeating-linear-gradient(0deg,#5cc4ff08 0 1px,#0000 1px 24px);
+  --well:#0f293f99;--lit:#0b3553;--step:#1a496c80;--led:#2d5b80;--row:linear-gradient(90deg,#1c4a6d66,#1c4a6d22);--label:#a9bccb;--tick:#667f92;--ledon:#ffd9bd;--glow:#ff8b3d}
+[data-maker=rsi] .mfd{clip-path:polygon(0 0,calc(100% - 30px) 0,100% 30px,100% 100%,30px 100%,0 calc(100% - 30px))}
+[data-maker=rsi] .key{border-bottom-width:3px}
+[data-maker=rsi] .foot{border-bottom:4px solid var(--trim)}
+[data-maker=rsi] .row{border-left-color:var(--trim)}
+[data-maker=rsi] .bar u{height:14px;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(25% - 3px),#0000 calc(25% - 3px) 25%);mask:repeating-linear-gradient(90deg,#000 0 calc(25% - 3px),#0000 calc(25% - 3px) 25%)}
+
+[data-maker=xian]{--r:22px 22px 4px 4px;--hull:#020a0b;--glass:#08201f;--key:#113b39;--edge:#2f8078;--dim:#9dc4b6;--text:#f3ecd2;--accent:#e9c766;--ink:#241a00;--caution:#ffffff;--danger:#ff5b45;
+  --metal:radial-gradient(ellipse at 50% 110%,#4d4128,#1c2a26 55%,#0d1615);--screen:radial-gradient(ellipse at 50% 45%,#0f4644,#051616 85%);--rim:#8a7440;--lines:none;
+  --well:#0c2f2e99;--lit:#3a3212;--step:#17504c80;--led:#1f6a64;--row:linear-gradient(90deg,#1a5a5566,#1a5a5522);--label:#b9c4b2;--tick:#7c8a72;--ledon:#fff4cf;--glow:#35e0d0}
+[data-maker=xian] .mfd{clip-path:none;border-radius:60px 60px 22px 22px/40px 40px 22px 22px}
+[data-maker=xian] .strip{padding-inline:36px}
+[data-maker=xian] .bar u{height:14px;border-radius:7px;-webkit-mask:none;mask:none}
+[data-maker=xian] .row{border-left:0;border-radius:20px 20px 2px 2px}
+[data-maker=xian] .tabs button i{border-radius:50%}
+[data-maker=xian] .foot .title{border-radius:24px 24px 0 0}
+/* narrow screens: ten warning lamps take two rows, and the corners have less room */
+[data-skin=hornet] .ends .key{padding-inline:0} [data-skin=hornet] .ends .key span{overflow-wrap:normal}
+@media (max-width:700px){[data-maker=argo]{--metal:linear-gradient(#d98a1c,#b06c10 86px,#262b33 86px,#171b21)}}
+@media (max-width:520px){[data-maker=aegis] .mfd{clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+  [data-maker=rsi] .mfd{clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,12px 100%,0 calc(100% - 12px))}
+  [data-skin=hornet] .ends .key{font-size:14px;letter-spacing:0} [data-maker=argo] .ends .key{border-width:2px} [data-maker=drake] .strip{margin:0 8px}
+  [data-maker=esperia] .mfd{border-radius:36px 14px 22px 14px} [data-maker=esperia] .strip{padding-left:14px}
+  [data-maker=xian] .mfd{border-radius:30px 30px 22px 22px} [data-maker=xian] .strip{padding-inline:12px}}
+/* ---------- warnings (src/warnings.js) ---------- */
+.ship,.foot{position:relative}
+#warnBar,#warnTag,.rule{--c:var(--accent);--on:var(--ink)} [data-level="2"]{--c:var(--caution)!important;--on:#1a1600!important} [data-level="3"]{--c:var(--danger)!important;--on:#1d0502!important}
+#warnBar{position:absolute;inset:-3px 0;grid-column:2/3;container-type:inline-size;z-index:3;display:flex;align-items:center;gap:10px;width:auto;padding:0 12px;border:2px solid var(--c);border-radius:4px;background:var(--c);color:var(--on);text-align:left;overflow:hidden}
+#warnBar strong{flex:0 1 auto;min-width:0;font-size:21px;font-weight:600;line-height:1.1} #warnBar :is(strong,i){white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #warnBar em{font-style:normal;font-weight:600;margin-left:auto;white-space:nowrap} #warnBar :is(i,.tap){display:none}
+@container (min-width:620px){#warnBar em{display:none} #warnBar :is(i,.tap){display:block} #warnBar i{flex:1 1 0;min-width:0;font-style:normal;margin-left:10px} #warnBar .tap{font-weight:400;font-size:14px}}
+@container (max-width:330px){#warnBar strong{font-size:18px}}
+#warnBar svg{flex:none;width:24px;height:24px;margin:0} #warnBar.flash{animation:warn 1s steps(1) infinite}
+@keyframes warn{50%{background:var(--glass);color:var(--c)}}
+#warnTag{position:absolute;right:0;top:50%;grid-column:2/3;height:44px;margin-top:-22px;padding:0 10px;display:flex;align-items:center;gap:6px;border:2px solid var(--c);border-radius:4px;background:var(--glass);color:var(--c);font-weight:600} #warnTag svg{width:20px;height:20px;margin:0}
+.foot #warnBar{inset:0;border-radius:0} .foot #warnTag{right:4px;height:40px;margin-top:-20px} .ship.warned{padding-right:76px}
+:root:not([data-skin=plain],[data-maker=crusader],[data-maker=misc],[data-maker=origin]) #warnBar{text-transform:uppercase}
+#warnEdge{position:fixed;inset:0;z-index:4;pointer-events:none;border:6px solid var(--danger);box-shadow:inset 0 0 44px var(--danger);animation:edge 1s ease-in-out infinite alternate} @keyframes edge{from{opacity:.9}to{opacity:.15}}
+.now .row{font-size:20px} .now .row.up span:first-child{color:var(--accent)} .now .row.warn span:first-child{color:var(--caution)} .now .row.bad span:first-child{color:var(--danger)}
+#warn h2{margin-bottom:4px} .rule{display:flex;gap:10px;align-items:center;min-height:48px;border-bottom:1px solid var(--key);padding:6px 0} .rule label{flex:1} .rule select{width:104px;flex:none}
+.rule small.warn{color:var(--caution)} .rule small.bad{color:var(--danger)} .rule small.up{color:var(--accent)} input[type=range]{width:100%;height:32px;accent-color:var(--accent)}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){#warnBar.flash,#warnEdge{animation:none}}
 </style>
 </head>
 <body>
@@ -219,7 +370,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
     <li>Set <b>Game Telemetry</b> and <b>Game Telemetry Actions</b> to <b>Yes</b>.</li>
     <li>Copy the <b>Game Telemetry Passphrase</b> and paste it here.</li>
   </ol>
-  <div class="acts" id="gateActs"><button class="act main" id="gatePass">Enter passphrase</button><button class="act" id="gateDemo">Try the demo</button></div>
+  <div class="acts" id="gateActs"><button class="act main" id="gatePass">Enter passphrase</button><button class="act" id="gateDemo">Try the demo</button><button class="act" id="gateTrips">Trip history</button></div>
 </div></section>
 
 <dialog id="dlg"><form method="dialog">
@@ -231,12 +382,17 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
     <label class="check"><input type="checkbox" id="powerKeys"><span>Power priority keys<br><small>Lets the Power page press F5 to F8 in the game, the default power keys. Works only while the game is the active window.</small></span></label>
     <label class="check"><input type="checkbox" id="locate"><span>Location button<br><small>One tap on the Star map types /showlocation into the game's chat and reads the coordinates the game copies. That replaces what you last copied. Not part of the game's official app support, so using it is your choice.</small></span></label>
     <label class="check"><input type="checkbox" id="readScreen"><span>Read my position from the screen<br><small>Reads the text of the game's r_DisplayInfo 2 view, top right, every two seconds. Pictures are never saved or sent. Needs borderless window mode. Also not official.</small></span></label>
+    <div id="picBox" class="stack"><h2>Planet pictures</h2><p class="hint" id="picText" role="status"></p><p class="hint"><a href="https://github.com/aonedott/GlassMFD#planet-pictures" target="_blank" rel="noopener">Where to find them</a></p>
+      <div class="acts"><button class="act" type="button" id="picAdd">Add pictures or a zip</button><button class="act" type="button" id="picClear">Remove them</button></div><input type="file" id="picFile" multiple accept=".zip,.png,.jpg,.jpeg,.webp" hidden></div>
+    <label class="check"><input type="checkbox" id="keepTrips"><span>Keep a trip history<br><small>Saves the time, money, ships and places of each trip in the history folder beside the hub. It stays on this PC, and your paired devices can look at it.</small></span></label>
+    <button class="act" type="button" id="forget">Delete all trips</button>
     <div><h2>Paired devices</h2><div id="devices"></div></div>
     <button class="act" type="button" id="addOpen">Add a device</button>
   </div>
   <label id="countBox">Screens on this device<select id="count"><option value="0">Automatic</option><option value="-1">One MFD filling the window</option><option>1</option><option>2</option><option>3</option></select></label>
-  <label>Style<select id="skin"><option value="hornet">F7 Hornet Mk II</option><option value="plain">Plain</option></select></label>
+  <label>Style<select id="skin"><option value="ship">Match the ship I fly</option></select><small>Each maker's style is our own drawing, not a copy of the game's screens.</small></label>
   <label>Color<select id="theme"><option value="">Automatic</option></select></label>
+  <button class="act" type="button" id="warnOpen">Warnings and sounds</button>
   <div class="acts"><button class="act main" value="save">Save</button><button class="act" value="cancel" formnovalidate>Cancel</button><button class="act" type="button" id="full">Full screen</button></div>
   <p class="hint" id="sleep" hidden>If this screen goes dark while you play, turn off auto-lock in the device settings.</p>
   <p class="hint">Unofficial fan project, not affiliated with Cloud Imperium Games.</p>
@@ -246,6 +402,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
   <div><h2>More</h2><div class="pick" id="extra"></div></div>
   <div class="acts"><button class="act" id="menuClose">Close</button><button class="act" id="menuSettings">Settings</button><button class="act" id="menuWindow">Open in its own window</button></div>
 </div></dialog>
+<dialog id="trips"><div class="stack"><h1>Trip history</h1><div id="tripsBody"></div><div class="acts"><button class="act" id="tripsClose">Close</button></div></div></dialog>
 <dialog id="add"><div class="stack">
   <h1>Add a device</h1>
   <div id="addBody" class="stack">
@@ -267,14 +424,18 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
   <p id="pairError" role="alert"></p>
 </div></section>
 <div id="note" role="status"></div>
+<div id="quiet" role="status" hidden><p>Touching a browser tab takes focus from the game. These windows don't:</p><div class="acts"><button class="act main" id="quietFill">Fill this display</button><button class="act" id="quietWindow">Small window</button><button class="act" id="quietClose">Not now</button></div></div>
 
 <script src="ships.js"></script>
+<script src="mining.js"></script>
+<script src="warnings.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const query = new URLSearchParams(location.search), panel = query.has('panel');
-const lone = query.has('single') && !panel; // a window of its own for one MFD; it remembers its page apart from the other windows
+const query = new URLSearchParams(location.search), panel = query.get('panel'); // the id of a window that never takes focus from the game
+const lone = query.has('single'); // a window of its own for one MFD; it remembers its page apart from the other windows
 let role = 'none'; // pc: on the gaming PC, device: a paired browser, companion: inside the companion app
 const prefs = {}; // panel only
+let named = !panel; if (panel) document.title = 'Glasspit ' + panel; // the program finds the window by this name
 const store = { get(k, d) { if (panel) return prefs[k] ?? d; try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, set(k, v) { if (panel) { prefs[k] = v; api('prefs', prefs).catch(() => {}); return } try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 const api = (path, body) => fetch('/api/' + path, body ? { method: 'POST', headers: { 'X-Glasspit': '1' }, body: JSON.stringify(body) } : {}).then(r => { if (!r.ok) throw new Error(r.status); return r.json() });
@@ -481,40 +642,137 @@ function perfPage() {
     (n ? '<h2>Connection</h2>' + pairs({ Ping: num(n.ping_ms) + ' ms', 'Packet loss': num(n.packet_loss_percent, 1) + '%', Down: rate(n.bits_per_second_in), Up: rate(n.bits_per_second_out) }) : '');
 }
 
-/* ---------- trip log, kept while this page is open ---------- */
-const trip = { start: Date.now(), far: 0, top: 0, jumps: 0, list: [] };
-function record() {
-  if (S.link?.status !== 'live') { trip.at = 0; return }
-  const now = Date.now(), dt = trip.at ? Math.min(2, (now - trip.at) / 1000) : 0, a = S.actor?.state, v = V(), speed = I()?.speed || 0, was = trip.was || {}, places = a?.location?.hierarchy || [];
-  trip.at = now; trip.far += speed * dt;
-  const q = v?.quantum_travel?.state === 4; if (!q) trip.top = Math.max(trip.top, speed);
-  const say = t => { trip.list.unshift([new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), t]); trip.list.length = Math.min(trip.list.length, 40) };
-  const is = { place: places[places.length - 1]?.display_name, ship: v?.name, q, dest: v?.quantum_travel?.destination?.display_name || (q ? was.dest : null), money: a?.uec_balance, crime: a?.crime_stat };
-  if (is.ship && is.ship !== was.ship) say('Boarded ' + is.ship);
-  if (is.place && is.place !== was.place) say('At ' + is.place);
-  if (q && !was.q) { trip.jumps++; say('Quantum travel to ' + (is.dest || 'an unknown point')) }
-  if (a) { if (trip.money == null) trip.money = is.money; else if (was.money != null && is.money !== was.money) say((is.money > was.money ? 'Received ' : 'Paid ') + num(Math.abs(is.money - was.money)) + ' aUEC');
-    if (was.crime != null && is.crime !== was.crime) say('CrimeStat is now ' + is.crime) }
-  trip.was = { ...is, place: is.place || was.place, ship: is.ship || was.ship, money: is.money ?? was.money, crime: is.crime ?? was.crime };
+/* ---------- trip log and history ---------- */
+// The hub keeps the log, so every screen shows the same trips and they outlive this page. S.log holds the trip so far and a
+// number that changes when a past trip does; everything else is fetched when a page needs it.
+const span = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : num(Math.floor(m / 60)) + ' h ' + m % 60 + ' min' };
+const plus = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + num(Math.abs(n));
+const short = n => { const a = Math.abs(n); return (n < 0 ? '\u2212' : '') + (a >= 1e6 ? num(a / 1e6, a < 1e7 ? 1 : 0) + 'M' : a >= 1e4 ? num(a / 1e3) + 'K' : num(a)) };
+const day = (at, more) => new Date(at * 1000).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', ...more });
+const hour = at => new Date(at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const profit = t => t.earned - t.spent;
+const rate = t => t.seconds < 600 ? null : plus(Math.round(profit(t) / t.seconds * 3600)); // a few minutes say nothing about an hour
+const book = { key: '', trips: null, full: new Map(), busy: new Set() };
+// Answers from what is already here, and fetches it when it isn't or has changed.
+function ask(path, key, have, keep, done) {
+  if (have || book.busy.has(path + key)) return;
+  book.busy.add(path + key);
+  api(path).then(r => { keep(r); done() }).catch(() => {}).finally(() => setTimeout(() => book.busy.delete(path + key), 1000));
 }
-function logPage() {
-  const a = S.actor?.state, c = a?.tracked_contract?.details, mins = Math.floor((Date.now() - trip.start) / 60000), net = S.game?.debug, left = c?.ends_at_unix_ms && S.header?.game_time_unix_ms ? (c.ends_at_unix_ms - S.header.game_time_unix_ms) / 1000 : null, gain = trip.money == null || a?.uec_balance == null ? null : a.uec_balance - trip.money;
-  return pairs({ 'Time logged': Math.floor(mins / 60) + ' h ' + mins % 60 + ' min', Traveled: dist(trip.far), 'Quantum trips': trip.jumps, 'Top speed': fast(trip.top).join(' '), Profit: gain == null ? null : (gain > 0 ? '+' : '') + num(gain), Ping: net?.network?.ping_ms ? num(net.network.ping_ms) + ' ms' : null, 'Server rate': net?.server?.fps ? num(net.server.fps) + ' fps' : null }) +
-    (c ? `<div><h2>Contract${c.giver_name ? ' from ' + esc(c.giver_name) : ''}</h2><p>${esc(c.title)}, ${c.objectives_completed} of ${c.objectives_total} done${left > 0 ? ', ' + (left >= 3600 ? Math.floor(left / 3600) + ' h ' + Math.floor(left % 3600 / 60) + ' min' : clock(left)) + ' left' : ''}</p><p class="hint">${esc(c.current_objective?.text)}</p></div>` : '') +
-    `<div>${trip.list.length ? trip.list.map(([t, w]) => `<div class="row"><span>${esc(w)}</span><span>${t}</span></div>`).join('') : '<p class="empty">Arrivals, quantum trips and payments show here while this page is open.</p>'}</div>`;
+const which = () => (S.link?.demo ? 'demo' : 'real') + S.log.version;
+function pastTrips(done) { const k = which(); ask('history', k, book.key === k, r => { book.key = k; book.trips = r.trips }, done); return book.key.slice(0, 4) === k.slice(0, 4) ? book.trips : null }
+function fullTrip(t, done) { const k = t.id, had = book.full.get(k); ask('history/' + k, t.version, had?.version === t.version, r => book.full.set(k, r), done); return had }
+
+function figures(t, more) {
+  const sum = profit(t);
+  return `<div class="take"><b>${plus(sum)}</b> aUEC ${sum < 0 ? 'loss' : 'profit'}</div>` + pairs({ 'Per hour': rate(t) ?? 'After 10 min', Played: span(t.seconds), Trips: t.trips, Earned: num(t.earned), Spent: num(t.spent), Traveled: dist(t.far), 'Quantum trips': t.jumps, 'Top speed': t.top ? fast(t.top).join(' ') : null, Deaths: t.deaths || null, ...more });
 }
+function contractNow() {
+  const c = S.actor?.state?.tracked_contract?.details, left = c?.ends_at_unix_ms && S.header?.game_time_unix_ms ? (c.ends_at_unix_ms - S.header.game_time_unix_ms) / 1000 : null;
+  return c ? `<div><h2>Contract${c.giver_name ? ' from ' + esc(c.giver_name) : ''}</h2><p>${esc(c.title)}, ${c.objectives_completed} of ${c.objectives_total} done${left > 0 ? ', ' + (left >= 3600 ? Math.floor(left / 3600) + ' h ' + Math.floor(left % 3600 / 60) + ' min' : clock(left)) + ' left' : ''}</p><p class="hint">${esc(c.current_objective?.text)}</p></div>` : '';
+}
+function entry(e) {
+  const small = t => t ? `<small>${t}</small>` : '';
+  if (e.kind === 'money') return `<button class="row entry${e.skip ? ' skip' : e.amount > 0 ? ' in' : ''}" data-count="${e.n}" aria-pressed="${!e.skip}"><i>${hour(e.at)}</i><em>${e.amount > 0 ? 'Received' : 'Paid'}${small([e.text && 'Likely for ' + esc(e.text), e.place && 'At ' + esc(e.place), e.skip && 'Not counted'].filter(Boolean).join('. '))}</em><b>${plus(e.amount)}</b></button>`;
+  const say = { ship: () => 'Boarded ' + esc(e.text), place: () => 'At ' + esc(e.text), jump: () => 'Quantum travel to ' + (esc(e.text) || 'an unknown point'), crime: () => 'CrimeStat is now ' + e.amount, death: () => 'Died' + small(e.place && 'Near ' + esc(e.place)) }[e.kind];
+  return say ? `<div class="row entry"><i>${hour(e.at)}</i><em>${say()}</em></div>` : '';
+}
+const tripRow = t => `<button class="row entry past" data-trip="${esc(t.id)}"><em>${day(t.start)}<small>${hour(t.start)}, ${span(t.seconds)}</small></em><b>${plus(profit(t))}${rate(t) ? `<small>${rate(t)} an hour</small>` : ''}</b></button>`;
+
+// Adds trips up, and puts them in days, weeks or months to draw.
+function totals(trips, days) {
+  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+  const back = n => { const d = new Date(midnight); d.setDate(d.getDate() - n); return d }, from = days ? back(days - 1) : null;
+  const list = trips.filter(t => !from || t.start * 1000 >= from), sum = { trips: list.length, seconds: 0, earned: 0, spent: 0, far: 0, top: 0, jumps: 0, deaths: 0 }, jobs = {}, ships = {};
+  for (const t of list) {
+    for (const k of ['seconds', 'earned', 'spent', 'far', 'jumps', 'deaths']) sum[k] += t[k];
+    sum.top = Math.max(sum.top, t.top);
+    for (const [n, [times, paid]] of Object.entries(t.jobs)) { const j = jobs[n] ||= [0, 0]; j[0] += times; j[1] += paid }
+    for (const [n, s] of Object.entries(t.ships)) ships[n] = (ships[n] || 0) + s;
+  }
+  const first = Math.min(...list.map(t => t.start)) * 1000, weeks = Math.ceil((midnight - first) / 6048e5) + 1, bars = [];
+  const add = (a, b, name) => { const l = list.filter(t => t.start * 1000 >= a && t.start * 1000 < b); bars.push({ name, trips: l.length, sum: l.reduce((n, t) => n + profit(t), 0), seconds: l.reduce((n, t) => n + t.seconds, 0) }) };
+  if (days) for (let n = days - 1; n >= 0; n--) add(back(n), back(n - 1), day(back(n) / 1000));
+  else if (weeks <= 26) for (let n = Math.max(weeks, 4) - 1; n >= 0; n--) add(back(n * 7 + 6), back(n * 7 - 1), 'Week to ' + day(back(n * 7) / 1000, { weekday: undefined }));
+  else for (let n = Math.min(24, Math.ceil(weeks / 4.3) + 1) - 1; n >= 0; n--) { const m = k => new Date(midnight.getFullYear(), midnight.getMonth() - k, 1); add(m(n), m(n - 1), m(n).toLocaleDateString([], { month: 'short', year: 'numeric' })) }
+  return { sum, bars, jobs: Object.entries(jobs).sort((a, b) => b[1][1] - a[1][1]), ships: Object.entries(ships).sort((a, b) => b[1] - a[1]) };
+}
+function chartOf(bars, unit) {
+  const top = Math.max(0, ...bars.map(b => b.sum)), low = Math.min(0, ...bars.map(b => b.sum)), all = top - low || 1, at = v => (top - v) / all * 100;
+  return `<div><h2>Profit by ${unit}</h2><div class="profits"><u style="top:${at(0)}%"></u>${top ? `<span>${short(top)}</span>` : ''}${low ? `<span class="low">${short(low)}</span>` : ''}${bars.map((b, i) => `<button data-bar="${i}" aria-label="${esc(barSays(b))}">${b.sum ? `<i class="${b.sum < 0 ? 'loss' : ''}" style="top:${at(Math.max(0, b.sum))}%;height:${Math.abs(b.sum) / all * 100}%"></i>` : ''}</button>`).join('')}</div><p class="hint ends2"><span>${esc(bars[0].name)}</span><span>${esc(bars[bars.length - 1].name)}</span></p></div>`;
+}
+const barSays = b => b.name + ': ' + (b.trips ? plus(b.sum) + ' aUEC in ' + span(b.seconds) : 'no trips');
+
+function mountLog(m, first = 'now') {
+  const box = document.createElement('div'); box.className = 'log';
+  box.innerHTML = '<div class="seg">' + [['now', 'This trip'], ['past', 'Past trips'], ['sums', 'Totals']].map(([v, t]) => `<button class="act" data-view="${v}">${t}</button>`).join('') + '</div><div class="stack"></div><div class="stack"></div><p class="hint" role="status"></p><div class="stack"></div>';
+  // Numbers that change all the time are apart from what can be tapped, so a tap never lands on something just replaced.
+  const [tabs, head, chart, says, list] = box.children, html = new Map(); let view = first, days = 30, bar = null, shown = 20, sure = false;
+  const put = (el, h) => { if (html.get(el) !== h) { html.set(el, h); el.innerHTML = h; el.hidden = !h } };
+  const turnTo = v => { view = v; bar = null; shown = 20; sure = false; const up = box.closest('dialog,.view'); if (up) up.scrollTop = 0; tick() };
+  const empty = t => `<p class="empty">${t}</p>`, entries = f => { const l = f.entries.slice().reverse(); return (l.some(e => e.kind === 'money') ? '<p class="hint">Tap a payment to leave it out of the profit, such as a new ship.</p>' : '') + '<div>' + l.slice(0, shown).map(entry).join('') + '</div>' + more(l.length) };
+  const more = n => n > shown ? `<button class="act" data-more>Show ${Math.min(50, n - shown)} more</button>` : '';
+  function tick() {
+    const l = S.log, now = l?.now; if (!box.isConnected) return;
+    for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.view === (['now', 'past', 'sums'].includes(view) ? view : 'past'));
+    const note_ = { off: 'Trip history is turned off in the hub\u2019s settings, so new trips aren\u2019t kept.', failed: 'The hub can\u2019t save the trip history. Check that it may write to its own folder.' }[l?.saving] || '';
+    let a = '', b = '', c = '', t = '';
+    if (!l) a = S.link ? empty('Glasspit Hub on the gaming PC is an older version. Update it to see your trips.') : empty('Loading');
+    else if (view === 'now') {
+      if (!now) a = empty('A trip starts once you spawn. Payments, arrivals and quantum trips then show up here by themselves.');
+      else { const net = S.link.status === 'live' && S.game?.debug, f = fullTrip(now, tick); a = figures(now, { Ping: net?.network?.ping_ms ? num(net.network.ping_ms) + ' ms' : null, 'Server rate': net?.server?.fps ? num(net.server.fps) + ' fps' : null }) + (S.link.status === 'live' ? contractNow() : ''); c = f ? entries(f) : '' }
+      t = note_;
+    } else {
+      const trips = pastTrips(tick), one = trips?.find(t => t.id === view);
+      if (!trips) a = empty('Loading');
+      else if (view === 'past' || view !== 'sums' && !one) { a = trips.length ? '' : empty('Finished trips are kept here. A trip ends once you have been out of the game for half an hour.'); c = trips.length ? '<div>' + trips.slice(0, shown).map(tripRow).join('') + '</div>' + more(trips.length) : ''; t = note_ }
+      else if (one) {
+        const f = fullTrip(one, tick), ships = Object.entries(one.ships).sort((a, b) => b[1] - a[1]).filter(s => s[1] >= 60);
+        a = `<button class="act" data-view="past">Back to past trips</button><h2 class="date">${day(one.start, { year: 'numeric' })}, ${hour(one.start)} to ${hour(one.end)}</h2>` + figures(one) + (ships.length ? '<div class="rows">' + rows(ships.map(([n, s]) => [n, span(s)])) + '</div>' : '');
+        c = (f ? entries(f) : '') + (role === 'pc' ? `<button class="act" data-forget>${sure ? 'Tap again to delete it for good' : 'Delete this trip'}</button>` : '');
+      } else {
+        const T = totals(now ? [now, ...trips] : trips, days);
+        a = '<div class="seg">' + [[7, '7 days'], [30, '30 days'], [0, 'All']].map(([n, t]) => `<button class="act" data-days="${n}" aria-pressed="${n === days}">${t}</button>`).join('') + '</div>';
+        const some = T.sum.trips; b = some ? figures(T.sum) + chartOf(T.bars, days ? 'day' : T.bars[0].name.startsWith('Week') ? 'week' : 'month') : empty('No trips in this time.');
+        const best = T.bars.reduce((a, b) => b.sum > a.sum ? b : a); if (some) t = bar != null && T.bars[bar] ? barSays(T.bars[bar]) : best.sum > 0 ? 'Best: ' + barSays(best) : '';
+        if (T.jobs.length) c += '<div><h2>Contracts that likely paid</h2><div class="rows">' + rows(T.jobs.slice(0, 8).map(([n, [k, v]]) => [n + (k > 1 ? ' \u00d7' + k : ''), plus(v)])) + '</div></div>';
+        if (T.ships.length) c += '<div><h2>Ships flown</h2><div class="rows">' + rows(T.ships.slice(0, 8).map(([n, s]) => [n, span(s)])) + '</div></div>';
+      }
+    }
+    put(head, a); put(chart, b); put(list, c); if (says.textContent !== t) says.textContent = t; says.hidden = !t;
+    for (const el of chart.querySelectorAll('[data-bar]')) el.classList.toggle('pick', +el.dataset.bar === bar);
+  }
+  box.addEventListener('pointerover', e => { const b = e.target.closest('[data-bar]'); if (b && e.pointerType === 'mouse') { bar = +b.dataset.bar; tick() } });
+  box.addEventListener('focusin', e => { const b = e.target.closest('[data-bar]'); if (b) { bar = +b.dataset.bar; tick() } });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'), d = b?.dataset; if (!d) return;
+    if (d.view) turnTo(d.view); else if (d.trip) turnTo(d.trip); else if (d.days) { days = +d.days; bar = null; tick() }
+    else if (d.bar) { bar = +d.bar; tick() } else if ('more' in d) { shown += 50; tick() }
+    else if (d.count) {
+      const id = view === 'now' ? S.log?.now?.id : view, counts = b.getAttribute('aria-pressed') !== 'true';
+      api('history', { id, n: +d.count, counts }).then(r => { book.full.set(id, r); note(counts ? 'Counted in the profit again.' : 'Left out of the profit. Tap it again to count it.'); tick() }).catch(() => note("Couldn't change that."));
+    } else if ('forget' in d) {
+      if (!sure) { sure = true; tick(); setTimeout(() => { sure = false; tick() }, 4000) }
+      else api('forget', { id: view }).then(() => turnTo('past')).catch(() => note("Couldn't delete it."));
+    }
+  });
+  m.view.append(box); m.keys.push({ update: tick }); tick();
+}
+// The history is also there while the game isn't, over the waiting screen.
+let shelf;
+function openTrips() { shelf = { view: $('tripsBody'), keys: [] }; shelf.view.replaceChildren(); $('trips').showModal(); mountLog(shelf, S.log?.count ? 'past' : 'now') }
 
 /* ---------- 3D planets ---------- */
 // Draws one lit ball with its relief map into a hidden WebGL canvas, for the star map to copy from. The maps are our own,
 // made by tools/planets.py: colors on top, heights below. Without WebGL 2 the star map falls back to plain discs.
 const RAISE = 4; // heights are drawn four times too tall, or no mountain would show on a ball this small
 const balls = (() => {
-  let gl, at, lost = true, ranges, slow = 0; const canvas = document.createElement('canvas'), maps = new Map(), wake = new Set();
+  let gl, at, lost = true, ranges, slow = 0; const canvas = document.createElement('canvas'), maps = new Map(), photos = new Map(), wake = new Set();
   const VERTEX = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}`;
   const FRAGMENT = `#version 300 es
 precision highp float;
-uniform sampler2D color,height;uniform mat3 toBody;uniform vec3 sun;uniform vec2 mid;uniform vec2 range;uniform float radius,lod,air;uniform int steps;out vec4 o;
+uniform sampler2D color,height;uniform mat3 toBody;uniform vec3 sun;uniform vec2 mid;uniform vec2 range;uniform float radius,lod,air,shift,lift,hills,fine;uniform int steps;out vec4 o;
 const float PI=3.14159265;
 vec2 where(vec3 p){return vec2(atan(p.y,p.x)/(2.*PI)+.5,acos(clamp(p.z/length(p),-1.,1.))/PI);}
 float ground(vec3 p){return 1.+mix(range.x,range.y,textureLod(height,where(p),0.).r);}
@@ -529,7 +787,14 @@ void main(){
   }else if(steps==0&&d<1.+px){hit=true;edge=clamp((1.-d)/px+.5,0.,1.);d=min(d,1.);p=vec3(q,sqrt(max(0.,1.-d*d)));}
   if(!hit){float g=air*exp(-max(0.,d-1.)*26.)*.55;o=vec4(vec3(.55,.75,1.)*g,g);return;}
   vec3 v=toBody*p,n=normalize(p);float day=dot(n,sun),light=.42+.78*smoothstep(-.12,.75,day),rim=1.-.38*pow(1.-max(0.,n.z),2.5);
-  vec3 c=textureLod(color,where(v),lod).rgb*light*rim;c+=air*vec3(.35,.55,.85)*pow(1.-max(0.,n.z),3.)*.5*smoothstep(-.3,.4,day);
+  vec2 at=where(v);vec3 c=textureLod(color,at-vec2(shift,0.),lod).rgb*lift;
+  if(hills>0.){ // a player's own picture has no hills drawn in, so shade it from the heights
+    vec2 s=1.5*exp2(fine)/vec2(textureSize(height,0));float k=(range.y-range.x)/4.;
+    float e=(textureLod(height,at+vec2(s.x,0.),fine).r-textureLod(height,at-vec2(s.x,0.),fine).r)*k/(4.*PI*s.x*max(.15,sqrt(1.-pow(normalize(v).z,2.))));
+    float u=(textureLod(height,at-vec2(0.,s.y),fine).r-textureLod(height,at+vec2(0.,s.y),fine).r)*k/(2.*PI*s.y);
+    c*=1.+.42*clamp((e-u)*.7/hills,-1.4,1.4);
+  }
+  c*=light*rim;c+=air*vec3(.35,.55,.85)*pow(1.-max(0.,n.z),3.)*.5*smoothstep(-.3,.4,day);
   o=vec4(min(c,1.),1.)*edge;
 }`;
   function start() {
@@ -541,7 +806,7 @@ void main(){
     at = n => gl.getUniformLocation(program, n); const seen = {}, find = at; at = n => seen[n] ??= find(n);
     gl.uniform1i(at('color'), 0); gl.uniform1i(at('height'), 1); lost = false;
   }
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; maps.clear() });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; maps.clear(); photos.clear() });
   canvas.addEventListener('webglcontextrestored', start);
   start();
   function texture(source) {
@@ -557,21 +822,37 @@ void main(){
       m.color = texture(cut(w, 0, h)); m.height = texture(cut(h, h, h / 2)); m.width = w; m.range = all[id]; for (const f of wake) f();
     }).catch(() => { ranges = null; drop() });
   }
+  // A picture the player added: the small one for small balls, the big one up close, whichever is there while the other loads.
+  function photo(id, big) {
+    if (!own[id]) return null;
+    const names = big ? [id, id + '-small'] : [id + '-small', id], want = names.find(n => own[n]); let p = photos.get(want);
+    if (!p) {
+      photos.set(want, p = { width: 0 }); const version = ownVersion;
+      opened('/api/picture/' + want + '?v=' + version).then(img => {
+        if (lost || version !== ownVersion) return; const most = gl.getParameter(gl.MAX_TEXTURE_SIZE), w = Math.min(img.naturalWidth, most);
+        p.color = texture(w < img.naturalWidth ? canvasOf(img, w, w / 2) : img); p.width = w; for (const f of wake) f();
+      }).catch(() => setTimeout(() => { if (photos.get(want) === p) photos.delete(want) }, 5000));
+    }
+    if (big) { photos.delete(want); photos.set(want, p); const old = [...photos].filter(([n, x]) => x.width > 1024 && !n.endsWith('-small')); if (old.length > 2) { gl.deleteTexture(old[0][1].color); photos.delete(old[0][0]) } }
+    const p2 = p.color ? p : photos.get(names.find(n => n !== want)); return p2?.color ? { ...own[id], ...p2 } : null;
+  }
   return {
     wake,
+    changed() { for (const p of photos.values()) if (p.color && !lost) gl.deleteTexture(p.color); photos.clear(); for (const f of wake) f() },
     get works() { return !lost },
     /** to: a 2D context. x, y, r: the ball on it. turn: body axes to view axes (right, up, towards you), by rows. sun: towards the star, in view axes. */
     draw(to, body, x, y, r, turn, sun, w, h, dpr) {
       const m = !lost && map(body.id); if (!m) return false;
-      const ratio = slow > 2 ? .6 : Math.min(dpr, 1.5), began = performance.now(), out = r * (1 + RAISE * Math.max(0, m.range[1]) / body.r) + (body.kind === 'planet' ? r * .12 : 0) + 2;
+      const pic = photo(body.id, r * dpr > 150), ratio = slow > 2 ? .6 : Math.min(dpr, 1.5), began = performance.now(), out = r * (1 + RAISE * Math.max(0, m.range[1]) / body.r) + (body.kind === 'planet' ? r * .12 : 0) + 2;
       const l = Math.max(0, Math.floor(x - out)), t = Math.max(0, Math.floor(y - out)), wide = Math.min(w, Math.ceil(x + out)) - l, tall = Math.min(h, Math.ceil(y + out)) - t; if (wide < 1 || tall < 1) return true;
       const W = Math.ceil(wide * ratio), H = Math.ceil(tall * ratio);
       if (canvas.width < W || canvas.height < H) { canvas.width = Math.max(canvas.width, W); canvas.height = Math.max(canvas.height, H) }
       gl.viewport(0, canvas.height - H, W, H); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, canvas.height - H, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.color); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, m.height);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, (pic || m).color); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, m.height);
       gl.uniformMatrix3fv(at('toBody'), false, turn.flat()); // rows given as columns: the inverse
       gl.uniform3fv(at('sun'), sun); gl.uniform2f(at('mid'), (x - l) * ratio, canvas.height - H + H - (y - t) * ratio); gl.uniform1f(at('radius'), r * ratio);
-      gl.uniform2f(at('range'), RAISE * m.range[0] / body.r, RAISE * m.range[1] / body.r); gl.uniform1f(at('lod'), Math.max(0, Math.log2(m.width / 2 / Math.PI / (r * ratio))));
+      gl.uniform2f(at('range'), RAISE * m.range[0] / body.r, RAISE * m.range[1] / body.r); const detail = width => Math.max(0, Math.log2(width / 2 / Math.PI / (r * ratio))); gl.uniform1f(at('lod'), detail((pic || m).width)); gl.uniform1f(at('fine'), detail(m.width / 2));
+      gl.uniform1f(at('shift'), pic?.shift || 0); gl.uniform1f(at('lift'), pic?.lift || 1); gl.uniform1f(at('hills'), pic && m.range[1] > m.range[0] ? m.range[3] : 0);
       gl.uniform1f(at('air'), body.kind === 'planet' ? 1 : 0); gl.uniform1i(at('steps'), r > 40 && m.range[1] > m.range[0] ? slow > 2 ? 14 : 48 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3); to.drawImage(canvas, 0, 0, W, H, l, t, W / ratio, H / ratio);
       // Without a graphics card this is slow, so after a few slow drawings it settles for less detail.
@@ -580,6 +861,84 @@ void main(){
     }
   };
 })();
+
+/* ---------- planet pictures the player adds ---------- */
+// Flat maps from the player's own files, used on the globes in place of ours. The hub keeps them; nothing is downloaded or sent elsewhere.
+const NOT_A_MAP = /ocean|height|elev|normal|reflect|specular|cloud|biome|poster|preview|sheet|theme/i, ACROSS = 128;
+let own = {}, ownVersion = 0; // body id -> how its picture lies on it
+function follows(v = 0) {
+  if (v === ownVersion) return; ownVersion = v;
+  (v ? api('pictures') : Promise.resolve({})).then(r => { own = r; balls.changed() }).catch(() => setTimeout(() => { ownVersion = -1 }, 3000));
+}
+// The files in a zip, read from its list at the end, so that a big one isn't loaded whole.
+async function unzip(file) {
+  const tail = new DataView(await file.slice(-66000).arrayBuffer()); let e = tail.byteLength - 22; while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip');
+  const from = tail.getUint32(e + 16, true), list = new DataView(await file.slice(from, from + tail.getUint32(e + 12, true)).arrayBuffer()), out = [];
+  for (let i = 0; i + 46 <= list.byteLength && list.getUint32(i, true) === 0x02014b50;) {
+    const how = list.getUint16(i + 10, true), packed = list.getUint32(i + 20, true), size = list.getUint32(i + 24, true), name = list.getUint16(i + 28, true), at = list.getUint32(i + 42, true);
+    out.push({ path: new TextDecoder().decode(new Uint8Array(list.buffer, i + 46, name)), size, async blob() {
+      const head = new DataView(await file.slice(at, at + 30).arrayBuffer()), start = at + 30 + head.getUint16(26, true) + head.getUint16(28, true), data = file.slice(start, start + packed);
+      return how ? new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob() : data;
+    } });
+    i += 46 + name + list.getUint16(i + 30, true) + list.getUint16(i + 32, true);
+  }
+  return out;
+}
+// "hurston.webp", "Pyro IV.png" and "Stanton_1_Hurston.png" all say which body they show.
+function bodyOf(path, bodies) {
+  const base = path.split(/[\\/]/).pop().replace(/\.\w+$/, ''), plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, ''), words = base.toLowerCase().split(/[^a-z]+/), code = base.match(/(stanton|pyro|nyx)[ _-]*([1-6][a-f]?)(?![a-z0-9])/i);
+  return bodies.find(b => [b.name, b.id].some(n => plain(n) === plain(base))) || (code && bodies.find(b => b.id.toLowerCase() === (code[1] + code[2]).toLowerCase())) || bodies.find(b => words.includes(b.name.toLowerCase()));
+}
+const canvasOf = (img, w, h, from) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: w <= ACROSS }); x.imageSmoothingQuality = 'high'; from ? x.drawImage(img, ...from, 0, 0, w, h) : x.drawImage(img, 0, 0, w, h); return c };
+const opened = async src => { const i = new Image(); i.src = src; await i.decode(); return i };
+// One small channel of a picture with each row's average taken out, so that bands from pole to pole don't decide how it lies.
+function channels(c) {
+  const d = c.getContext('2d').getImageData(0, 0, ACROSS, ACROSS / 2).data;
+  return [0, 1, 2].map(k => { const f = new Float32Array(ACROSS * ACROSS / 2); for (let y = 0; y < ACROSS / 2; y++) { let sum = 0; for (let x = 0; x < ACROSS; x++) sum += f[y * ACROSS + x] = d[(y * ACROSS + x) * 4 + k]; for (let x = 0; x < ACROSS; x++) f[y * ACROSS + x] -= sum / ACROSS } return f });
+}
+// How well a picture matches the heights for every turn of it.
+function match(picture, heights) {
+  const near = Array.from({ length: ACROSS / 2 }, (_, y) => Math.sin((y + .5) / (ACROSS / 2) * Math.PI)), power = f => Math.sqrt(f.reduce((a, v, i) => a + v * v * near[i / ACROSS | 0], 0)) || 1, best = new Float32Array(ACROSS), h = power(heights);
+  for (const f of picture) { const p = power(f); for (let k = 0; k < ACROSS; k++) { let sum = 0; for (let y = 0; y < ACROSS / 2; y++) for (let x = 0, r = y * ACROSS, n = near[y]; x < ACROSS; x++) sum += f[r + x] * heights[r + (x + k) % ACROSS] * n; best[k] = Math.max(best[k], Math.abs(sum) / p / h) } }
+  return best;
+}
+async function addPictures(files, say) {
+  const data = await chart(), facts = await fetch('planets/index.json').then(r => r.json()); if (!data) throw new Error('no map');
+  const bodies = data.bodies.filter(b => facts[b.id]), found = new Map(), done = [];
+  const offer = (group, path, size, blob) => { const b = /\.(png|jpe?g|webp)$/i.test(path) && !NOT_A_MAP.test(path) && bodyOf(path, bodies); if (b) { if (!found.has(b)) found.set(b, []); found.get(b).push({ group, size, blob }) } };
+  for (const f of files) if (/\.zip$/i.test(f.name)) { for (const e of await unzip(f)) offer(f, e.path, e.size, e.blob) } else offer(null, f.name, f.size, async () => f);
+  let n = 0;
+  for (const [b, list] of found) {
+    say(`Adding ${++n} of ${found.size}: ${b.name}`);
+    // The biggest one that is twice as wide as it is high is the best flat map of it.
+    for (const c of list.sort((a, z) => z.size - a.size)) {
+      let url; try {
+        url = URL.createObjectURL(await c.blob()); const img = await opened(url); if (Math.abs(img.naturalWidth / img.naturalHeight - 2) > .02 || img.naturalWidth < 512) continue;
+        for (const [name, w] of [[b.id, Math.min(4096, img.naturalWidth)], [b.id + '-small', 1024]]) {
+          const big = canvasOf(img, w, w / 2), as = (type, q) => new Promise(ok => big.toBlob(ok, type, q)); let out = await as('image/webp', .86); if (out?.type !== 'image/webp') out = await as('image/jpeg', .9);
+          const r = await fetch('/api/picture/' + name, { method: 'POST', headers: { 'X-Glasspit': '1' }, body: out }); if (!r.ok) throw new Error(r.status);
+        }
+        const small = canvasOf(img, ACROSS, ACROSS / 2), px = small.getContext('2d').getImageData(0, 0, ACROSS, ACROSS / 2).data; let light = 0; for (let i = 0; i < px.length; i += 4) light += px[i] * .3 + px[i + 1] * .59 + px[i + 2] * .11;
+        const [low, high, yaw] = facts[b.id], one = { b, group: c.group, yaw, lift: Math.max(1, Math.min(2, 112 / (light / (px.length / 4) || 1))) };
+        if (high > low) { const ours = await opened('planets/' + b.id + '.webp'), w = ours.naturalWidth; one.match = match(channels(small), channels(canvasOf(ours, ACROSS, ACROSS / 2, [0, w / 2, w / 2, w / 4]))[0]) }
+        done.push(one); break;
+      } catch (e) { console.warn(b.name, e) } finally { if (url) URL.revokeObjectURL(url) }
+    }
+  }
+  // Makers start their maps at different meridians, but one maker's maps all start alike. So every picture from one place
+  // votes on one turn, against the heights we have. Without a clear winner it is the game's own layout.
+  const layout = {};
+  for (const group of new Set(done.map(d => d.group))) {
+    const set = done.filter(d => d.group === group), voters = set.filter(d => d.match), score = (turn, spun) => voters.reduce((a, d) => a + d.match[((Math.round(turn + spun * d.yaw / 360 * ACROSS) % ACROSS) + ACROSS) % ACROSS], 0);
+    let turn = ACROSS / 2, spun = 1; const usual = score(turn, spun); let top = Math.max(usual * 1.15, voters.length * .1);
+    for (const s of [1, 0]) for (let t = 0; t < ACROSS; t++) if (score(t, s) > top) { top = score(t, s); turn = t; spun = s }
+    const quarter = Math.round(turn / ACROSS * 4) / 4; turn = Math.abs(quarter - turn / ACROSS) < .012 ? quarter : turn / ACROSS;
+    for (const d of set) layout[d.b.id] = layout[d.b.id + '-small'] = { shift: +(turn + spun * d.yaw / 360).toFixed(5), lift: +d.lift.toFixed(2) };
+  }
+  if (done.length) await api('pictures', layout);
+  return { added: done.length, missed: [...found.keys()].filter(b => !done.some(d => d.b === b)).map(b => b.name) };
+}
 
 /* ---------- star map ---------- */
 // map.json has every body and place in metres. Bodies hold still around their star but spin, so places on them are in the
@@ -595,7 +954,10 @@ const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const turn = ([x, y, z], deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c, z] };
 // Star-centred position of anything on the map. Without the body's turn, the body's middle has to do.
 const spot = t => { if (!t.body) return t.at; const a = S.position?.turned?.[t.body.id]; return a == null ? t.body.at : turn(t.at, a).map((v, i) => v + t.body.at[i]) };
-const KINDS = { star: 'Star', planet: 'Planet', moon: 'Moon', station: 'Station', city: 'City', jump: 'Jump point', cluster: 'Asteroid cluster', outpost: 'Outpost', comm: 'Comm array', hab: 'Homestead', security: 'Security post', science: 'Research site', mining: 'Mining site', farm: 'Farm', compound: 'Compound', guildhall: 'Guild hall', logistics: 'Depot', poi: 'Landmark', bunker: 'Bunker' };
+const KINDS = { star: 'Star', planet: 'Planet', moon: 'Moon', station: 'Station', city: 'City', jump: 'Jump point', cluster: 'Asteroid cluster', outpost: 'Outpost', comm: 'Comm array', hab: 'Homestead', security: 'Security post', science: 'Research site', mining: 'Mining site', farm: 'Farm', compound: 'Compound', guildhall: 'Guild hall', logistics: 'Depot', poi: 'Landmark', bunker: 'Bunker', cave: 'Cave', derelict: 'Derelict', camp: 'Campsite', probe: 'Probe', meteorite: 'Meteorite site', survey: 'Survey site', cache: 'Outlaw stash', construction: 'Construction site', terraformer: 'Terraformer', graveyard: 'Ship graveyard', lagrange: 'Lagrange point' };
+// Sites there are hundreds of: tiny dots until you zoom in.
+const FAR = new Set(['cluster', 'mining', 'derelict', 'lagrange']); // in open space these show once you zoom in
+const SMALL = new Set(['cave', 'camp', 'probe', 'meteorite', 'survey', 'cache', 'construction', 'terraformer', 'graveyard', 'derelict']);
 const since = s => s < 60 ? num(s) + ' s' : s < 3600 ? num(s / 60) + ' min' : num(s / 3600) + ' h';
 
 function mapStatus(p) {
@@ -608,25 +970,116 @@ function mapStatus(p) {
   return ['Area only', `The game says ${here}. Your exact spot isn't known.`];
 }
 
+/* ---------- star map guide ---------- */
+// guide.json, made by tools/guide.py, has the facts, services and shops. What it doesn't have is shown as not known.
+let GUIDE;
+const guide = () => GUIDE ||= fetch('guide.json').then(r => { if (!r.ok) throw 0; return r.json() }).catch(() => { GUIDE = null });
+const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+const SEEK = [['Refinery', ['Refinery']], ['Medical', ['Clinic', 'Hospital']], ['Repair and refuel', ['Repair, refuel and rearm', 'Repair', 'Refuel']], ['Cargo elevator', ['Freight elevator', 'Loading dock']], ['Large pads', ['Landing Pad L', 'Landing Pad XL']], ['Ships for sale', ['Ships for sale', 'Ships for sale and rent']], ['Ship rental', ['Ship rental', 'Ships for sale and rent']], ['Ship parts', ['Ship parts and weapons']], ['Weapons', ['Personal weapons']], ['Armor', ['Armor']], ['Clothing', ['Clothing']], ['Food', ['Food']]];
+
+// data: the map; pick: shows a place on it; from: the player's star-centred position, if known
+function mountGuide(about, find, { data, pick, from }) {
+  const [input, chips, hits] = find.children, many = new Map(); let G, now = null, titled, drawn = 0, open = new Set(), seek = null, good = null, last, lastHits;
+  for (const t of data.all) many.set(t.sys + t.name, (many.get(t.sys + t.name) || 0) + 1);
+  const row = (name, right, small) => `<div class="row"><span>${esc(name)}</span><span>${esc(right)}${small ? `<small>${esc(small)}</small>` : ''}</span></div>`;
+  const link = (t, right, small) => `<button class="row" data-pick="${data.all.indexOf(t)}"><span>${esc(t.name)}${small ? `<small>${esc(small)}</small>` : ''}</span><span>${esc(right)}</span></button>`;
+  const fold = (key, name, right, inside) => `<button class="row" data-fold="${esc(key)}" aria-expanded="${open.has(key)}"><span>${esc(name)}</span><span>${esc(right)}</span></button>` + (open.has(key) ? `<div class="fold">${inside()}</div>` : '');
+  const angle = (v, a, b) => num(Math.abs(v), 1) + '\u00b0 ' + (v < 0 ? b : a);
+  const coords = t => { const [x, y, z] = t.at; return angle(Math.asin(z / Math.hypot(x, y, z)) * 180 / Math.PI, 'N', 'S') + ', ' + angle(Math.atan2(y, x) * 180 / Math.PI, 'E', 'W') };
+  const away = t => { const p = from(); return p && t.sys === S.position.system ? gap(p, spot(t)) : null };
+  const near = l => l.map(t => [t, away(t)]).sort((a, b) => (a[1] ?? 1e99) - (b[1] ?? 1e99) || a[0].name.localeCompare(b[0].name));
+  // Many small sites share a name, so those show where they are.
+  const line = ([t, d]) => link(t, d != null ? dist(d) : t.body ? '' : KINDS[t.kind] || '', t.body && many.get(t.sys + t.name) > 1 ? coords(t) : '');
+  const price = v => num(v) + '\u00a0aUEC';
+  const offered = t => { const f = G.places[t.id] || {}; return [...(f.has || []).map(i => G.services[i]), ...(f.told || [])] };
+
+  function listed(places) {
+    const by = new Map(); for (const t of places) by.set(t.kind, [...(by.get(t.kind) || []), t]);
+    return Object.keys(KINDS).filter(k => by.has(k)).map(k => fold('k' + k, KINDS[k], num(by.get(k).length), () => near(by.get(k)).map(line).join(''))).join('');
+  }
+  function bodyHtml(b) {
+    const f = G.bodies[b.id] || {}, e = S.actor?.environment, here = S.position?.body === b.id && e, places = b.kind === 'star' ? data.places.filter(t => t.sys === b.sys && !t.body) : data.places.filter(t => t.body === b), moons = data.bodies.filter(t => b.kind === 'star' ? t.sys === b.sys && t.kind === 'planet' : t.parent === b.id);
+    const ores = [['ship', 'Mined by ship'], ['roc', 'Mined by vehicle'], ['hand', 'Mined by hand']].filter(([k]) => f[k]).map(([k, n]) => fold(k, n, f[k].length + (f[k].length === 1 ? ' ore' : ' ores'), () => f[k].map(([o, tier]) => row(o, tier)).join(''))).join('');
+    return (f.text ? `<p>${esc(f.text)}</p>` : '') + (b.kind === 'star' ? '' : '<div class="rows">' + (here ? row('Where you are now', num(e.external_temperature) + ' \u00b0C', e.breathable_atmosphere ? 'Breathable air' : 'Air not safe to breathe') : '') +
+      row('Air', f.air || 'Not known') + (f.law ? row('Owner', f.law) : '') + (f.g ? row('Gravity', num(f.g, 2) + ' g') : '') + (f.bar ? row('Air pressure', num(f.bar, 2) + ' bar') : '') + (f.temp != null ? row('Base temperature', num(f.temp) + ' \u00b0C', 'Changes with height and time of day') : '') +
+      (f.day ? row('Day length', num(f.day, 1) + ' hours') : '') + row('Radius', num(b.r / 1000) + ' km') + (f.sky ? row('Atmosphere up to', dist(f.sky)) : '') + (f.qt ? row('Quantum travel from', dist(f.qt) + ' up') : '') + (f.plants ? row('Plants to gather', f.plants.join(', ')) : '') + '</div>') +
+      (f.regions ? `<p class="hint">Regions: ${esc(f.regions.join(', '))}</p>` : '') + (ores ? `<h2>Mining</h2><div>${ores}</div>` : '') +
+      (moons.length ? `<h2>${b.kind === 'star' ? 'Planets' : 'Around it'}</h2><div>${moons.map(t => link(t, KINDS[t.kind])).join('')}</div>` : '') + (b.kind === 'star' ? `<h2>Other systems</h2><div>${data.bodies.filter(t => t.kind === 'star' && t !== b).map(t => link(t, 'Star system')).join('')}</div>` : '') + (places.length ? `<h2>Places</h2><div>${listed(places)}</div>` : '');
+  }
+  function goods(list, key) {
+    const by = new Map(); for (let i = 0; i < list.length; i += 3) { const g = G.groups[G.goodGroup[list[i]]]; by.set(g, [...(by.get(g) || []), [G.goods[list[i]], list[i + 1], list[i + 2]]]) }
+    const show = l => l.sort((a, b) => a[0].localeCompare(b[0])).map(([n, buy, sell]) => row(n, buy ? price(buy) : 'Sell for ' + price(sell), buy && sell ? 'Sell for ' + price(sell) : '')).join('');
+    return by.size === 1 ? `<p class="hint">${esc([...by.keys()][0])}</p>` + show([...by.values()][0]) : [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([g, l]) => fold(key + g, g, num(l.length), () => show(l))).join('');
+  }
+  function placeHtml(t) {
+    const f = G.places[t.id] || {}, all = offered(t), sizes = w => SIZES.filter(s => all.includes(w + ' ' + s)).join(', '), pads = sizes('Landing Pad') || f.pads?.join(', '), hangars = sizes('Hangar'), rest = all.filter(n => !/^(Landing Pad|Hangar) /.test(n)), shops = G.shops[t.id] || [], small = SMALL.has(t.kind);
+    const sun = t.body && S.position?.turned?.[t.body.id], day = sun == null ? null : (([x, y, z]) => x * t.at[0] + y * t.at[1] + z * t.at[2] > 0)(turn(t.body.at.map(v => -v), -sun));
+    return (f.note ? `<p>${esc(f.note)}</p>` : '') + '<div class="rows">' + (f.type ? row('Type', f.type) : '') + (f.by ? row('Held by', f.by) : '') + (f.law ? row('Law', f.law) : '') +
+      (pads || !small ? row('Landing pads', pads || (f.pad ? 'Up to ' + f.pad + ' m' : 'Not known'), f.pads ? sizes('Landing Pad') ? 'Players report ' + f.pads.join(', ') : 'Reported by players' : '') : '') + (hangars ? row('Hangars', hangars) : '') + (rest.length || !small ? row('Services', rest.join(', ') || 'Not known') : '') +
+      (f.safe ? row('Armistice zone', 'Weapons are off') : '') + (f.jam ? row('Quantum jammer', 'Yes') : '') + (t.body && t.kind !== 'station' ? row('Coordinates', coords(t)) : '') + (day == null ? '' : row('Light right now', day ? 'Day' : 'Night')) + '</div>' +
+      (shops.length ? `<h2>Shops</h2><div>${shops.map(([n, when, l], i) => fold('s' + i, n, num(l.length / 3) + (l.length === 3 ? ' item' : ' items'), () => goods(l, 's' + i) + `<p class="hint">Last report ${when}</p>`)).join('')}</div>` : small ? '' : '<p class="hint">No shops are listed here.</p>');
+  }
+  const source = () => `<p class="hint">From the files of Alpha ${esc(G.build.split('.').slice(0, 2).join('.'))}. Shops and prices were reported by players to UEX, as of ${G.prices}, and can differ in the game.</p>`;
+  function draw() {
+    if (!G) return; drawn = Date.now(); const t = now, html = !t || !find.hidden ? '' : (titled ? `<h2>${t.kind === 'star' ? esc(t.name) + ' system' : esc(t.name)}</h2>` : '') + (t.grid ? bodyHtml(t) : placeHtml(t)) + source();
+    if (html !== last) about.innerHTML = last = html;
+  }
+
+  function results() {
+    if (!G) return ''; const q = input.value.trim().toLowerCase();
+    if (good != null) {
+      const l = []; for (const [id, shops] of Object.entries(G.shops)) { const t = data.places.find(p => p.id === id); if (t) for (const [n, , g] of shops) for (let i = 0; i < g.length; i += 3) if (g[i] === good) l.push([t, n, g[i + 1], g[i + 2]]) }
+      const side = (title, k, sort) => { const r = l.filter(o => o[k]).sort(sort); return r.length ? `<h2>${title}</h2>` + r.map(o => { const d = away(o[0]); return link(o[0], price(o[k]), [o[1] === o[0].name ? '' : o[1], o[0].body?.name || o[0].sys, d == null ? '' : dist(d)].filter(Boolean).join(', ')) }).join('') : '' };
+      return `<button class="act" data-back>Back</button><p><b>${esc(G.goods[good])}</b><br><span class="hint">${esc(G.groups[G.goodGroup[good]])}</span></p>` + side('Where to buy it', 2, (a, b) => a[2] - b[2]) + side('Where to sell it', 3, (a, b) => b[3] - a[3]) + source();
+    }
+    if (seek != null) { const l = near(data.places.filter(t => offered(t).some(n => SEEK[seek][1].includes(n)))); return l.slice(0, 60).map(([t, d]) => link(t, d != null ? dist(d) : KINDS[t.kind], t.body?.name || t.sys)).join('') || '<p class="empty">Nothing is listed.</p>' }
+    if (q.length < 2) return '';
+    const rank = n => { n = n.toLowerCase(); return n.startsWith(q) ? 0 : n.includes(' ' + q) ? 1 : n.includes(q) ? 2 : 9 };
+    const places = data.all.map(t => [t, rank(t.name)]).filter(r => r[1] < 9).sort((a, b) => a[1] - b[1] || SMALL.has(a[0].kind) - SMALL.has(b[0].kind) || a[0].name.localeCompare(b[0].name)).slice(0, 25);
+    const things = G.goods.map((n, i) => [i, rank(n)]).filter(r => r[1] < 9).sort((a, b) => a[1] - b[1] || G.goods[a[0]].localeCompare(G.goods[b[0]])).slice(0, 25);
+    return (places.length ? '<h2>Places</h2>' + places.map(([t]) => link(t, KINDS[t.kind], t.body?.name || t.sys)).join('') : '') + (things.length ? '<h2>Things to buy or sell</h2>' + things.map(([i]) => `<button class="row" data-good="${i}"><span>${esc(G.goods[i])}</span><span>${esc(G.groups[G.goodGroup[i]])}</span></button>`).join('') : '') || '<p class="empty">Nothing found.</p>';
+  }
+  const search = () => { [...chips.children].forEach((c, i) => c.setAttribute('aria-pressed', i === seek)); const h = results(); if (h !== lastHits) hits.innerHTML = lastHits = h };
+  chips.innerHTML = SEEK.map(([n], i) => `<button class="act" data-seek="${i}">${n}</button>`).join('');
+  input.oninput = () => { seek = good = null; search() };
+  const click = e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.fold != null) { open.has(d.fold) ? open.delete(d.fold) : open.add(d.fold); draw() }
+    else if (d.pick != null) { find.hidden = true; pick(data.all[d.pick]) }
+    else if (d.good != null) { good = +d.good; search() }
+    else if (d.back != null) { good = null; search() }
+    else if (d.seek != null) { seek = seek === +d.seek ? null : +d.seek; good = null; input.value = ''; search() }
+  };
+  about.onclick = find.onclick = click;
+  guide().then(g => { if (!(G = g)) { about.innerHTML = '<p class="hint">The guide couldn\u2019t load. Open this page again to retry.</p>'; return } draw(); search() });
+  return {
+    // titled: nothing else on the page says which place this is
+    show(t, name) { const same = t === now && name === titled; if (same && Date.now() - drawn < 2000) return; if (t !== now) open = new Set(); now = t; titled = name; draw() },
+    find() { find.hidden = !find.hidden; if (!find.hidden) search(); draw(); return !find.hidden },
+  };
+}
+
 function mountMap(m) {
   const box = document.createElement('div'); box.className = 'map';
   box.innerHTML = `<div class="fix" role="status"><b></b><span></span></div>
 <div class="sky"><canvas data-drag role="img" aria-label="Star map"></canvas><div class="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">&minus;</button></div></div>
-<div class="acts"><button class="act">Whole system</button><button class="act">Follow me</button></div>
-<div class="target"></div><div class="off stack"></div><h2></h2><div class="near"></div>`;
-  const q = s => box.querySelector(s), [state, detail] = q('.fix').children, canvas = q('canvas'), target = q('.target'), off = q('.off'), near = q('.near'), title = q('h2'), [whole, mine] = q('.acts').children;
+<div class="acts"><button class="act">Whole system</button><button class="act">Follow me</button><button class="act wide" aria-expanded="false">Find a place or a shop</button></div>
+<div class="find" hidden><input type="search" aria-label="Find a place or something to buy" placeholder="Place, planet, or something to buy" autocomplete="off" spellcheck="false"><div class="chips"></div><div class="hits"></div></div>
+<div class="target"></div><div class="about"></div><div class="off stack"></div><h2></h2><div class="near"></div>`;
+  const q = s => box.querySelector(s), [state, detail] = q('.fix').children, canvas = q('canvas'), target = q('.target'), off = q('.off'), near = q('.near'), title = q('h2'), [whole, mine, seeker] = q('.acts').children;
   const locate = makeKey(go('Show my location', 'show_location')); q('.acts').prepend(locate);
   // The hub can type the command but only the game can answer it, so say when no coordinates came back.
   locate.addEventListener('click', () => setTimeout(() => { const p = S.position; if (canvas.isConnected && !$('note').classList.contains('show') && !(p?.read_by === 'command' && p.read_age < 8)) note("No coordinates came back. Check the game's chat.") }, 5000)); m.keys.push(locate);
   // view: a body id, or null for the star system; mid: what is in the middle, in metres; scale: pixels a metre; look: the camera's turn and height over the system, in radians
   let data, view = null, mid = [0, 0, 0], look = [0, .6], scale = 0, follow = true, picked = null, drawn = [], size = 0, nearAt = 0, nearHtml, offShown;
-  const sys = () => S.position?.system || 'Stanton';
+  let other = null; // a star system you look at without being there
+  const sys = () => other || S.position?.system || 'Stanton';
   const body = () => view && data.by.get(view);
   let shownSys;
 
   const fit = () => {
     const b = body(), c = canvas.getBoundingClientRect(), half = (b ? Math.min(c.width, c.height) : Math.min(c.width, c.height / Math.max(.35, Math.sin(look[1])))) / 2 || 100;
-    scale = b ? half * .86 / b.r : half * .9 / Math.max(...data.all.filter(t => t.sys === sys() && t.kind !== 'cluster' && !t.body).map(t => Math.hypot(t.at[0], t.at[1])), 1);
+    scale = b ? half * .86 / b.r : half * .9 / Math.max(...data.all.filter(t => t.sys === sys() && !FAR.has(t.kind) && !t.body).map(t => Math.hypot(t.at[0], t.at[1])), 1);
     mid = [0, 0, 0];
   };
   const open = (id, keep) => { view = id; follow = !!keep; fit(); draw() };
@@ -653,7 +1106,7 @@ function mountMap(m) {
     const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim(), accent = color('--accent'), dim = color('--dim'), text = color('--text'), edge = color('--edge'), key = color('--key'), hull = color('--hull');
     const c = canvas.getContext('2d'), p = S.position; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
     c.font = '500 13px ' + getComputedStyle(box).fontFamily; c.textBaseline = 'middle';
-    const labels = []; drawn = [];
+    const labels = [], close = view && scale > fitted() * 2.5; drawn = [];
     const label = (t, x, y, r, col) => {
       const wide = c.measureText(t.name).width, free = l => l > 2 && l + wide < w - 2 && !labels.some(b => l < b[2] + 4 && l + wide > b[0] - 4 && y - 8 < b[3] && y + 8 > b[1]);
       const l = [x + r + 5, x - r - 5 - wide].find(free); if (l == null) return;
@@ -662,6 +1115,7 @@ function mountMap(m) {
     const dot = (t, x, y) => {
       if (x < -20 || y < -20 || x > w + 20 || y > h + 20) return;
       drawn.push([t, x, y]); const big = t.kind === 'city' || t.kind === 'station' || t.kind === 'jump', r = big ? 4 : 2.5;
+      if (SMALL.has(t.kind) && t !== picked && !close) { drawn.pop(); c.fillStyle = dim; c.fillRect(x - 1, y - 1, 2, 2); return }
       c.fillStyle = t === picked ? text : big ? accent : dim; c.beginPath();
       if (t.kind === 'jump') { c.arc(x, y, 5, 0, 7); c.lineWidth = 2; c.strokeStyle = c.fillStyle; c.stroke() } else { c.rect(x - r, y - r, r * 2, r * 2); c.lineWidth = 2; c.strokeStyle = hull; c.stroke(); c.fill() }
       if (t === picked) { c.strokeStyle = text; c.lineWidth = 2; c.strokeRect(x - 9, y - 9, 18, 18) }
@@ -687,18 +1141,18 @@ function mountMap(m) {
       for (let l = -180; l < 180; l += 30) line(i => at(l * R, (i * 180 - 90) * R));
       for (let t = -60; t <= 60; t += 30) line(i => at((i * 360 - 180) * R, t * R));
       const seen = data.places.filter(t => t.body === b).map(t => [t, globe(lift(t.at, b.r))]).filter(([t, g]) => g[2] > 0 || Math.hypot(g[0], g[1]) > b.r);
-      const rank = t => t === picked ? 0 : t.kind === 'city' ? 1 : t.kind === 'station' ? 2 : 3;
+      const rank = t => t === picked ? 0 : t.kind === 'city' ? 1 : t.kind === 'station' ? 2 : SMALL.has(t.kind) ? 4 : 3;
       seen.sort((a, z) => rank(a[0]) - rank(z[0]) || z[1][2] - a[1][2]);
       for (const [t, g] of seen) dot(t, X(g[0]), h / 2 + g[1] * scale);
       if (p?.local && p.body === b.id) { const g = globe(lift(p.local, b.r)); if (g[2] > 0 || Math.hypot(g[0], g[1]) > b.r) me(X(g[0]), h / 2 + g[1] * scale, I()?.heading, p.how === 'exact' ? 0 : p.error * scale) }
       for (const [t, x, y] of drawn) label(t, x, y, t === picked ? 10 : 5, t === picked || rank(t) < 3 || solid ? text : dim);
     } else {
-      if (follow && p?.at && scale > fitted() * 1.01) mid = p.at.slice();
+      if (follow && !other && p?.at && scale > fitted() * 1.01) mid = p.at.slice();
       const m = over(), project = v => { const [x, y, z] = by(m, v.map((n, i) => n - mid[i])); return [w / 2 + x * scale, h / 2 - y * scale, z] };
       const all = data.bodies.filter(t => t.sys === sys()), far = fitted();
       c.strokeStyle = edge; c.lineWidth = 1;
       for (const t of all) if (t.kind === 'planet') { const r = Math.hypot(t.at[0], t.at[1]); if (r * scale < 6000) { c.beginPath(); for (let i = 0; i <= 120; i++) { const a = i * Math.PI / 60, [x, y] = project([r * Math.cos(a), r * Math.sin(a), 0]); i ? c.lineTo(x, y) : c.moveTo(x, y) } c.stroke() } }
-      const things = data.places.filter(t => t.sys === sys() && !t.body && (t.kind !== 'cluster' || scale > far * 6 || t === picked));
+      const things = data.places.filter(t => t.sys === sys() && !t.body && (!FAR.has(t.kind) || scale > far * 6 || t === picked));
       for (const [t, [x, y]] of [...things, ...all].map(t => [t, project(t.at)]).sort((a, z) => a[1][2] - z[1][2])) {
         if (!t.grid) { dot(t, x, y); continue }
         const parent = t.parent && data.by.get(t.parent); if (parent && gap(t.at, parent.at) * scale < 26 && t !== picked) continue;
@@ -711,7 +1165,7 @@ function mountMap(m) {
         }
         if (t === picked) { c.strokeStyle = text; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 5, 0, 7); c.stroke() }
       }
-      if (p?.at) { const [x, y] = project(p.at); me(x, y, null, p.how === 'exact' ? 0 : p.error * scale) }
+      if (other) {} else if (p?.at) { const [x, y] = project(p.at); me(x, y, null, p.how === 'exact' ? 0 : p.error * scale) }
       else if (p?.body && data.by.has(p.body)) { const t = data.by.get(p.body), [x, y] = project(t.at); c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeStyle = text; c.beginPath(); c.arc(x, y, Math.max(18, t.r * scale + 6), 0, 7); c.stroke(); c.setLineDash([]) }
       const rank = t => t === picked ? 0 : ['planet', 'star', 'jump', 'moon', 'station'].indexOf(t.kind) + 1 || 9;
       for (const [t, x, y, r = 5] of [...drawn].sort((a, z) => rank(a[0]) - rank(z[0]))) if (x > 0 && y > 0 && x < w && y < h && (rank(t) < 3 || scale > fitted() * 2.5)) label(t, x, y, Math.min(r, 60), rank(t) < 3 ? text : dim);
@@ -725,17 +1179,20 @@ function mountMap(m) {
   const pick = t => {
     picked = t; const b = t && (t.body || t);
     if (t) {
+      const was = sys(); other = t.sys === S.position?.system ? null : t.sys; if (was !== sys() && !view) { follow = false; fit() }
       if (t.body) { view = b.id; follow = false; fit(); face = lonlat(t.at) }
       else if (view) { view = null; follow = false; fit() }
     }
     showTarget(); draw();
   };
+  let info; seeker.onclick = () => { if (info) seeker.setAttribute('aria-expanded', info.find()) };
   function showTarget() {
+    info?.show(picked || body() || data.bodies.find(b => b.kind === 'star' && b.sys === sys()), !picked);
     const p = S.position, t = picked, h = !t ? '' : `<div><b>${esc(t.name)}</b><span>${KINDS[t.kind] || ''}${t.body ? ' on ' + esc(t.body.name) : ''}</span></div>` + (p?.at && t.sys === p.system ? `<div><b>${p.how === 'exact' ? '' : 'About '}${dist(gap(p.at, spot(t)))}</b><span>straight line</span></div>` : '') + (t.kind === 'planet' || t.kind === 'moon' ? '<button class="act">Open</button>' : '');
     if (target.last === h) return; target.last = h; target.innerHTML = h; const o = target.querySelector('button'); if (o) o.onclick = () => { const id = picked.id; picked = null; open(id, S.position?.body === id); showTarget() };
   }
 
-  // Drag, pinch and tap. The full-screen panel passes on plain down, move and up events without ids.
+  // Drag, pinch and tap. The panel windows pass on plain down, move and up events without ids.
   const held = new Map(); let moved = 0, shift = false;
   const middle = () => { const l = [...held.values()]; return [l.reduce((a, p) => a + p[0], 0) / l.length, l.reduce((a, p) => a + p[1], 0) / l.length, l.length > 1 ? Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]) : 0] };
   let last;
@@ -762,14 +1219,14 @@ function mountMap(m) {
   canvas.addEventListener('pointerup', up(true)); canvas.addEventListener('pointercancel', up(false));
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY / 400)) }, { passive: false });
   const [zin, zout] = q('.zoom').children; zin.onclick = () => zoomBy(2); zout.onclick = () => zoomBy(.5);
-  whole.onclick = () => { if (data) open(null) };
-  const home = () => { const p = S.position; view = p?.local ? p.body : null; follow = true; fit(); draw() };
-  mine.onclick = () => { if (!data) return; if (!S.position?.at) return note("Your exact spot isn't known yet."); home() };
+  whole.onclick = () => { if (data) { picked = null; open(null); showTarget() } };
+  const home = () => { const p = S.position; other = null; view = p?.local ? p.body : null; follow = true; fit(); draw() };
+  mine.onclick = () => { if (!data) return; if (!S.position?.at) return note("Your exact spot isn't known yet."); picked = null; home(); showTarget() };
 
   function nearby() {
     const p = S.position, from = p?.at || (p?.body && data.by.get(p.body)?.at); if (!from) { title.textContent = ''; near.replaceChildren(); return }
     const named = !p.at, b = named && data.by.get(p.body);
-    const list = data.all.filter(t => t.sys === p.system && t.kind !== 'cluster' && t.kind !== 'star' && (!named || t.body === b)).map(t => [t, gap(from, spot(t))]).sort((a, z) => named ? a[0].name.localeCompare(z[0].name) : a[1] - z[1]).slice(0, 12);
+    const list = data.all.filter(t => t.sys === p.system && t.kind !== 'cluster' && t.kind !== 'lagrange' && t.kind !== 'star' && (!named || t.body === b)).map(t => [t, gap(from, spot(t))]).sort((a, z) => named ? a[0].name.localeCompare(z[0].name) : a[1] - z[1]).slice(0, 12);
     title.textContent = !list.length ? '' : named ? 'On ' + b.name : p.how === 'exact' ? 'Nearest places' : 'Nearest places, by the estimate';
     const h = list.map(([t, d]) => `<button class="row"><span>${esc(t.name)}</span><span>${named ? KINDS[t.kind] || '' : dist(d)}</span></button>`).join('');
     if (h === nearHtml) return; nearHtml = h; near.innerHTML = h; [...near.children].forEach((e, i) => e.onclick = () => { pick(list[i][0]); m.view.scrollTop = 0 });
@@ -786,7 +1243,7 @@ function mountMap(m) {
 
   m.view.append(box);
   detail.textContent = 'Loading the map';
-  chart().then(d => { if (!d) { detail.textContent = "Couldn't load the map. Open this page again to retry."; return } data = d; m.map = { open, pick, get data() { return data }, get view() { return view } }; tick(true) });
+  chart().then(d => { if (!d) { detail.textContent = "Couldn't load the map. Open this page again to retry."; return } data = d; info = mountGuide(q('.about'), q('.find'), { data, pick: t => { seeker.setAttribute('aria-expanded', false); if (t.grid) { pick(t); picked = null; open(t.kind === 'star' ? null : t.id, S.position?.body === t.id); showTarget() } else pick(t); m.view.scrollTop = 0 }, from: () => S.position?.at }); m.map = { open, pick, get data() { return data }, get view() { return view } }; tick(true) });
   let waiting = 0; const soon = () => { waiting ||= requestAnimationFrame(() => { waiting = 0; draw() }) };
   const again = () => canvas.isConnected ? draw() : balls.wake.delete(again); balls.wake.add(again);
   let drew = 0, shown;
@@ -803,6 +1260,95 @@ function mountMap(m) {
   }
   m.keys.push({ update: () => tick() });
   new ResizeObserver(() => { if (data && canvas.clientWidth !== size) { size = canvas.clientWidth; fit(); draw() } }).observe(canvas);
+}
+
+/* ---------- mining: one page, with a mode for each kind ---------- */
+// The game sends no laser, rock or cargo readings, so each mode has its buttons, what the game does send, and the rocks the game's files list for a place.
+const LASER_HINT = "Laser power, the rock's readings and your cargo aren't sent to other apps. Watch those in the game.";
+const MINING = [
+  { name: 'Ship', keys: () => [mode_('Mining mode', 'v_set_mining_mode', 7), go('Fracture / extract', 'v_toggle_mining_laser_type'), go('Module 1', 'v_mining_use_consumable1'), go('Module 2', 'v_mining_use_consumable2'), go('Module 3', 'v_mining_use_consumable3'), go('Permanent module', 'v_mining_use_permanent_modifier'), mode_('Scanning mode', 'v_set_scan_mode', 6), PING, go('Scan', 'v_scanning_trigger_scan', { hold: true }), go('Narrow focus', 'v_inc_scan_focus_level'), go('Widen focus', 'v_dec_scan_focus_level'), LIGHTS, GEAR, go('Jettison volatile', 'v_jettison_volatile_cargo')],
+    read: () => seatRows() + missing(LASER_HINT) },
+  { name: 'Vehicle', keys: () => [mode_('Mining mode', 'v_set_mining_mode', 7), go('Fracture / extract', 'v_toggle_mining_laser_type'), mode_('Scanning mode', 'v_set_scan_mode', 6), PING, go('Scan', 'v_scanning_trigger_scan', { hold: true }), go('Narrow focus', 'v_inc_scan_focus_level'), go('Widen focus', 'v_dec_scan_focus_level'), LIGHTS, go('Flashlight', 'toggle_flashlight')],
+    read: () => seatRows() + missing(LASER_HINT) },
+  { name: 'Hand', keys: () => [go('Flashlight', 'toggle_flashlight'), go('Helmet', 'toggleEquipHelmet'), go('Wipe visor', 'visor_wipe'), go('Inventory', 'pc_pit_inventory'), go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')],
+    read: () => { const a = S.actor, v = a?.vitals || {}, e = a?.environment; return !a ? '<p class="empty">Your readings show here once you spawn.</p>' : bar('Health', ratio(v.health)) + bar('Oxygen', ratio(v.oxygen)) + pairs({ Outside: e ? num(e.external_temperature) + ' °C' : null, Air: e ? e.breathable_atmosphere ? 'Breathable' : 'Not safe' : null, Gravity: v.gravity == null ? null : num(v.gravity, 2) + ' g', Radiation: e ? num(e.ambient_radiation_rate, 2) : null }) + missing("The game doesn't let other apps use the multi-tool or read the rock, so mine with your own controls.") } }
+];
+const seatRows = () => '<div class="rows">' + rows([['Vehicle', V() ? V().name || V().class_name : 'None'], ['Operator mode', MODES[S.actor?.state?.operator_mode || 0], S.actor?.state?.operator_mode === 7]]) + '</div>';
+// Ground vehicles report type 2 and hover ones 3. Without a vehicle, a seat is most likely a laser seat on a ship.
+const miningMode = () => V() ? V().type === 2 || V().type === 3 || /^(GRIN_ROC|ARGO_ATLS)/i.test(V().class_name) ? 1 : 0 : [1, 2].includes(S.actor?.state?.locomotion) ? 2 : 0;
+const GAME = ROCKS.build.split('.').slice(0, 2).join('.'), rockName = r => r[3][0][0];
+// The innermost place the game names that the files list rocks for, else the planet or moon the star map has you on.
+function rocksHere() {
+  const names = (S.actor?.state?.location?.hierarchy || []).map(p => String(p.display_name).toLowerCase()).reverse();
+  for (const n of names) { const p = ROCKS.places.find(p => p[1].toLowerCase() === n); if (p) return p }
+  return ROCKS.places.find(p => p[0] === S.position?.body);
+}
+// A scan shows one number for a rock, and the sum for a group of the same rock.
+function readSignature(n, kind, here) {
+  const kinds = new Map();
+  for (const p of ROCKS.places) for (const r of p[3]) {
+    const id = r[0] ? r[0] + '' : r[1] + rockName(r), k = kinds.get(id) || { kind: r[0], sig: r[1], name: r[0] ? MINING[r[0]].name + ' mining gems' : rockName(r), here: false };
+    k.here ||= p === here; kinds.set(id, k);
+  }
+  const all = [...kinds.values()].map(k => { const count = Math.min(30, Math.max(1, Math.round(n / k.sig))); return { ...k, count, off: n - count * k.sig } });
+  const exact = all.filter(k => !k.off).sort((a, b) => b.here - a.here || (b.kind === kind) - (a.kind === kind) || a.count - b.count);
+  return { exact: exact.length > 0, list: exact.length ? exact : all.sort((a, b) => Math.abs(a.off) - Math.abs(b.off) || a.count - b.count).slice(0, 3) };
+}
+
+function mountMining(m) {
+  const box = document.createElement('div'); box.className = 'mine';
+  box.innerHTML = '<div class="modes" role="group" aria-label="Kind of mining"></div><div class="stack state"></div><div class="keys"></div><div class="scan"><h2><span>Scan signature</span><button class="act"></button></h2><div class="sig" hidden><output aria-live="polite"></output><div class="pad"></div><div class="rocks found"></div></div></div><div><h2><span></span><button class="act"></button></h2><p class="hint"></p><div class="rocks list"></div></div>';
+  const q = s => box.querySelector(s), state = q('.state'), pad = q('.pad'), shown = q('output'), found = q('.found'), list = q('.list'), title = list.parentNode.querySelector('h2 span'), other = list.parentNode.querySelector('h2 .act'), hint = list.parentNode.querySelector('.hint');
+  let mode = -1, at, keys = [], digits = '', look = null, was = {}; // look: null follows you, 'places' is the list of places, else [place] or [place, rock]
+  const chosen = () => store.get('mining', 'auto');
+  const put = (el, html, clicks) => { if (was[el.className] === html) return; was[el.className] = html; el.innerHTML = html; if (clicks) [...el.children].forEach((b, i) => { if (clicks[i]) b.onclick = clicks[i] }) };
+  const plain = (label, on) => { const b = document.createElement('button'); b.className = 'key'; b.innerHTML = `<span>${label}</span><small></small>`; b.onclick = on; return b };
+  const modes = ['auto', 0, 1, 2].map(id => { const b = plain(id === 'auto' ? 'Auto' : MINING[id].name, () => { store.set('mining', id); look = null; at = null; tick() }); b.dataset.id = id; q('.modes').append(b); return b });
+  const pads = q('.sig'), toggle = q('.scan .act'), open = on => { pads.hidden = !on; toggle.textContent = on ? 'Close' : 'Look up a number'; toggle.setAttribute('aria-expanded', on) }; toggle.onclick = () => open(pads.hidden); open(false);
+  const type = d => { digits = d === '⌫' ? digits.slice(0, -1) : d === 'C' ? '' : (digits + d).replace(/^0+/, '').slice(0, 6); signature() };
+  for (const d of ['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', 'C']) { const b = plain(d, () => type(d)); if (d === '⌫') b.setAttribute('aria-label', 'Delete the last digit'); if (d === 'C') b.setAttribute('aria-label', 'Clear the number'); pad.append(b) }
+
+  const line = (name, sub, right) => `<button class="row"><span>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span>${esc(right)}</span></button>`;
+  const still = (name, sub, right, up) => `<div class="row${up ? ' up' : ''}"><span>${esc(name)}${sub ? `<small class="hint"> ${esc(sub)}</small>` : ''}</span><span>${esc(right)}</span></div>`;
+
+  function signature() {
+    const n = +digits, text = digits ? num(n) : 'Type the number'; if (shown.textContent !== text) shown.textContent = text;
+    if (n < 1000) return put(found, '<p class="hint">Type the number your scan shows over a rock to see which rock it can be. A group of the same rock shows the sum.</p>');
+    const here = rocksHere(), r = readSignature(n, mode, here);
+    put(found, (r.exact ? '' : `<p class="hint">No rock adds up to ${num(n)}. The closest:</p>`) + r.list.slice(0, 6).map(k => still(k.name + (k.count > 1 ? ' × ' + k.count : ''), r.exact ? '' : num(k.count * k.sig), k.here ? 'Found here' : here ? 'Not listed here' : '', k.here)).join('') + (r.list.length > 6 ? `<p class="hint">${r.list.length - 6} more are possible.</p>` : ''));
+  }
+
+  function rocks() {
+    const here = rocksHere(), place = Array.isArray(look) ? look[0] : here, rock = Array.isArray(look) && look[1], mine = p => p[3].filter(r => r[0] === mode);
+    const top = view => () => { look = view; rocks(); title.parentNode.scrollIntoView({ block: 'nearest' }) };
+    if (look === 'places' || rock) {
+      const fits = ROCKS.places.filter(p => rock ? mine(p).some(r => rockName(r) === rock) : mine(p).length), systems = ['Stanton', 'Pyro', 'Nyx', ''];
+      fits.sort((a, b) => systems.indexOf(a[2]) - systems.indexOf(b[2]) || a[1].localeCompare(b[1], 'en', { numeric: true }));
+      title.textContent = rock ? rock + ' rocks' : 'Choose a place'; other.textContent = 'Back'; other.onclick = top(rock ? place === here ? null : [place] : null);
+      hint.textContent = "The game's files don't say which Lagrange point or asteroid field is in which group.";
+      hint.hidden = !fits.some(p => p[1].includes('group'));
+      return put(list, fits.map(p => line(p[1], p === here ? 'You are here' : '', p[2] || 'Several systems')).join(''), fits.map(p => top(p === here ? null : [p])));
+    }
+    other.textContent = 'Choose a place'; other.onclick = top('places'); hint.hidden = false;
+    if (!place) { title.textContent = 'What to mine'; hint.textContent = "No rocks are listed for where you are now. Choose a place to see its rocks."; return put(list, '') }
+    const l = mine(place);
+    title.textContent = (place === here ? 'Here: ' : '') + place[1];
+    hint.textContent = l.length ? (place[0] === 'Nyx1' ? `From the game's Alpha ${GAME} files, which don't say how common each one is here.` : `From the game's Alpha ${GAME} files, most common first.`) + ' Tap a rock to see where else it is found.' : `No rocks for ${['ship', 'vehicle', 'hand'][mode]} mining are listed here.`;
+    put(list, l.map(r => line(rockName(r), [r[2], r[3].length > 1 && 'with ' + r[3].slice(1).map(o => o[0]).join(', ')].filter(Boolean).join(', '), r[0] ? '' : num(r[1]))).join(''), l.map(r => top([place, rockName(r)])));
+  }
+
+  function tick() {
+    const id = chosen(), now = MINING[id] ? id : miningMode();
+    if (now !== mode) {
+      mode = now; if (look !== null && look !== 'places') look = null;
+      keys = MINING[mode].keys().map(makeKey); q('.keys').replaceChildren(...keys);
+    }
+    for (const b of modes) { const on = b.dataset.id === String(MINING[id] ? id : 'auto'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) }
+    const follows = MINING[mode].name + ' now', small = modes[0].querySelector('small'), text = MINING[id] ? 'Off' : follows; if (small.textContent !== text) small.textContent = text;
+    put(state, MINING[mode].read()); for (const k of keys) k.update();
+    const here = [mode, rocksHere()?.[0]].join(); if (here !== at) { at = here; signature(); rocks() }
+  }
+  m.view.append(box); m.keys.push({ update: tick });
 }
 
 const PAGES = {
@@ -843,10 +1389,7 @@ const PAGES = {
     read: needShip(() => { const f = FS() || {}, yes = b => b == null ? null : b ? 'On' : 'Off'; return '<div class="rows">' + rows([['Advanced HUD in SCM', yes(f.advanced_hud_enabled_scm), f.advanced_hud_enabled_scm], ['Advanced HUD in NAV', yes(f.advanced_hud_enabled_nav), f.advanced_hud_enabled_nav], ['HUD labels', yes(f.advanced_hud_labels), f.advanced_hud_labels], ['Course prediction', yes(f.course_prediction), f.course_prediction], ['Space brake boosts', yes(f.ifcs_spacebreak_enables_boost), f.ifcs_spacebreak_enables_boost], ['Boost turns G-safe off', yes(f.ifcs_g_safe_disabled_by_boost), f.ifcs_g_safe_disabled_by_boost], ['Single PIP', yes(S.weapons?.settings?.use_single_pips), S.weapons?.settings?.use_single_pips]]) + '</div>' + missing('Rows without a button below can only be changed in the game.') }),
     keys: [sw('Advanced HUD', () => { const f = FS(); return !f ? null : V().master_mode?.mode === 1 ? f.advanced_hud_enabled_nav : f.advanced_hud_enabled_scm }, 'v_flight_advanced_hud_on', 'v_flight_advanced_hud_off'), sw('IFCS core', flag('ifcs_core'), 'v_ifcs_core_on', 'v_ifcs_core_off'), sw('Command behavior', flag('ifcs_command_behaviour'), 'v_ifcs_command_on', 'v_ifcs_command_off'), go('Throttle mode', 'v_ifcs_throttle_swap_mode'), sw('Gimbals', () => gun('gimbals_locked')() == null ? null : !gun('gimbals_locked')(), 'v_weapon_gimbals_state_set_unlocked', 'v_weapon_gimbals_state_set_locked', ['Locked', 'Free']), sw('PIP position', gun('use_lag_pips'), 'v_weapon_pip_set_lag', 'v_weapon_pip_set_lead', ['Lead', 'Lag']), sw('Fade PIPs', gun('use_fading_pips'), 'v_weapon_pip_fade_on', 'v_weapon_pip_fade_off'), go('PIP grouping', 'v_weapon_pip_combination_type_toggle'), sw('Precision lines', gun('precision_lines'), 'v_weapon_pip_prec_line_on', 'v_weapon_pip_prec_line_off'), sw('Large symbols', gun('magnified_ui'), 'v_weapon_ui_scale_on', 'v_weapon_ui_scale_off'), sw('Staggered fire', gun('staggered_fire'), 'v_weapon_staggered_fire_on', 'v_weapon_staggered_fire_off')]
   },
-  MINE: {
-    read: needShip(() => pairs({ Operator: MODES[S.actor?.state?.operator_mode || 0] }) + missing("Laser power, rock mass, instability and cargo aren't sent to other apps. Watch those in the game and use the buttons here.")),
-    keys: [mode_('Mining mode', 'v_set_mining_mode', 7), go('Laser type', 'v_toggle_mining_laser_type'), go('Module 1', 'v_mining_use_consumable1'), go('Module 2', 'v_mining_use_consumable2'), go('Module 3', 'v_mining_use_consumable3'), go('Permanent module', 'v_mining_use_permanent_modifier'), go('Jettison volatile', 'v_jettison_volatile_cargo')]
-  },
+  MINE: { mount: mountMining, keys: [] },
   SALV: {
     read: needShip(() => pairs({ Operator: MODES[S.actor?.state?.operator_mode || 0] }) + missing("Beam output, hull left and cargo aren't sent to other apps. Watch those in the game and use the buttons here.")),
     keys: [mode_('Salvage mode', 'v_set_salvage_mode', 11), go('All heads', 'v_salvage_focus_all_heads'), go('Left head', 'v_salvage_focus_left'), go('Right head', 'v_salvage_focus_right'), go('Fracture', 'v_salvage_focus_fracture'), go('Disintegrate', 'v_salvage_focus_disintegrate'), go('Change modifier', 'v_salvage_cycle_modifiers_focused'), go('Beams closer', 'v_salvage_decrease_beam_spacing'), go('Beams wider', 'v_salvage_increase_beam_spacing'), go('Turn beams', 'v_salvage_toggle_beam_spacing_axis'), go('Gimbal mode', 'v_salvage_toggle_gimbal_mode'), go('Center gimbal', 'v_salvage_reset_gimbal')]
@@ -865,7 +1408,8 @@ const PAGES = {
   },
   PERF: { read: perfPage, keys: [] },
   MAP: { mount: mountMap, keys: [go('Game star map', 'v_starmap'), go('Engage / stop jump', 'v_toggle_qdrive_engagement'), NAV] },
-  LOG: { read: logPage, keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')] },
+  WARN: { mount: m => warnings.page(m), keys: [] },
+  LOG: { mount: mountLog, keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')] },
   ALL: { read: null, keys: [] }
 };
 
@@ -943,14 +1487,26 @@ function openMenu(m) {
   menuFor = m;
   for (const [box, ids] of [['inGame', IN_GAME], ['extra', ORDER.slice(IN_GAME.length)]])
     $(box).replaceChildren(...ids.map(id => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = `${TITLES[id]}<small>${id}</small>`; b.setAttribute('aria-pressed', id === m.page); b.onclick = () => { $('menu').close(); m.show(id) }; return b }));
-  $('menuWindow').hidden = panel; $('menu').showModal();
+  $('menu').showModal();
 }
-const TITLES = { FLT: 'Flight', LOG: 'Trip log', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
+const TITLES = { FLT: 'Flight', LOG: 'Trip log', WARN: 'Warnings', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
 const IN_GAME = ['SELF', 'TGT', 'PWR', 'SHLD', 'WPN', 'IFCS', 'SCAN', 'COM', 'DIAG', 'CONF']; // the game's own MFD views, as of Alpha 5.0
 const ORDER = [...IN_GAME, ...Object.keys(PAGES).filter(p => !IN_GAME.includes(p))];
 const LAMPS_L = ['pwr', 'wpn', 'thr', 'shld', 'cool'], LAMPS_R = ['qdrv', 'radr', 'prox', 'hit', 'misl'];
 const lamp = l => `<div class="lamp" data-lamp="${l}">${l === 'qdrv' ? 'QTM' : l.toUpperCase()}</div>`;
-const skin = () => store.get('skin', 'hornet');
+// Styles by ship maker. All but Plain share the Hornet's layout, so skin() only tells those two apart.
+const STYLES = { hornet: 'Anvil, F7 Hornet Mk II', aegis: 'Aegis', argo: 'Argo', crusader: 'Crusader', drake: 'Drake', esperia: 'Esperia and Vanduul', misc: 'MISC and Mirai', origin: 'Origin', rsi: 'RSI', xian: "Xi'an and Banu", plain: 'Plain' };
+// The maker is the first part of the ship's class name. Smaller makers get the style that suits them best.
+const MAKERS = { ANVL: 'hornet', TMBL: 'hornet', AEGS: 'aegis', ARGO: 'argo', GRIN: 'argo', CRUS: 'crusader', DRAK: 'drake', GLSN: 'drake', ESPR: 'esperia', VNCL: 'esperia', MISC: 'misc', MRAI: 'misc', CNOU: 'misc', ORIG: 'origin', RSI: 'rsi', KRIG: 'rsi', XIAN: 'xian', XNAA: 'xian', GAMA: 'xian', BANU: 'xian' };
+const madeBy = name => (name || '').toUpperCase().split('_').map(p => MAKERS[p]).find(Boolean);
+let trying = null; // a style being looked at in the settings, before saving
+function style() {
+  const want = trying ?? store.get('skin', 'hornet'); if (want !== 'ship') return STYLES[want] ? want : 'hornet';
+  // On foot, and in a ship from an unknown maker, the last style stays.
+  const now = madeBy(V()?.class_name), last = store.get('lastStyle', 'hornet'); if (now && now !== last) store.set('lastStyle', now);
+  return now || (STYLES[last] ? last : 'hornet');
+}
+const skin = () => style() === 'plain' ? 'plain' : 'hornet';
 function openPage(m, id) {
   m.page = id;
   const p = PAGES[id];
@@ -968,7 +1524,7 @@ function openPage(m, id) {
     }
   } else add([...p.keys, ...p.more?.() || []]);
   m.title.textContent = TITLES[id]; m.title.setAttribute('aria-label', TITLES[id] + ', show all pages');
-  if (single()) document.title = TITLES[id] + ' - Glasspit';
+  if (single() && named) document.title = TITLES[id] + ' - Glasspit';
   for (const t of m.tabs.children) t.setAttribute('aria-pressed', t.textContent === id);
   const now = [...m.tabs.children].find(t => t.textContent === id); if (now) { m.tabs.scrollTop = now.offsetTop - m.tabs.offsetTop - m.tabs.clientHeight / 2; m.tabs.scrollLeft = now.offsetLeft - m.tabs.offsetLeft - m.tabs.clientWidth / 2 }
   paint(m);
@@ -1011,6 +1567,8 @@ function swipe(m, dx, dy) { if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs
 const THEMES = { Amber: '#f0a63c', Green: '#8fd694', Blue: '#7fb8ff', Teal: '#5fd3c4', Violet: '#c3a6ff', White: '#e8ece6', Orange: '#ff8a5b' };
 const MAKER = { DRAK: 'Amber', ANVL: 'Green', RSI: 'Blue', AEGS: 'Teal', ORIG: 'White', CRUS: 'Violet', MISC: 'Orange', ARGO: 'Amber' };
 for (const t in THEMES) $('theme').add(new Option(t, t));
+for (const s in STYLES) $('skin').add(new Option(STYLES[s], s));
+$('skin').onchange = () => { trying = $('skin').value; header() };
 $('lamps').innerHTML = [...LAMPS_L, ...LAMPS_R].map(lamp).join('');
 const LAMP_CLASS = ['', 'ok', '', 'minor flash', 'minor', 'major flash', 'major'];
 
@@ -1021,20 +1579,21 @@ function header() {
   for (const e of document.querySelectorAll('.lamp')) { const c = 'lamp ' + (LAMP_CLASS[v?.annunciators?.[e.dataset.lamp] ?? 0] ?? ''); if (e.className !== c) e.className = c }
   const theme = store.get('theme', '') || MAKER[(v?.class_name || '').split('_')[0]] || 'Amber';
   const root = document.documentElement;
-  // The Hornet skin has its own color unless one was picked.
+  // Every style but Plain has its own color unless one was picked.
   if (skin() === 'hornet' && !store.get('theme', '')) root.style.removeProperty('--accent'); else root.style.setProperty('--accent', THEMES[theme]);
   root.toggleAttribute('data-demo', !!S.link?.demo);
-  if (root.dataset.skin !== skin()) root.dataset.skin = skin();
+  const look = style(); if (root.dataset.maker !== look) { root.dataset.maker = look; root.dataset.skin = skin(); for (const f of balls.wake) f() } // the star map is a drawing, so it needs the new colors
 }
 
 function gate(lost) {
   const l = lost ? { status: 'lost' } : S.link || {}, show = l.status !== 'live';
   $('gate').classList.toggle('show', show);
   if (!show) return;
+  warnings.clear();
   $('gateTitle').textContent = { setup: 'Connect to Star Citizen', denied: 'Passphrase refused', offline: 'Waiting for Star Citizen', lost: 'Lost contact with the PC' }[l.status] || 'Connecting';
   $('gateText').textContent = lost ? 'Check that Glasspit Hub is still running and both devices are on the same network. This page reconnects by itself.' : l.message || '';
   $('gateSteps').hidden = lost || !['setup', 'denied', 'offline'].includes(l.status);
-  $('gateActs').hidden = lost || role !== 'pc';
+  $('gateActs').hidden = lost; $('gatePass').hidden = $('gateDemo').hidden = role !== 'pc'; $('gateTrips').hidden = !S.log?.count && !S.log?.now;
 }
 
 /* ---------- live data ---------- */
@@ -1048,57 +1607,103 @@ function listen() {
       actionsVersion = S.link.actions;
       api('actions').then(r => { actions = new Map(r.actions.map(a => [a.action_name, a])); for (const m of mfds) if (m.page === 'ALL' || PAGES[m.page].more) openPage(m, m.page) }).catch(() => { actionsVersion = -1 });
     }
-    follow(S.view); gate(false); header(); record(); sample(); mfds.forEach(paint);
+    follow(S.view); follows(S.pictures); gate(false); header(); sample(); warnings.update(S); mfds.forEach(paint); if ($('trips').open) shelf.keys.forEach(k => k.update());
   };
 }
 setInterval(() => { if (source && Date.now() - lastSeen > 4000) { gate(true); if (role !== 'pc') stillPaired(); if (source?.readyState === 2 || Date.now() - lastSeen > 12000) { lastSeen = Date.now() - 4001; listen() } } }, 1500);
 
-/* ---------- touches passed on by the full-screen panel, which never takes focus from the game ---------- */
-const touches = {};
-function tap({ kind, id, x, y }) {
+/* ---------- touches passed on by the panel windows, which never take focus from the game ---------- */
+// Everything here works by pointer and click events. An element that handles its own dragging needs data-drag.
+const touches = {}, CONTROLS = 'button,a,input,select,textarea,summary,[data-drag]', WRITES = 'textarea,input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=color])';
+const scroller = el => { for (; el && el !== document.body; el = el.parentElement) { const s = getComputedStyle(el); if ((el.scrollHeight > el.clientHeight && /auto|scroll/.test(s.overflowY)) || (el.scrollWidth > el.clientWidth && /auto|scroll/.test(s.overflowX))) return el } };
+function tap({ kind, id, x, y, by }) {
+  if (kind === 'ready') { named = true; document.title = single() && mfds[0] ? TITLES[mfds[0].page] + ' - Glasspit' : 'Glasspit'; return }
   x /= devicePixelRatio; y /= devicePixelRatio;
   const fire = (el, type) => el?.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: +id || 0, clientX: x, clientY: y }));
   let t = touches[id];
-  if (kind === 'down') {
-    const at = document.elementFromPoint(x, y), el = at?.closest('button:enabled,[data-drag]');
-    touches[id] = { el, view: at?.closest('.view,.tabs,dialog'), x: x, x0: x, y0: y, y };
+  if (kind === 'wheel') {
+    const at = document.elementFromPoint(x, y), dy = -by / 1.2;
+    if (at?.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: dy, clientX: x, clientY: y }))) { const s = scroller(at); if (s) s.scrollTop += dy }
+  } else if (kind === 'down') {
+    const at = document.elementFromPoint(x, y), el = at?.closest(':disabled') ? null : at?.closest(CONTROLS) || at?.closest('label')?.control || at;
+    touches[id] = { el, at, view: scroller(at), x, x0: x, y0: y, y, when: performance.now(), vx: 0, vy: 0 };
     el?.classList.add('tap'); fire(el, 'pointerdown');
   } else if (t) {
     if (kind === 'move') {
       if (t.el && 'drag' in t.el.dataset) { fire(t.el, 'pointermove'); return }
       if (Math.hypot(x - t.x0, y - t.y0) > 14 && !t.moved) { t.moved = true; t.el?.classList.remove('tap'); fire(t.el, 'pointercancel') }
-      if (t.moved && t.view) { t.view.scrollTop -= y - t.y; if (t.view.className === 'tabs') t.view.scrollLeft -= x - t.x }
-      t.y = y; t.x = x; return;
+      const now = performance.now(), dt = Math.max(1, now - t.when);
+      if (t.moved && t.view) { t.view.scrollTop -= y - t.y; t.view.scrollLeft -= x - t.x; t.vy += ((y - t.y) / dt - t.vy) * .4; t.vx += ((x - t.x) / dt - t.vx) * .4 }
+      t.y = y; t.x = x; t.when = now; return;
     }
     delete touches[id]; t.el?.classList.remove('tap');
-    if (t.moved) { const m = kind === 'up' && mfds.find(m => m.view === t.view); if (m) swipe(m, x - t.x0, y - t.y0); return }
+    if (t.moved) {
+      if (kind !== 'up') return;
+      if (performance.now() - t.when < 60) glide(t);
+      const m = mfds.find(m => m.view.contains(t.at)); if (m) swipe(m, x - t.x0, y - t.y0); return;
+    }
     fire(t.el, kind === 'up' ? 'pointerup' : 'pointercancel');
-    if (kind === 'up' && t.el?.isConnected) t.el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    if (kind !== 'up' || !t.el?.isConnected) return;
+    if (t.el.matches('select')) choices(t.el); else if (t.el.matches(WRITES)) typing(t.el); else t.el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
   }
 }
+// Keep scrolling for a moment after the finger lifts, unless it comes back down.
+function glide(t) {
+  let last = performance.now();
+  requestAnimationFrame(function go(now) {
+    const dt = Math.max(0, now - last); last = now;
+    if (!t.view || Math.hypot(t.vx, t.vy) < .05 || Object.keys(touches).length) return;
+    t.view.scrollTop -= t.vy * dt; t.view.scrollLeft -= t.vx * dt;
+    const slow = Math.exp(-dt / 325); t.vx *= slow; t.vy *= slow; requestAnimationFrame(go);
+  });
+}
+// A list opened by the browser itself would need focus, so a panel shows the options as buttons.
+function choices(select) {
+  const box = document.createElement('dialog'), list = document.createElement('div'); list.className = 'pick';
+  for (const o of select.options) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = o.text; b.disabled = o.disabled; b.setAttribute('aria-pressed', o.selected);
+    b.onclick = () => { select.value = o.value; box.close(); select.dispatchEvent(new Event('input', { bubbles: true })); select.dispatchEvent(new Event('change', { bubbles: true })) };
+    list.append(b);
+  }
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'act'; no.textContent = 'Cancel'; no.onclick = () => box.close(); no.style.marginTop = '18px'; no.style.width = '100%';
+  box.append(list, no); box.addEventListener('close', () => box.remove()); document.body.append(box); box.showModal();
+}
+// Text needs the keyboard, so this window takes focus while a text field is in use, and only then.
+let writing = false;
+function typing(field) {
+  if (!panel || writing === !!field) { field?.focus(); return }
+  writing = !!field; api('typing', { id: panel, on: writing }).catch(() => {}); field?.focus();
+}
+if (panel) document.addEventListener('focusout', () => setTimeout(() => { if (writing && !(document.hasFocus() && document.activeElement?.matches(WRITES))) typing(null) }, 400));
 // Tell the PC how big Edge's own title bar is, so it can be tucked out of sight.
 function reportFrame() {
   const r = devicePixelRatio;
-  api('panel', { top: Math.round((outerHeight - innerHeight) * r), side: Math.round((outerWidth - innerWidth) * r) }).catch(() => {});
+  api('panel', { id: panel, top: Math.round((outerHeight - innerHeight) * r), side: Math.round((outerWidth - innerWidth) * r) }).catch(() => {});
 }
-if (panel) { $('full').textContent = 'Leave full screen'; new EventSource('/taps').onmessage = e => tap(JSON.parse(e.data)); addEventListener('resize', reportFrame); setTimeout(reportFrame, 300) }
+if (panel) { $('full').textContent = lone ? 'Close this window' : 'Leave full screen'; new EventSource('/taps?' + panel).onmessage = e => tap(JSON.parse(e.data)); addEventListener('resize', reportFrame); setTimeout(reportFrame, 300) }
+// A browser gives itself focus on every touch and a page can't stop that, so point to the windows that don't.
+let told = !!panel;
+addEventListener('pointerdown', e => { if (told || role !== 'pc' || e.pointerType === 'mouse') return; told = true; $('quiet').hidden = false }, true);
+$('quietFill').onclick = () => { $('quiet').hidden = true; api('fill', {}).catch(() => note("Couldn't open the panel.")) };
+$('quietWindow').onclick = () => { $('quiet').hidden = true; api('window', { page: mfds[0]?.page || '' }).catch(() => note("Couldn't open a window.")) };
+$('quietClose').onclick = () => { $('quiet').hidden = true };
 
 /* ---------- settings ---------- */
 async function openSettings() {
   $('pcOnly').hidden = role !== 'pc'; $('sleep').hidden = !!navigator.wakeLock;
-  if (panel) api('typing', { on: true }).catch(() => {});
   if (role === 'pc') {
     try {
       const s = await api('settings');
       $('pass').value = ''; $('passHint').textContent = s.has_passphrase ? 'Saved. Leave empty to keep it.' : 'Copy it from the game under Options, Comms, FOIP, VR & Head Tracking.';
-      $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; $('locate').checked = s.locate; $('readScreen').checked = s.read_screen; showDevices(s.devices);
+      $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; $('locate').checked = s.locate; $('readScreen').checked = s.read_screen; $('keepTrips').checked = s.history; $('forget').hidden = s.demo; pictureText(); showDevices(s.devices);
     } catch { return note('Lost contact with the hub.') }
   }
-  $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = skin();
+  $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = store.get('skin', 'hornet');
   $('dlg').returnValue = ''; $('dlg').showModal();
 }
 $('dlg').addEventListener('close', async () => {
-  if (panel) api('typing', { on: false }).catch(() => {});
+  typing(null);
+  trying = null; if ($('dlg').returnValue !== 'save') header();
   if ($('dlg').returnValue !== 'save') return;
   store.set('count', +$('count').value); store.set('theme', $('theme').value); store.set('skin', $('skin').value); layout(); header(); report();
   if (role !== 'pc') return;
@@ -1110,17 +1715,40 @@ $('dlg').addEventListener('close', async () => {
     if ($('powerKeys').checked !== old.power_keys) change.power_keys = $('powerKeys').checked;
     if ($('locate').checked !== old.locate) change.locate = $('locate').checked;
     if ($('readScreen').checked !== old.read_screen) change.read_screen = $('readScreen').checked;
+    if ($('keepTrips').checked !== old.history) change.history = $('keepTrips').checked;
     if (!Object.keys(change).length) return;
     await api('settings', change);
   } catch { note("Couldn't save. Check the passphrase and try again.") }
 });
+// Choosing files needs a real click, which the full-screen panel can't pass on.
+$('picBox').hidden = panel;
+function pictureText(t) {
+  const n = Object.keys(own).filter(k => !k.endsWith('-small')).length; $('picClear').hidden = !n;
+  $('picText').textContent = t || (n ? `The globes use ${n} of your own pictures.` : 'The globes show our own terrain maps. Have flat maps of the planets? Add them here to use them instead. They stay on this PC and your paired devices.');
+}
+$('picAdd').onclick = () => $('picFile').click();
+$('picFile').onchange = async () => {
+  const files = [...$('picFile').files]; $('picFile').value = ''; if (!files.length) return; $('picAdd').disabled = $('picClear').disabled = true;
+  try {
+    const { added, missed } = await addPictures(files, pictureText);
+    pictureText(!added ? 'No flat planet maps found there. They need the planet\u2019s name in the file name, and to be twice as wide as they are high.' : `Added ${added} ${added === 1 ? 'picture' : 'pictures'} and lined them up with the terrain.` + (missed.length ? ` Couldn't use the ones for ${missed.join(', ')}.` : '')); if (added) $('picClear').hidden = false;
+  } catch { pictureText("Couldn't read that. Try the pictures themselves instead of the zip.") }
+  $('picAdd').disabled = $('picClear').disabled = false;
+};
+$('picClear').onclick = () => api('nopictures', {}).then(() => { own = {}; pictureText() }).catch(() => note("Couldn't remove them."));
 $('gear').onclick = $('gatePass').onclick = openSettings;
 $('gateDemo').onclick = () => api('settings', { demo: true }).catch(() => note("Couldn't start the demo."));
+$('gateTrips').onclick = openTrips; $('tripsClose').onclick = () => $('trips').close();
+let forgetSure; const FORGET = $('forget').textContent;
+$('forget').onclick = () => {
+  clearTimeout(forgetSure); const again = $('forget').textContent === FORGET; $('forget').textContent = again ? 'Tap again to delete them for good' : FORGET;
+  if (again) forgetSure = setTimeout(() => { $('forget').textContent = FORGET }, 4000); else api('forget', { all: true }).then(() => note('All trips deleted.')).catch(() => note("Couldn't delete them."));
+};
 $('menuClose').onclick = () => $('menu').close();
 $('menuSettings').onclick = () => { $('menu').close(); openSettings() };
-$('menuWindow').onclick = () => { $('menu').close(); open('?single=' + menuFor.page, '_blank', 'popup,noopener,width=560,height=680') };
+$('menuWindow').onclick = () => { $('menu').close(); if (role === 'pc' || role === 'companion') api('window', { page: menuFor.page }).catch(() => note("Couldn't open a window.")); else open('?single=' + menuFor.page, '_blank', 'popup,noopener,width=560,height=680') };
 addEventListener('keydown', e => { if (!single() || !mfds.length || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowLeft') step(mfds[0], -1); else if (e.key === 'ArrowRight') step(mfds[0], 1) });
-$('full').onclick = () => { $('dlg').close(); if (panel) return void api('closepanel', {}).catch(() => {}); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => note('Full screen is not available here.')) };
+$('full').onclick = () => { $('dlg').close(); if (panel) return void api('closepanel', { id: panel }).catch(() => {}); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => note('Full screen is not available here.')) };
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', () => { if (mfds.length) layout() });
 const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}) };

@@ -41,7 +41,7 @@ const EXTRA: &str = "\
     v_lights v_deploy_landing_system v_retract_landing_system v_master_mode_set_nav v_master_mode_set_scm v_weapon_gimbals_state_set_locked \
     v_weapon_gimbals_state_set_unlocked v_ifcs_toggle_esp v_toggle_qdrive_engagement v_atc_request v_flightready v_starmap mobiglas v_target_hail \
     v_toggle_docking_request v_ifcs_reset_gmeter_max v_set_flight_mode v_set_guns_mode v_set_quantum_mode v_set_scan_mode v_set_mining_mode \
-    v_set_salvage_mode v_open_all_doors v_close_all_doors v_lock_all_doors v_unlock_all_doors toggle_flashlight emote_wave emote_salute v_set_refuel_mode \
+    v_set_salvage_mode v_open_all_doors v_close_all_doors v_lock_all_doors v_unlock_all_doors toggle_flashlight pc_pit_inventory emote_wave emote_salute v_set_refuel_mode \
     v_operator_mode_cycle_back v_operator_mode_cycle_forward v_enter_remote_turret_1 v_atc_loading_area_request v_inc_scan_focus_level \
     v_dec_scan_focus_level v_weapon_pip_set_lag v_weapon_pip_set_lead v_weapon_pip_combination_type_toggle v_toggle_mining_laser_type \
     v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_jettison_volatile_cargo \
@@ -73,6 +73,8 @@ struct Ship {
     mode: i32,
     operator_mode: i32,
     stop: usize,
+    arrived: Option<f64>, // when, until it has paid
+    balance: i64,
     sequence: i64,
 }
 
@@ -174,12 +176,15 @@ impl Ship {
         let (thr, guns) = (power && on("thrusters"), power && on("weapons"));
         if self.quantum >= 0.0 {
             if self.quantum <= 28.0 && self.quantum + dt > 28.0 {
-                self.stop = 1 - self.stop;
+                (self.stop, self.arrived) = (1 - self.stop, Some(t));
             }
             self.quantum += dt;
             if self.quantum > 34.0 {
                 self.quantum = -1.0;
             }
+        }
+        if self.arrived.is_some_and(|a| t > a + 6.0) {
+            (self.arrived, self.balance) = (None, self.balance + 24500);
         }
         let (quantum, mode) = (self.quantum, self.mode);
         let travelling = quantum > 8.0 && quantum <= 28.0;
@@ -192,7 +197,12 @@ impl Ship {
         self.speed += (target - self.speed) * (dt * 1.2).min(1.0);
         self.heading = (self.heading + dt * if thr && !travelling { 5.0 * (t / 9.0).sin() } else { 0.0 }).rem_euclid(360.0);
         let shields_up = power && on("shields") && mode == 2;
-        let faces = [0.0, 1.0, 2.0, 3.0].map(|i| if shields_up { (0.72 + 0.4 * (t / (7.0 + i * 2.0) + i * 2.0).sin()).clamp(0.05, 1.0) } else { 0.0 });
+        let mut faces = [0.0, 1.0, 2.0, 3.0].map(|i| if shields_up { (0.72 + 0.4 * (t / (7.0 + i * 2.0) + i * 2.0).sin()).clamp(0.05, 1.0) } else { 0.0 });
+        // Now and then somebody attacks the pretend ship, so that the warnings have something to show.
+        let raid = t % 92.0;
+        if raid > 22.0 && raid < 28.0 {
+            faces[1] = 0.0;
+        }
 
         let state = match quantum {
             _ if !power => 1,
@@ -217,7 +227,8 @@ impl Ship {
             "lights_enabled": power && on("lights"), "health": 0.93,
             "doors": { "open_state": if on("open") { 1 } else { 2 }, "lock_state": if on("bolted") { 2 } else { 1 } },
             "annunciators": { "pwr": lamp(true), "wpn": lamp(on("weapons")), "thr": lamp(on("thrusters")), "shld": lamp(on("shields")),
-                "cool": if power { 4 } else { 2 }, "qdrv": lamp(true), "radr": lamp(true), "prox": 1, "hit": if shields_up && t % 23.0 < 2.0 { 5 } else { 1 }, "misl": 1 },
+                "cool": if power { 4 } else { 2 }, "qdrv": lamp(true), "radr": lamp(true), "prox": 1, "hit": if shields_up && t % 23.0 < 2.0 { 5 } else { 1 },
+                "misl": if raid > 20.0 && raid < 23.0 { 5 } else { 1 } },
             "power": { "powerplants": power, "engines": thr, "weapons": guns, "coolers": power, "life_support": power, "gravity_generators": power,
                 "sensors": power, "shield_generators": power && on("shields"), "shield_emitters": power && on("shields") },
             "shields": { "level": faces.iter().sum::<f64>() / 4.0, "faces": faces },
@@ -240,7 +251,7 @@ impl Ship {
             "vitals": { "health": gauge(100.0, 100.0), "oxygen": gauge(96.0, 100.0), "hunger": gauge(68.0, 100.0), "thirst": gauge(41.0, 100.0),
                 "body_temperature": gauge(36.8, 45.0), "heart_rate": 74.0 + 8.0 * (t / 8.0).sin(), "gravity": 1 },
             "environment": { "external_temperature": 21, "breathable_atmosphere": true },
-            "state": { "locomotion": 3, "crew_role": 1, "seat_name": "Pilot", "uec_balance": 1284500, "operator_mode": self.operator_mode, "player_name": "DemoPilot",
+            "state": { "locomotion": 3, "crew_role": 1, "seat_name": "Pilot", "uec_balance": self.balance, "operator_mode": self.operator_mode, "player_name": "DemoPilot",
                 "location": { "hierarchy": [place("Stanton"), place(port), place(station)], "jurisdiction": place(port) },
                 "tracked_contract": { "revision": 1, "details": { "title": "Local Delivery Run", "giver_name": "Demo Logistics", "objectives_completed": 1,
                     "objectives_total": 3, "current_objective": { "text": "Deliver 2/5 boxes to Port Tressler" } } } } });
@@ -259,7 +270,8 @@ impl MockGame {
     pub fn start() -> io::Result<MockGame> {
         let now = Instant::now();
         let on = SWITCHES.iter().filter(|s| s.2).map(|s| s.0).chain(["esp", "bolted"]).collect();
-        let ship = Ship { start: now, last: now, on, moving: HashMap::new(), speed: 180.0, heading: 40.0, quantum: -1.0, mode: 2, operator_mode: 3, stop: 0, sequence: 0 };
+        let (moving, speed, heading, quantum) = (HashMap::new(), 180.0, 40.0, -1.0);
+        let ship = Ship { start: now, last: now, on, moving, speed, heading, quantum, mode: 2, operator_mode: 3, stop: 0, arrived: None, balance: 1284500, sequence: 0 };
         let ship = Arc::new(Mutex::new(ship));
         let listener = listen(Ipv4Addr::LOCALHOST, 0, true, move |c| _ = serve(c, &ship))?;
         Ok(MockGame { port: listener.port, _listener: listener })

@@ -3,11 +3,13 @@
 pub mod atlas;
 pub mod companion;
 pub mod game;
+pub mod history;
 pub mod http2;
 pub mod hub;
 pub mod lan;
 pub mod mock;
 pub mod panel;
+pub mod pictures;
 pub mod schema;
 pub mod screen_text;
 pub mod secret;

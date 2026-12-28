@@ -1,5 +1,6 @@
 //! Keeps one connection to the game alive and holds the latest merged telemetry.
 use crate::atlas::{Atlas, Locator, now};
+use crate::history::Journal;
 use crate::http2::GrpcClient;
 use crate::hub::Settings;
 use crate::mock::{self, MockGame};
@@ -7,6 +8,8 @@ use crate::schema;
 use crate::spotter;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
 use std::sync::{Arc, Condvar, Mutex, OnceLock, Weak};
 use std::thread;
 use std::time::Duration;
@@ -49,12 +52,16 @@ pub struct GameLink {
     state: Mutex<State>,
     control: Mutex<Control>,
     turn: Condvar, // the generation changed
+    journal: Arc<Journal>,
+    pretend: OnceLock<Arc<Journal>>, // the demo has its own, so nothing made up gets into the real one
+    silenced: AtomicU32, // goes up with each tap on a warning, so that every screen goes quiet, not only the one that was touched
     pub screen: Mutex<&'static str>,
     pub reader: OnceLock<thread::Thread>,
 }
 
 impl GameLink {
-    pub fn new(settings: Arc<Settings>) -> Arc<GameLink> {
+    /// `history` is the folder for the trips; without one they are only kept in memory.
+    pub fn new(settings: Arc<Settings>, history: Option<PathBuf>) -> Arc<GameLink> {
         let state = State {
             status: "connecting",
             message: String::new(),
@@ -69,8 +76,16 @@ impl GameLink {
             text: None,
             fresh: false,
         };
+        let (keep, watch) = (settings.clone(), history.is_some());
+        let journal = Arc::new(Journal::new(history, move || keep.lock().history, now()));
+        if watch {
+            journal.watch();
+        }
         let link = Arc::new(GameLink {
             settings,
+            journal,
+            pretend: OnceLock::new(),
+            silenced: AtomicU32::new(0),
             state: Mutex::new(state),
             control: Mutex::default(),
             turn: Condvar::new(),
@@ -80,6 +95,20 @@ impl GameLink {
         let me = link.clone();
         thread::spawn(move || me.run());
         link
+    }
+
+    fn demo(&self) -> &Arc<Journal> {
+        self.pretend.get_or_init(|| Arc::new(Journal::pretend(now())))
+    }
+
+    /// The trip history the screens show.
+    pub fn log(&self) -> &Journal {
+        let demo = self.settings.lock().demo;
+        if demo { self.demo() } else { &self.journal }
+    }
+
+    pub fn quit(&self) {
+        self.journal.save(now());
     }
 
     pub fn reconnect(&self) {
@@ -99,6 +128,11 @@ impl GameLink {
 
     fn set(&self, status: &'static str, message: impl Into<String>) {
         self.change(|s| (s.status, s.message) = (status, message.into()));
+    }
+
+    /// The names of the planets, moons and stars on the map.
+    pub fn bodies(&self) -> Vec<String> {
+        self.state.lock().unwrap().locator.atlas.bodies.iter().map(|b| b.id.clone()).collect()
     }
 
     /// For the readers of the clipboard and the screen.
@@ -175,10 +209,10 @@ impl GameLink {
             }
             control.client = Some(c.clone());
         }
-        let me: Weak<GameLink> = Arc::downgrade(self);
+        let (me, log): (Weak<GameLink>, _) = (Arc::downgrade(self), if demo { self.demo() } else { &self.journal }.clone());
         let frame = move |raw: &[u8]| {
             if let Some(link) = me.upgrade() {
-                link.on_frame(raw);
+                link.on_frame(raw, &log);
             }
         };
         let stream = c.start(&format!("{SERVICE}TelemetryStream"), &[], Some(Box::new(frame)));
@@ -225,8 +259,9 @@ impl GameLink {
         });
     }
 
-    fn on_frame(&self, raw: &[u8]) {
+    fn on_frame(&self, raw: &[u8], log: &Journal) {
         let Ok(mut f) = schema::decode("Frame", raw) else { return };
+        log.frame(&f, now());
         self.change(|s| {
             let now = now();
             (s.status, s.message) = ("live", String::new());
@@ -266,7 +301,7 @@ impl GameLink {
             return text.clone();
         }
         let link = json!({ "status": s.status, "message": s.message, "demo": demo, "actions": s.actions_version });
-        let mut o = format!("{{\"link\":{link},\"power_moves\":{}", json!(s.moves));
+        let mut o = format!("{{\"link\":{link},\"power_moves\":{},\"silenced\":{},\"log\":{}", json!(s.moves), self.silenced.load(SeqCst), self.log().state());
         let mut add = |k: &str, v: &dyn std::fmt::Display| std::fmt::Write::write_fmt(&mut o, format_args!(",\"{k}\":{v}")).unwrap();
         // A frame may carry only some sections, so each one expires on its own.
         for (k, (v, _)) in s.sections.iter().filter(|(_, v)| now - v.1 < STALE) {
@@ -295,6 +330,7 @@ impl GameLink {
         if locate || demo {
             all.push(json!({ "action_name": "show_location", "category": "map", "holdable": false }));
         }
+        all.push(json!({ "action_name": "silence_warnings", "category": "warnings", "holdable": false }));
         json!({ "version": s.actions_version, "actions": all })
     }
 
@@ -337,6 +373,10 @@ impl GameLink {
                 return Err("Turn on the location button in the hub's settings".into());
             }
             return Ok(spotter::show_location()?);
+        }
+        if name == "silence_warnings" {
+            self.change(|_| self.silenced.fetch_add(1, SeqCst)); // nothing is sent to the game
+            return Ok(());
         }
         let known = self.state.lock().unwrap().actions.get(name).copied();
         let c = self.control.lock().unwrap().client.clone().ok_or("Not connected to the game")?;

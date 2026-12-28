@@ -2,6 +2,7 @@
 //! /showlocation copies, and (when turned on) the game's r_DisplayInfo text. Only a reading is ever called exact.
 use regex_lite::Regex;
 use serde_json::{Map, Value, json};
+use std::collections::HashMap;
 use std::ops::{Add, Mul, Sub};
 use std::sync::LazyLock;
 use std::time::SystemTime;
@@ -81,9 +82,6 @@ impl Body {
 }
 
 pub struct Place {
-    id: String,
-    name: String,
-    system: String,
     body: Option<usize>,
     pos: Vec3, // turns with the body when there is one
 }
@@ -91,10 +89,17 @@ pub struct Place {
 pub struct Atlas {
     pub bodies: Vec<Body>,
     pub places: Vec<Place>,
+    // By system and id, and by system and name. A name many places share, such as "Rock cave", says nothing about where it is, so it finds None.
+    ids: HashMap<String, usize>,
+    names: HashMap<String, Option<usize>>,
 }
 
 fn plain(s: &str) -> String {
     s.chars().map(|c| c.to_ascii_lowercase()).filter(|c| c.is_ascii_digit() || c.is_ascii_lowercase()).collect()
+}
+
+fn key(system: &str, what: &str) -> String {
+    format!("{system}|{what}")
 }
 
 fn re(pattern: &str) -> Regex {
@@ -103,7 +108,7 @@ fn re(pattern: &str) -> Regex {
 
 impl Atlas {
     pub fn load() -> Atlas {
-        let all: Value = serde_json::from_slice(crate::web::MAP).unwrap();
+        let all: Value = serde_json::from_slice(crate::web::built_in("/map.json").unwrap()).unwrap();
         let rows = |key| all[key].as_array().unwrap().iter();
         let s = |v: &Value| v.as_str().unwrap_or("").to_string();
         let n = |v: &Value| v.as_f64().unwrap_or(0.0);
@@ -119,10 +124,15 @@ impl Atlas {
             spin_hours: n(&b[10]),
             offset: b[11].as_f64(),
         });
-        let mut atlas = Atlas { bodies: bodies.collect(), places: Vec::new() };
-        atlas.places = rows("places")
-            .map(|p| Place { id: s(&p[0]), name: s(&p[1]), system: s(&p[3]), body: p[4].as_str().and_then(|id| atlas.find(id)), pos: point(p) })
-            .collect();
+        let mut atlas = Atlas { bodies: bodies.collect(), places: Vec::new(), ids: HashMap::new(), names: HashMap::new() };
+        atlas.places = rows("places").map(|p| Place { body: p[4].as_str().and_then(|id| atlas.find(id)), pos: point(p) }).collect();
+        for (i, p) in rows("places").enumerate() {
+            let (id, name, system) = (s(&p[0]), s(&p[1]), s(&p[3]));
+            if !id.is_empty() {
+                atlas.ids.insert(key(&system, &id.to_ascii_lowercase()), i);
+            }
+            atlas.names.entry(key(&system, &plain(&name))).and_modify(|n| *n = None).or_insert(Some(i));
+        }
         atlas
     }
 
@@ -135,11 +145,11 @@ impl Atlas {
         self.bodies.iter().position(|b| b.system == system && b.kind != "star" && (b.id.eq_ignore_ascii_case(id) || !n.is_empty() && plain(&b.name) == n))
     }
 
-    fn find_place(&self, system: &str, id: &str, name: &str) -> Option<usize> {
-        let by_id = self.places.iter().position(|p| p.system == system && !p.id.is_empty() && p.id.eq_ignore_ascii_case(id));
+    pub fn find_place(&self, system: &str, id: &str, name: &str) -> Option<usize> {
+        let by_id = self.ids.get(&key(system, &id.to_ascii_lowercase())).copied();
         by_id.or_else(|| {
             let n = plain(name);
-            if n.is_empty() { None } else { self.places.iter().position(|p| p.system == system && plain(&p.name) == n) }
+            if n.is_empty() { None } else { *self.names.get(&key(system, &n))? }
         })
     }
 

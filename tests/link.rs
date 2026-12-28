@@ -22,14 +22,14 @@ fn link() {
     std::fs::create_dir_all(&dir).unwrap();
     let s = Settings::load(dir.join("settings.json"));
     s.lock().demo = true;
-    let link = GameLink::new(s.clone());
+    let link = GameLink::new(s.clone(), None);
     let refused = |name: &str, why: &str| {
         let r = link.trigger(name, 0);
         assert!(r["ok"] == false && r["text"].as_str().unwrap().starts_with(why), "{name}: {r}");
     };
     let done = |name: &str| assert_eq!(link.trigger(name, 0)["ok"], true, "{name}");
 
-    becomes("the action list arrives", || link.actions()["actions"].as_array().unwrap().len() > POWER_KEYS.len() + 1);
+    becomes("the action list arrives", || link.actions()["actions"].as_array().unwrap().len() > POWER_KEYS.len() + 2);
     assert_eq!(shows(&link)["link"]["status"], "live");
     done("v_lights_off");
     sleep(Duration::from_millis(300));
@@ -44,6 +44,10 @@ fn link() {
     let now = shows(&link);
     assert_eq!(now["position"]["read_by"], "command", "the demo has a position to show");
     assert_eq!(now["power_moves"]["weapons"], json!([0, 0]), "reset clears the power moves");
+
+    let quiet = now["silenced"].as_i64().unwrap();
+    done("silence_warnings");
+    assert_eq!(shows(&link)["silenced"], quiet + 1, "silencing warnings reaches every screen");
 
     // Nothing is pressed or typed until it is turned on, or unless the game is in front.
     *GAME.lock().unwrap() = "no such program.exe";

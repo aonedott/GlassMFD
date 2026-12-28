@@ -37,6 +37,9 @@ fn clipboard() {
 fn estimate() {
     let atlas = Atlas::load();
     assert!(atlas.bodies.len() > 25 && atlas.places.len() > 1000);
+    let place = |id, name| atlas.find_place("Stanton", id, name);
+    assert!(place("", "Rock cave").is_none(), "a name that many places share finds none of them");
+    assert!(place("", "Port Tressler").is_some() && place("", "Port Tressler") == place("rr_mic_leo", ""));
     let daymar = body(&atlas, "Stanton2b");
     let there = daymar.to_system(SPOT, NOW, 0.0).unwrap();
     assert!(near(daymar.to_local(there, NOW, 0.0)), "body and system frames convert back and forth");

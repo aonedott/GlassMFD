@@ -34,6 +34,8 @@ fn protobuf() {
     assert!(!empty.contains_key("health"), "optional fields stay absent");
     assert_eq!(empty["lights_enabled"], false, "plain fields default to false");
     assert_eq!(decode("Gauge", &hex("0dffff7f7f")).unwrap()["current"], Value::Null, "largest float becomes null");
+    let shaking = decode("Frame", &hex("3a05 2d0000003f")).unwrap();
+    assert_eq!(shaking["force_feedback"]["stick_shaker"], 0.5, "the stall warning is read");
     assert_eq!(decode("Shields", &hex("1208 0000803f 0000003f")).unwrap()["faces"].as_array().unwrap().len(), 2, "packed shield faces");
     assert!(decode("Vitals", &hex("0aff01")).is_err(), "truncated message is rejected");
 }

@@ -34,6 +34,18 @@ pub struct Area {
     pub h: i32,
 }
 
+impl Area {
+    pub fn contains(&self, x: i32, y: i32) -> bool {
+        (self.x..self.x + self.w).contains(&x) && (self.y..self.y + self.h).contains(&y)
+    }
+}
+
+impl From<RECT> for Area {
+    fn from(r: RECT) -> Area {
+        Area { x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top }
+    }
+}
+
 /// "x,y,width,height"
 pub fn area(s: &str) -> Option<Area> {
     let n: Vec<i32> = s.split(',').map_while(|n| n.parse().ok()).collect();
@@ -42,20 +54,35 @@ pub fn area(s: &str) -> Option<Area> {
 
 pub struct Screen {
     pub area: Area,
-    primary: bool,
+    pub work: Area, // without the taskbar
+    pub primary: bool,
+}
+
+fn screen(m: HMONITOR) -> Screen {
+    let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+    let _ = unsafe { GetMonitorInfoW(m, &mut i) };
+    Screen { area: i.rcMonitor.into(), work: i.rcWork.into(), primary: i.dwFlags & MONITORINFOF_PRIMARY != 0 }
+}
+
+/// The display a window is on.
+pub fn screen_of(h: HWND) -> Screen {
+    screen(unsafe { MonitorFromWindow(h, MONITOR_DEFAULTTOPRIMARY) })
+}
+
+/// How much larger than usual the display under an area shows things.
+pub fn zoom(a: Area) -> f32 {
+    let (mut x, mut y) = (96, 96);
+    unsafe {
+        let m = MonitorFromPoint(POINT { x: a.x + a.w / 2, y: a.y + a.h / 2 }, MONITOR_DEFAULTTONEAREST);
+        let _ = GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut x, &mut y);
+    }
+    x as f32 / 96.0
 }
 
 pub fn screens() -> Vec<Screen> {
     unsafe extern "system" fn add(m: HMONITOR, _: HDC, _: *mut RECT, list: LPARAM) -> BOOL {
-        unsafe {
-            let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
-            if GetMonitorInfoW(m, &mut i).as_bool() {
-                let r = i.rcMonitor;
-                let area = Area { x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top };
-                (*(list.0 as *mut Vec<Screen>)).push(Screen { area, primary: i.dwFlags & MONITORINFOF_PRIMARY != 0 });
-            }
-            true.into()
-        }
+        unsafe { (*(list.0 as *mut Vec<Screen>)).push(screen(m)) };
+        true.into()
     }
     let mut list: Vec<Screen> = Vec::new();
     let _ = unsafe { EnumDisplayMonitors(None, None, Some(add), LPARAM(&raw mut list as isize)) };

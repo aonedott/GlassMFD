@@ -26,6 +26,7 @@ pub struct Data {
     pub auto_full: bool,
     pub display: usize,
     panel: Map<String, Value>,
+    window: String, // where the last small window stood
 }
 
 impl Data {
@@ -55,6 +56,7 @@ impl Settings {
             auto_full: f.flag("auto_full"),
             display: f.number("display").and_then(|n| n.try_into().ok()).unwrap_or(0),
             panel: f.map("panel"),
+            window: f.text("window").into(),
         };
         Settings { file, data: Mutex::new(data) }
     }
@@ -67,7 +69,7 @@ impl Settings {
         let mut d = self.lock();
         f(&mut d);
         let all = json!({ "host": d.host, "port": d.port, "hub": d.hub, "pin": d.pin, "token": secret::protect(d.token.as_bytes()),
-            "auto_full": d.auto_full, "display": d.display, "panel": d.panel });
+            "auto_full": d.auto_full, "display": d.display, "panel": d.panel, "window": d.window });
         let _ = Store::save(&self.file, &all);
     }
 }
@@ -224,13 +226,14 @@ impl HubLink {
     /// The page on this device talks to us on 127.0.0.1; we pass its requests to the hub.
     pub fn serve(&self, c: TcpStream) -> io::Result<()> {
         let mut s = BufReader::with_capacity(2048, Box::new(c) as Box<dyn Wire>);
-        let r = Request::read(&mut s)?;
+        let r = Request::read(&mut s, 0)?;
         let out = &mut **s.get_mut();
         if !r.loopback_host() || !r.from_our_page() {
             return refuse(out, "403 Forbidden", "Not allowed");
         }
         let prefs = || self.settings.lock().panel.clone();
-        if web::static_file(&r, out)? || web::local_ui(&r, out, prefs, |m| self.settings.change(|d| d.panel = m))? {
+        let url = format!("http://{}/", r.host());
+        if web::static_file(&r, out)? || web::local_ui(&r, out, &url, prefs, |m| self.settings.change(|d| d.panel = m))? {
             return Ok(());
         }
         if r.is("GET", "/api/me") {
@@ -240,8 +243,12 @@ impl HubLink {
             };
             return reply_json(out, &json!({ "role": "companion", "hub": hub, "paired": paired && self.check() != Some(false) }));
         }
-        let passed = [("GET", "/events"), ("GET", "/api/actions"), ("POST", "/api/action"), ("POST", "/api/view")];
-        if !passed.iter().any(|(m, p)| r.is(m, p)) {
+        let passed = match r.method.as_str() {
+            "GET" => ["/events", "/api/actions", "/api/pictures", "/api/history"].contains(&&*r.path) || ["/api/picture/", "/api/history/"].iter().any(|p| r.path.starts_with(p)),
+            "POST" => ["/api/action", "/api/view", "/api/history"].contains(&&*r.path),
+            _ => false,
+        };
+        if !passed {
             return refuse(out, "404 Not Found", "");
         }
         let Ok(mut hub) = self.connect() else { return refuse(out, "502 Bad Gateway", "Can't reach the hub") };
@@ -286,13 +293,14 @@ pub fn main() -> i32 {
         }
     }
 
-    panel::init("glasspit-companion-panel");
+    let (last, keeper) = (link.settings.lock().window.clone(), link.clone());
+    panel::init("glasspit-companion-panel", &last, move |at| keeper.settings.change(|d| d.window = at));
     let url = format!("http://127.0.0.1:{port}/");
     if let Some(area) = ui::arg("panel").and_then(|a| ui::area(&a)) {
         let url = url.clone();
         thread::spawn(move || panel::open(&url, area));
     }
     window::run(link, url);
-    panel::close();
+    panel::close_all();
     0
 }

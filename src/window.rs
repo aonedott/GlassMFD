@@ -381,7 +381,10 @@ impl App {
             None => self.connect(),
             Some(Do::FullScreen) => self.full_screen(),
             Some(Do::Browser) => ui::open(&self.url),
-            Some(Do::Single) => panel::window(&self.url),
+            Some(Do::Single) => {
+                let url = self.url.clone();
+                thread::spawn(move || panel::window(&url, ""));
+            }
             Some(Do::Auto) => {
                 let Some(i) = self.items.iter_mut().find(|i| matches!(i.kind, Kind::Check(_))) else { return };
                 let on = i.kind != Kind::Check(true);
@@ -390,7 +393,7 @@ impl App {
                 self.link.settings.change(|s| s.auto_full = on);
             }
             Some(Do::Forget) => {
-                panel::close();
+                panel::close_all();
                 self.link.settings.change(|s| s.forget());
                 self.show(false);
             }

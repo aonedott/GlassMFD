@@ -52,7 +52,7 @@ fn pairing() {
     let hub = |file: &str, port| {
         let s = Settings::load(dir.join(file));
         s.lock().demo = true;
-        let h = HubServer::start(s.clone(), GameLink::new(s.clone()), port, Some(NET)).unwrap();
+        let h = HubServer::start(s.clone(), GameLink::new(s.clone(), Some(dir.join("history"))), port, Some(NET)).unwrap();
         (s, h)
     };
     let (s, server) = hub("settings.json", 18970);
@@ -61,6 +61,10 @@ fn pairing() {
     assert!(get(HOME, "/planets/index.json", "").1.contains("Stanton2b") && get(HOME, "/planets/Stanton2b.webp", "").1.len() > 1000, "planet maps are served");
     assert_eq!(get(HOME, "/planets/../settings.json", "").0, 404, "and nothing beside them");
     assert!(get(HOME, "/ships.js", "").1.contains("anvl_hornet_f7c_mk2"), "ship outlines are served");
+    assert!(get(HOME, "/guide.json", "").1.contains("\"RR_MIC_LEO\""), "the place guide is served");
+    assert!(get(HOME, "/warnings.js", "").1.contains("'Missile warning'"), "warnings are served");
+    assert!(get(HOME, "/mining.js", "").1.contains("Quantainium"), "mining rocks are served");
+    assert!(!dir.join("history").exists(), "the demo's trips never reach the real history");
     assert_eq!([(0, 43), (43, 45), (45, 43), (45, 0)].map(|(a, b)| panel::settle(a, b)), [43, 45, 45, 0], "panel frame settles");
 
     let code = new_code(HOME);
@@ -83,11 +87,34 @@ fn pairing() {
     assert_eq!(ask(VIA, "POST", "/api/action", "{\"name\":\"v_lights_on\"}", "", "").0, 403, "other websites can't press buttons");
     assert_eq!(get(VIA, "/api/settings", "").0, 404, "hub settings stay on the PC");
 
+    assert!(get(VIA, "/api/history", "").1.contains("\"jobs\"") && get(VIA, "/api/history/demo0", "").1.contains("\"entries\""), "trips arrive through the companion");
+    assert_eq!(post(VIA, "/api/forget", json!({ "all": true }), "").0, 404, "only the gaming PC can delete them");
+    assert!(post(HOME, "/api/forget", json!({ "id": "demo0" }), "").1.contains("demo1") && get(HOME, "/api/history/demo0", "").0 == 404);
+    assert_eq!(get(LAN, "/api/history", "").0, 401, "an unpaired browser gets no history");
+
     assert_eq!(get(LAN, "/api/actions", "").0, 401, "unpaired browser is refused");
     let (_, answer) = post(LAN, "/api/pair", json!({ "code": new_code(HOME).replace('-', ""), "name": "Phone" }), "");
     let cookie = answer.split_once("Set-Cookie: ").unwrap().1.split(';').next().unwrap();
     assert_eq!(get(LAN, "/api/actions", cookie).0, 200, "browser pairs");
     assert!(get(LAN, "/api/settings", cookie).0 == 404 && post(LAN, "/api/newcode", json!({}), cookie).0 == 404, "paired devices can't change the hub");
+
+    // Planet pictures the player adds on the PC.
+    let ours = "X-Glasspit: 1\r\n";
+    let (picture, same) = (format!("RIFF1234WEBP{}", "x".repeat(20000)), |r: (u32, String), want: &str| r.0 == 200 && r.1.split_once("\r\n\r\n").unwrap().1 == want);
+    assert_eq!(ask(HOME, "POST", "/api/picture/Stanton2", &picture, "", ours).0, 200, "the PC can add a planet picture");
+    let layout = json!({ "Stanton2": { "shift": 0.5, "lift": 1.2, "x": "<b>" }, "..\\x": { "shift": 1 } });
+    assert_eq!(post(HOME, "/api/pictures", layout, "").0, 200);
+    assert!(same(get(HOME, "/api/pictures", ""), "{\"Stanton2\":{\"lift\":1.2,\"shift\":0.5}}"), "with only numbers beside it");
+    assert!([(HOME, ""), (LAN, cookie), (VIA, "")].iter().all(|(at, c)| same(get(at, "/api/picture/Stanton2?v=1", c), &picture)), "paired devices get it");
+    assert!(first_event(LAN, cookie).contains("\"pictures\":"));
+    assert_eq!(get(LAN, "/api/picture/Stanton2", "").0, 401, "nobody else gets it");
+    assert_ne!(ask(LAN, "POST", "/api/picture/Stanton2", &picture, cookie, ours).0, 200, "and devices can't change it");
+    assert_eq!(post(LAN, "/api/nopictures", json!({}), cookie).0, 404);
+    for name in ["..\\settings", "../settings", "..%5Csettings", "settings"] {
+        assert_eq!(ask(HOME, "POST", &format!("/api/picture/{name}"), "RIFF1234WEBPx", "", ours).0, 400, "only pictures of known planets are taken: {name}");
+    }
+    assert_eq!(ask(HOME, "POST", "/api/picture/Stanton1", "hello", "", ours).0, 400, "and only pictures");
+    assert!(post(HOME, "/api/nopictures", json!({}), "").0 == 200 && same(get(HOME, "/api/pictures", ""), "{}"), "the PC can remove them");
 
     // Two devices at once, each with its own screens, picked on the hub.
     let screens = |kind| device(kind).view["screens"].clone();
