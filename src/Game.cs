@@ -50,6 +50,8 @@ class GameLink
 
     Journal Demo() { lock (gate) return pretend ?? (pretend = Journal.Pretend(DateTime.UtcNow)); }
     public Journal Log { get { return settings.Demo ? Demo() : journal; } }
+    // Is the game on, whether it lets us in or not?
+    public bool Playing { get { return Updater.GameRuns() || (status == "live" && !settings.Demo); } }
     public void Quit() { journal.Save(DateTime.UtcNow); }
 
     void Set(string s, string m) { lock (gate) { status = s; message = m; } }

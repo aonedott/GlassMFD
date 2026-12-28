@@ -22,7 +22,7 @@ class CompanionSettings
 {
     public string Host = "", HubName = "", Pin = "", Token = "";
     public int Port;
-    public bool AutoFull; public int Display;
+    public bool AutoFull, Update = true; public int Display;
     public Map PanelPrefs = new Map();
     public string WindowAt = "";
     string file;
@@ -33,13 +33,13 @@ class CompanionSettings
     {
         var f = new Store(file);
         return new CompanionSettings { file = file, Host = f.Get("host", ""), Port = f.Get("port", 8950), HubName = f.Get("hub", ""), Pin = f.Get("pin", ""),
-            Token = Encoding.ASCII.GetString(Secret.Unprotect(f.Get("token", ""))), AutoFull = f.Get("auto_full", false), Display = f.Get("display", 0), PanelPrefs = f.Get("panel", new Map()), WindowAt = f.Get("window", "") };
+            Token = Encoding.ASCII.GetString(Secret.Unprotect(f.Get("token", ""))), AutoFull = f.Get("auto_full", false), Update = f.Get("update", true), Display = f.Get("display", 0), PanelPrefs = f.Get("panel", new Map()), WindowAt = f.Get("window", "") };
     }
 
     public void Save()
     {
         lock (this) Store.Save(file, new Map { { "host", Host }, { "port", Port }, { "hub", HubName }, { "pin", Pin }, { "token", Secret.Protect(Encoding.ASCII.GetBytes(Token)) },
-            { "auto_full", AutoFull }, { "display", Display }, { "panel", PanelPrefs }, { "window", WindowAt } });
+            { "auto_full", AutoFull }, { "update", Update }, { "display", Display }, { "panel", PanelPrefs }, { "window", WindowAt } });
     }
 }
 
@@ -50,6 +50,10 @@ class HubLink
     readonly int askPort;
     readonly object searching = new object();
     DateTime lastSearch = DateTime.MinValue;
+    // What the hub said when it was last asked. Without a fresh answer the game may be running.
+    volatile string hubVersion = ""; volatile bool hubPlaying = true; DateTime heard = DateTime.MinValue;
+    public string HubVersion { get { return hubVersion; } }
+    public bool Playing { get { return hubPlaying || Updater.GameRuns() || DateTime.UtcNow - heard > TimeSpan.FromSeconds(20); } }
 
     public HubLink(CompanionSettings s, IPAddress ask, int askPort) { settings = s; this.ask = ask; this.askPort = askPort; }
 
@@ -180,6 +184,8 @@ class HubLink
             {
                 Write(s, "GET", "/api/me", settings.Token, new byte[0]);
                 var m = new JavaScriptSerializer().Deserialize<Map>(Answer(s, out status));
+                object v; hubVersion = m.TryGetValue("version", out v) ? v as string ?? "" : ""; // an older hub doesn't say
+                hubPlaying = !m.TryGetValue("playing", out v) || !(v is bool) || (bool)v; heard = DateTime.UtcNow;
                 return (bool)m["paired"] ? "ok" : "removed";
             }
         }
@@ -197,7 +203,7 @@ class HubLink
         if (r.Route == "GET /api/me")
         {
             string state = settings.Paired ? Check() : "removed";
-            Web.ReplyJson(r.Out, new Map { { "role", "companion" }, { "hub", settings.HubName }, { "paired", state != "removed" } });
+            Web.ReplyJson(r.Out, new Map { { "role", "companion" }, { "hub", settings.HubName }, { "paired", state != "removed" }, { "version", Updater.Now }, { "ready", Updater.Ready } });
             return;
         }
         if (r.Route != "GET /events" && r.Route != "GET /api/pictures" && !r.Route.StartsWith("GET /api/picture/", StringComparison.Ordinal) && r.Route != "GET /api/actions" && r.Route != "POST /api/action" && r.Route != "POST /api/view" && r.Route != "GET /api/loadouts" && r.Route != "POST /api/loadout" && r.Route != "GET /api/pages" && r.Route != "POST /api/page" && r.Route != "GET /api/history" && r.Route != "POST /api/history" && !r.Route.StartsWith("GET /api/history/", StringComparison.Ordinal)) { Web.Refuse(r.Out, "404 Not Found", ""); return; }
@@ -220,15 +226,17 @@ class CompanionWindow : Form
     Label status; ListBox hubs; TextBox address, code;
     int view; // changes whenever the window switches, so late answers are dropped
 
-    public CompanionWindow(CompanionSettings s, HubLink l, string url)
+    readonly Updater updates;
+
+    public CompanionWindow(CompanionSettings s, HubLink l, string url, Updater updates, bool updated)
     {
-        settings = s; link = l; this.url = url;
+        settings = s; link = l; this.url = url; this.updates = updates;
         Text = "Glasspit Companion"; Icon = Ui.Icon(); BackColor = Hull; ForeColor = Color.White;
         Font = new Font("Segoe UI", 10.5f); AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96, 96);
-        ClientSize = new Size(440, 570); StartPosition = FormStartPosition.CenterScreen; MaximizeBox = false;
+        ClientSize = new Size(440, 680); StartPosition = FormStartPosition.CenterScreen; MaximizeBox = false;
         Controls.Add(body);
         Show(settings.Paired);
-        Shown += delegate { if (settings.Paired && settings.AutoFull) FullScreen(); };
+        Shown += delegate { if (settings.Paired && settings.AutoFull && !updated) FullScreen(); };
     }
 
     float Zoom { get { return DeviceDpi / 96f; } }
@@ -338,11 +346,16 @@ class CompanionWindow : Form
         body.Controls.Add(auto);
         Say("To leave full screen, open settings in the top right corner of the panel.", 10.5f, Dim);
         Push("Pair with a different hub", false, delegate { Panel.CloseAll(); settings.Token = settings.Pin = ""; settings.Save(); Show(false); });
+        var fresh = new CheckBox { Text = "Update by itself together with the hub", AutoSize = true, Checked = settings.Update, Margin = new Padding(0, (int)(8 * Zoom), 0, (int)(4 * Zoom)) };
+        fresh.CheckedChanged += delegate { settings.Update = fresh.Checked; settings.Save(); };
+        body.Controls.Add(fresh);
+        var news = Say("Version " + Updater.Now, 10.5f, Dim);
         new Thread((ThreadStart)delegate
         {
             while (view == mine && !IsDisposed)
             {
-                string s = link.Check();
+                string s = link.Check(), about = ("Version " + Updater.Now + ". " + updates.Text).Trim();
+                if (IsHandleCreated) Later(mine, delegate { news.Text = about; });
                 if (IsHandleCreated) Later(mine, delegate { status.Text = s == "ok" ? "Connected, encrypted" : s == "removed" ? "This device was removed on the hub. Pair it again below." : "Can't reach the hub. Is it running, and on the same Wi-Fi?"; status.ForeColor = s == "ok" ? Dim : Accent; });
                 Thread.Sleep(4000);
             }
@@ -361,19 +374,21 @@ static class CompanionProgram
     [STAThread]
     static int Main(string[] args)
     {
+        if (Array.IndexOf(args, "--guard") >= 0) return Updater.Guard();
         Ui.SharpText();
         Application.EnableVisualStyles();
         string dir = Ui.Arg(args, "data") ?? AppDomain.CurrentDomain.BaseDirectory;
         int port = int.Parse(Ui.Arg(args, "local-port") ?? "8960");
         string ask = Ui.Arg(args, "ask"), pair = Ui.Arg(args, "pair"), spot = Ui.Arg(args, "panel"), url = "http://127.0.0.1:" + port + "/";
-        bool headless = Array.IndexOf(args, "--headless") >= 0;
+        bool headless = Array.IndexOf(args, "--headless") >= 0, updated = Array.IndexOf(args, "--updated") >= 0;
+        if (updated) Updater.AwaitPort(port);
         var settings = CompanionSettings.Load(Path.Combine(dir, "companion.json"));
         // --ask=address:port looks for the hub there instead of across the network.
         var link = ask == null ? new HubLink(settings, null, 8950) : new HubLink(settings, IPAddress.Parse(ask.Split(':')[0]), int.Parse(ask.Split(':')[1]));
         try { Lan.Listen(IPAddress.Loopback, port, true, link.Serve); }
         catch (SocketException)
         {
-            if (!headless) MessageBox.Show("Glasspit Companion is already running.", "Glasspit Companion");
+            if (!headless && !updated) MessageBox.Show("Glasspit Companion is already running.", "Glasspit Companion");
             return 1;
         }
         if (pair != null) // --pair=address:port,code
@@ -386,7 +401,13 @@ static class CompanionProgram
         Panel.Profile = "glasspit-companion-panel";
         Panel.Save = delegate { settings.WindowAt = Panel.Last; settings.Save(); };
         Panel.Init(settings.WindowAt);
-        var w = new CompanionWindow(settings, link, url);
+        var updates = new Updater(Updater.Companion, args) { Port = port, Keep = Path.Combine(dir, "companion.json"), On = delegate { return settings.Update; }, Want = delegate { return settings.Paired ? link.HubVersion : ""; }, Playing = delegate { return link.Playing; },
+            Windows = Panel.Layout, Quit = delegate { Panel.Do(Application.Exit); } };
+        var w = new CompanionWindow(settings, link, url, updates, updated);
+        string windows = Ui.Arg(args, "windows");
+        if (updated && windows != null) ThreadPool.QueueUserWorkItem(delegate { Panel.Reopen(url, windows); });
+        updates.Start();
+        Panel.Do(delegate { Updater.Ready = true; }); // runs once the windows do
         if (spot != null) ThreadPool.QueueUserWorkItem(delegate { Panel.Open(url, Ui.Area(spot)); });
         Application.Run(w);
         Panel.CloseAll();
