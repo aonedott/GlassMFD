@@ -161,7 +161,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .signs{grid-area:signs;display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--edge);padding-bottom:.5em} .signs:empty{display:none} .signs div{display:flex;align-items:center;justify-content:center;gap:.5em;white-space:nowrap} .signs b{font-size:1.25em;font-weight:600;color:var(--accent)}
 .plant{grid-area:plant;display:flex;flex-direction:column;justify-content:center;gap:.8em;min-width:0} .plant h2{display:flex;align-items:center;gap:.4em;font-size:1em;text-transform:var(--case,none);border-top:1px solid var(--edge);padding-top:.7em} .plant p{margin:0}
 .out{font-size:1.5em;white-space:nowrap} .out b{font-size:1.5em;line-height:1;font-weight:600;color:var(--accent)} .out small{display:block;font-size:.52em} .gives{border-top:1px solid var(--edge);padding-top:.7em} .gives small{display:block;margin-top:.4em}
-.strip2{grid-area:cols;min-height:0;overflow:auto hidden;scrollbar-width:none} .cols{height:100%;min-width:100%;width:max-content;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max(4.7em,68px),1fr);gap:.7em}
+.strip2{grid-area:cols;min-height:0;overflow:auto hidden;scrollbar-width:none} .strip2[data-pan]{cursor:grab} .cols{--fit:82cqw/var(--k,8)/5.95;height:100%;font-size:clamp(min(13px,1em),var(--fit),1em);width:max(100%,var(--k,8)*5.95em);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.6em}
 .col{display:grid;grid-template-rows:minmax(0,1fr) auto 2.7em auto;gap:.45em;min-width:0}
 .track{position:relative;container-type:size;display:flex;flex-direction:column;justify-content:flex-end;touch-action:pan-x} .track[data-drag]{cursor:ns-resize} .track[aria-disabled=true]{cursor:default}
 .track>*{--u:min(2.6em,100cqh/var(--n))}
@@ -171,13 +171,13 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .track i.spare{background:none} .track i.spare::before{border-width:0 1px;background:linear-gradient(90deg,var(--edge) 24%,transparent 24% 76%,var(--edge) 76%) 0 0/100% 1px no-repeat,linear-gradient(90deg,var(--edge) 24%,transparent 24% 76%,var(--edge) 76%) 0 100%/100% 1px no-repeat}
 .track u{position:absolute;left:max(0px,50% - min(41%,4em) - .6em);bottom:calc(max(0,var(--at,0) - .5)*var(--u) - .35em);border:.35em solid transparent;border-left:.5em solid var(--text);border-right:0} .track:not([data-drag]) u,.shut .track u{display:none} .track.held u{border-left-color:var(--caution)}
 .shut .track i{opacity:.4} .lock{display:none} .locked .track i{display:none} .locked .lock{position:absolute;inset:auto 0 0;height:min(100%,14em);width:min(82%,8em);margin:0 auto;display:grid;place-items:center;background:var(--key);border:1px solid var(--edge);border-radius:.3em} .lock svg{width:min(60%,3.4em);height:auto} .lock path{fill:var(--dim);fill-rule:evenodd}
-[data-skin] .pw .key{font-size:1em;letter-spacing:.01em} [data-skin] .pw .key small{font-size:.78em} [data-skin] .pw .key.face,.pw .face{height:4.2em;min-height:0;min-width:0;padding:.3em .2em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;border:1px solid var(--edge);border-radius:min(var(--r,8px),8px);background:none;color:var(--dim);line-height:1.1;text-align:center} .pw .face span{font-size:.8em;max-width:100%;overflow:hidden;text-overflow:ellipsis} .pw .key.face small{display:none} .pw .face>span{letter-spacing:.02em;text-transform:var(--case,none)}
+[data-skin] .pw .key{font-size:1em;letter-spacing:.01em} [data-skin] .pw .key small{font-size:.78em} [data-skin] .pw .key.face,.pw .face{height:4.2em;min-height:0;min-width:0;padding:.3em 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;border:1px solid var(--edge);border-radius:min(var(--r,8px),8px);background:none;color:var(--dim);line-height:1.1;text-align:center} .pw .face span{font-size:.8em;max-width:100%;overflow:hidden;text-overflow:ellipsis} .pw .key.face small{display:none} .pw .face>span{letter-spacing:0;text-transform:var(--case,none)}
 .pw .key.face.on,.col:not(.shut) div.face{border-color:var(--accent);color:var(--accent);background:none} .pw div.face{border-style:solid} .pw .state{align-self:start;text-align:center;white-space:nowrap}
-.ends{display:grid;grid-template-columns:1fr 1fr;gap:.3em} .pw .part{contain:inline-size;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:.35em;min-width:0;width:100%;height:max(2.7em,40px);font-size:.86em;line-height:1.2;text-align:center;color:var(--text)} .pw button.part{padding:0 .35em;border:1px solid var(--edge);border-radius:min(var(--r,8px),6px);background:var(--key)} .pw button.part.mine{border-color:var(--accent);color:var(--accent)} .part span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere} .pw .part svg{width:.8em;height:.55em} .gives{font-size:1em} .gives .part{max-width:14em} [data-skin] .pw .ends .key{min-width:0;min-height:0;padding:0;font-size:.9em} .ends small{display:none}
-.pan{grid-area:pan;position:relative;height:4px;background:var(--key);display:none} .pan.on{display:block} .pan b{position:absolute;top:0;bottom:0;background:var(--text)}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:.3em} .pw .part{contain:inline-size;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:.25em;min-width:0;width:100%;height:max(2.7em,40px);font-size:.86em;line-height:1.2;text-align:center;color:var(--text)} .pw button.part{padding:0 .2em;letter-spacing:0;border:1px solid var(--edge);border-radius:min(var(--r,8px),6px);background:var(--key)} .pw button.part.mine{border-color:var(--accent);color:var(--accent)} .part span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere} .pw .part svg{width:.7em;height:.5em} .gives{font-size:1em} .gives .part{max-width:14em} [data-skin] .pw .ends .key{min-width:0;min-height:0;padding:0;font-size:.9em} .ends small{display:none}
+.pan{grid-area:pan;display:none;gap:6px;height:max(2em,34px)} .pan.on{display:flex} .pan>div{flex:1;position:relative;touch-action:none;cursor:pointer} .pan>div::before,.pan b{content:"";position:absolute;top:calc(50% - 5px);height:10px;border-radius:5px;background:var(--key)} .pan>div::before{left:0;right:0} .pan b{background:var(--text)} .nudge{flex:0 0 max(3em,44px);display:grid;place-items:center;border:1px solid var(--edge);border-radius:min(var(--r,8px),6px);background:var(--key);color:var(--text)} .nudge:disabled{opacity:.35} .pw .nudge svg{width:.8em;height:1.2em}
 .tell{grid-area:tell;display:flex;align-items:center;gap:.8em} .tell .hint{flex:1;font-size:max(.78em,12px);line-height:1.25} .tell .act{flex:none;min-height:2.8em}
 .pw .keys{grid-area:keys;grid-template-columns:repeat(auto-fit,minmax(5.8em,1fr));gap:.45em} .pw .keys .key{min-height:3.5em;padding:.2em .3em}
-@container (max-width:620px){.pw{font-size:15px;grid-template:auto auto minmax(0,1fr) auto auto auto/minmax(0,1fr);grid-template-areas:"signs" "plant" "cols" "pan" "tell" "keys";gap:.6em} .signs svg{display:none} .signs div{gap:.3em} .signs b{font-size:1.1em} .signs small{font-size:11px;letter-spacing:0} .plant{flex-direction:row;align-items:center;justify-content:space-between} .plant h2,.gives{border:0;padding:0} .gives{text-align:right} .pw .keys{grid-template-columns:repeat(auto-fit,minmax(5.6em,1fr))} .pw .keys .key{min-height:48px;padding:2px}}
+@container (max-width:620px){.cols{font-size:1em} .pw{font-size:15px;grid-template:auto auto minmax(0,1fr) auto auto auto/minmax(0,1fr);grid-template-areas:"signs" "plant" "cols" "pan" "tell" "keys";gap:.6em} .signs svg{display:none} .signs div{gap:.3em} .signs b{font-size:1.1em} .signs small{font-size:11px;letter-spacing:0} .plant{flex-direction:row;align-items:center;justify-content:space-between} .plant h2,.gives{border:0;padding:0} .gives{text-align:right} .pw .keys{grid-template-columns:repeat(auto-fit,minmax(5.6em,1fr))} .pw .keys .key{min-height:48px;padding:2px}}
 @media (max-width:620px){.power{min-height:max(100%,640px)} [data-single][data-skin] .foot .title{letter-spacing:.03em;font-size:16px}}
 .hull{fill:var(--accent);fill-opacity:.12;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;fill-rule:evenodd} .hull .in{stroke-opacity:.5;stroke-width:1}
 
@@ -264,7 +264,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .own .cells{height:100%;grid-template-columns:repeat(auto-fit,minmax(max(23%,80px),1fr))} .own .cells div{padding:2px 8px;display:flex;flex-direction:column;justify-content:center;overflow:hidden} .own .cells span{font-size:calc(var(--unit)*.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lines{height:100%;overflow:auto;scrollbar-width:none;font-size:var(--unit)} .own .lines .row{padding-block:.35em} .lines .row span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .job{display:grid;gap:2px;font-size:var(--unit);line-height:1.25} .job b{font-weight:600} .job span{color:var(--dim)}
-.panel,.panel>*{height:100%} .panel :is(.over,.around,.mid){display:block;height:100%} .panel .over :is(.states,.systems,.keys,.left,.right,.mid>:not(.scene)){display:none} .panel .over .scene{height:100%;min-height:0;max-height:none} .panel>.power{min-height:0} .panel .pw{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"plant" "cols" "pan";gap:.5em;font-size:clamp(10px,min(3.4cqw,4.4cqh),40px)} .panel .pw>:is(.signs,.tell,.keys),.panel .pw .col .part{display:none} .panel .plant{flex-direction:row;align-items:baseline;justify-content:space-between} .panel :is(.plant h2,.gives){border:0;padding:0} .panel .out small{display:inline;margin-left:.6em} .panel .gives small{display:none} .panel .pw .cols{grid-auto-columns:minmax(5.2em,1fr)}
+.panel,.panel>*{height:100%} .panel :is(.over,.around,.mid){display:block;height:100%} .panel .over :is(.states,.systems,.keys,.left,.right,.mid>:not(.scene)){display:none} .panel .over .scene{height:100%;min-height:0;max-height:none} .panel>.power{min-height:0} .panel .pw{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"plant" "cols" "pan";gap:.5em;font-size:clamp(10px,min(3.4cqw,4.4cqh),40px)} .panel .pw>:is(.signs,.tell,.keys),.panel .pw .part{display:none} .panel .plant{flex-direction:row;align-items:baseline;justify-content:space-between} .panel :is(.plant h2,.gives){border:0;padding:0} .panel .out small{display:inline;margin-left:.6em} .panel .gives small{display:none} .panel .pw .cols{--fit:98cqw/var(--k,8)/5.95;font-size:clamp(min(10px,1em),var(--fit),1em)}
 .panel .map{grid-template-rows:auto minmax(0,1fr)} .panel .map>:not(.fix,.sky){display:none} .panel .fix{flex-wrap:nowrap;font-size:var(--unit);min-height:0;overflow:hidden;white-space:nowrap} .panel .fix b{font-size:inherit} .panel .fix span{min-width:0;overflow:hidden;text-overflow:ellipsis} .panel .sky{height:auto;min-height:0}
 /* while a page is being changed */
 .bench{display:grid;gap:8px;zoom:var(--grow)} .bench .act{min-height:46px;padding:0 10px;flex:1;min-width:0} .bench .acts{flex-wrap:nowrap;gap:6px} .bench :disabled{opacity:.4;cursor:default}
@@ -963,13 +963,46 @@ function gunNames() {
 }
 function mountPower(m) {
   const box = document.createElement('div'); box.className = 'power';
-  box.innerHTML = '<div class="pw"><div class="signs"></div><div class="plant"><h2>' + icon('plant') + 'Output</h2><p class="out"></p><div class="gives"></div></div><div class="strip2"><div class="cols"></div></div><u class="pan"><b></b></u><div class="tell"></div><div class="keys"></div></div>';
+  box.innerHTML = '<div class="pw"><div class="signs"></div><div class="plant"><h2>' + icon('plant') + 'Output</h2><p class="out"></p><div class="gives"></div></div><div class="strip2"><div class="cols"></div></div><div class="pan" data-pan><button type="button" class="nudge" aria-label="Columns to the left"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.500 1l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.800"/></svg></button><div data-drag><b></b></div><button type="button" class="nudge" aria-label="Columns to the right"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M1.500 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.800"/></svg></button></div><div class="tell"></div><div class="keys"></div></div>';
   const q = s => box.querySelector(s), strip = q('.strip2'), pan = q('.pan b'), ready = () => actions.has('power_reset');
   const put = (el, h) => { if (el.was !== h) swap(el, el.was = h) };
   const fixed = [MAIN[0], { ...go('Reset pips', 'power_reset'), label: 'Reset pips' }, go('Flight ready', 'v_flightready'), SCM, NAV, go('Open doors', 'v_open_all_doors'), go('Close doors', 'v_close_all_doors'), go('Lock doors', 'v_lock_all_doors'), go('Unlock doors', 'v_unlock_all_doors'), ...morePower()].map(makeKey);
   q('.keys').append(...fixed);
-  const slide = () => { const more = strip.scrollWidth > strip.clientWidth + 2; pan.parentNode.classList.toggle('on', more); strip.toggleAttribute('data-pan', more); if (more) { pan.style.width = strip.clientWidth / strip.scrollWidth * 100 + '%'; pan.style.left = strip.scrollLeft / strip.scrollWidth * 100 + '%' } };
+  const bar = pan.parentNode, [left, right] = box.querySelectorAll('.nudge'), hidden = () => strip.scrollWidth - strip.clientWidth;
+  const slide = () => {
+    const more = hidden() > 2; bar.parentNode.classList.toggle('on', more); strip.toggleAttribute('data-pan', more); if (!more) return;
+    pan.style.width = strip.clientWidth / strip.scrollWidth * 100 + '%'; pan.style.left = strip.scrollLeft / strip.scrollWidth * 100 + '%';
+    left.disabled = strip.scrollLeft < 2; right.disabled = strip.scrollLeft > hidden() - 2;
+  };
   strip.addEventListener('scroll', slide, { passive: true });
+  left.onclick = () => strip.scrollBy({ left: -strip.clientWidth * .7, behavior: 'smooth' }); right.onclick = () => strip.scrollBy({ left: strip.clientWidth * .7, behavior: 'smooth' });
+  // Most mice only scroll up and down, so their wheel moves the columns sideways until the end is reached.
+  strip.addEventListener('wheel', e => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const was = strip.scrollLeft; strip.scrollLeft += e.deltaY * (e.deltaMode ? 30 : 1); if (strip.scrollLeft !== was) e.preventDefault();
+  }, { passive: false });
+  // The browser scrolls for a finger, and tap() does for a panel window, except on the columns that can be dragged. The rest is done
+  // here: the first few pixels decide between scrolling sideways and moving power up or down.
+  let grab = null, sliding = false;
+  strip.addEventListener('pointerdown', e => {
+    sliding = false; grab = null; if (e.pointerType === 'touch' || e.button > 0 || hidden() < 3 || !e.isTrusted && !e.target.closest('[data-drag]')) return;
+    grab = { id: e.pointerId, x: e.clientX, y: e.clientY, from: strip.scrollLeft, el: e.target };
+  });
+  strip.addEventListener('pointermove', e => {
+    if (!grab || e.pointerId !== grab.id) return; if (e.isTrusted && !e.buttons) { grab = null; return }
+    const dx = e.clientX - grab.x, dy = Math.abs(e.clientY - grab.y);
+    if (!sliding) {
+      if (dy > 14 && dy > Math.abs(dx)) { grab = null; return } if (Math.abs(dx) < 10 || Math.abs(dx) < dy) return;
+      const { el } = grab; sliding = true; grab.busy = true; el.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: e.pointerId })); grab.busy = false;
+      try { strip.setPointerCapture(e.pointerId) } catch {}
+    }
+    strip.scrollLeft = grab.from - dx;
+  });
+  for (const t of ['pointerup', 'pointercancel']) strip.addEventListener(t, () => { if (grab?.busy) return; grab = null; if (sliding) setTimeout(() => { sliding = false }) });
+  strip.addEventListener('click', e => { if (sliding) { sliding = false; e.stopPropagation(); e.preventDefault() } }, true);
+  let hold = null; const seek = e => { const r = bar.getBoundingClientRect(); strip.scrollLeft = (e.clientX - r.left - hold) / r.width * strip.scrollWidth };
+  bar.addEventListener('pointerdown', e => { const r = pan.getBoundingClientRect(); hold = e.clientX >= r.left && e.clientX <= r.right ? e.clientX - r.left : r.width / 2; try { bar.setPointerCapture(e.pointerId) } catch {} seek(e) });
+  bar.addEventListener('pointermove', e => { if (hold != null) seek(e) }); for (const t of ['pointerup', 'pointercancel']) bar.addEventListener(t, () => { hold = null });
   let ship, line, list = [], was, stock, cols = [], mine = [];
   // The slots a column stands for. Coolers and life support have a column each.
   const slotsOf = c => { const all = list.filter(s => s.kind === c.kind); return c.kind === 'cooler' || c.kind === 'life' ? [all.filter(s => s.part || s.stock)[cols.filter(o => o.kind === c.kind).indexOf(c)]] : all };
@@ -987,7 +1020,7 @@ function mountPower(m) {
     list = line ? mounts(line, fitted.ships[ship], gunNames()) : []; stock = line && loadout(line, list); cols = columns(stock); mine = [];
     const plants = list.filter(s => s.kind === 'plant' && (s.part || s.stock || list.filter(s => s.kind === 'plant').length < 4)), gives = q('.gives'); gives.replaceChildren();
     if (line) { hang(gives, dropdown('plant', plants)); gives.insertAdjacentHTML('beforeend', `<small>Power plant${plants.length > 1 ? 's' : ''}</small>`) }
-    q('.cols').replaceChildren(...cols.map(c => {
+    q('.cols').style.setProperty('--k', cols.length); q('.cols').replaceChildren(...cols.map(c => {
       const [name] = SYSTEMS[c.kind], el = document.createElement('div'), adjust = ['weapons', 'engines', 'shields'].includes(c.id); el.className = 'col';
       el.innerHTML = `<div class="track" style="--n:${Math.max(...cols.map(c => c.rungs.reduce((a, [n]) => a + n, 0)))}">${c.rungs.map(([n, spare]) => `<i style="--p:${n}" class="${spare ? 'spare' : ''}">${'<s></s>'.repeat(n - 1)}</i>`).reverse().join('')}<u></u><div class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 20h20zM13 8l-4 6h3l-1 4 4-6h-3z"/></svg></div></div>`;
       c.el = el; c.track = el.firstChild; c.bits = [...c.track.querySelectorAll('i')].reverse(); c.mark = c.track.querySelector('u');
