@@ -189,7 +189,7 @@ fn drawn(game: HWND, seen: &dyn Fn() -> Vec<i64>, link: Arc<GameLink>, settings:
     let a = place();
     let scale = |n: i32| (n as f32 * zoom(a)) as i32;
     let before = lights();
-    let keys = (40..=a.h / 2).step_by(35).flat_map(|y| [1, 3, 5, 7].map(|x| (a.x + a.w * x / 8, a.y + a.h - scale(20) - y)));
+    let keys = (40..=a.h / 2).step_by(35).flat_map(|y| [1, 3, 5, 7, 9, 11].map(|x| (a.x + a.w * x / 12, a.y + a.h - scale(20) - y)));
     let found = keys.into_iter().any(|(x, y)| {
         tap(x, y);
         lights() != before
