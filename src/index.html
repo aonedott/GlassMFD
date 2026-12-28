@@ -151,12 +151,14 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 
 /* ---------- F7 Hornet Mk II skin, after the in-game screens of Alpha 4.7 ---------- */
 [data-skin=hornet]{--hull:#05090b;--glass:#0b1c25;--key:#16323a;--edge:#3d7f78;--dim:#86b5ae;--text:#c9f3ea;--accent:#6fdcc0;--ink:#062a26;--caution:#f5d970;--danger:#ff5138;
-  --metal:linear-gradient(160deg,#1d2528,#0f1517 45%,#0a0e10)}
+  --metal:linear-gradient(160deg,#1d2528,#0f1517 45%,#0a0e10);--screen:radial-gradient(ellipse at 50% 55%,#0a1a24 35%,#173b43 115%);--rim:#2b383b;
+  --lines:repeating-linear-gradient(0deg,#00000021 0 1px,#0000 1px 3px),linear-gradient(#a6fff00f,#0000 18%);
+  --well:#0d2a3199;--lit:#0d3a35;--step:#24505a80;--led:#2f6a6c;--row:linear-gradient(90deg,#1b414966,#1b414922);--label:#9db0b0;--tick:#6f8a8a;--ledon:#dff7ff;--glow:#3fa9ff;--case:uppercase;--r:3px}
 [data-skin=hornet] body{letter-spacing:.05em}
-[data-skin=hornet] :is(.key span,.key small,.tabs,.title,.lamp,.ship b,.pairs span,.bar span:first-child,.row,h1,h2,.act,svg text){text-transform:uppercase}
+[data-skin=hornet] :is(.key span,.key small,.tabs,.title,.lamp,.ship b,.pairs span,.bar span:first-child,.row,h1,h2,.act,svg text){text-transform:var(--case)}
 [data-skin=hornet] .lamps{display:none}
 [data-skin=hornet] .ship b{font-size:17px;font-weight:500}
-[data-skin=hornet] :is(#gear,.act,.key,input:not([type=checkbox]),select){border-radius:3px}
+[data-skin=hornet] :is(#gear,.act,.key,input:not([type=checkbox]),select){border-radius:var(--r)}
 [data-skin=hornet] dialog{border-radius:4px}
 [data-skin=hornet] .mfd{display:grid;grid-template:auto minmax(0,1fr) auto 10px/10px minmax(0,1fr) 80px;border:0;border-radius:0;background:var(--metal);
   clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,22px 100%,0 calc(100% - 22px),0 22px)}
@@ -164,36 +166,37 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 [data-skin=hornet] .mfd>*{grid-column:2}
 /* the glass behind the page and its title bar, then the LCD's fine lines over both */
 [data-skin=hornet] .mfd::before,[data-skin=hornet] .mfd::after{content:"";grid-area:2/2/4/3;pointer-events:none}
-[data-skin=hornet] .mfd::before{background:radial-gradient(ellipse at 50% 55%,#0a1a24 35%,#173b43 115%);box-shadow:0 0 0 2px #020405,0 0 0 3px #2b383b}
-[data-skin=hornet] .mfd::after{z-index:2;background:repeating-linear-gradient(0deg,#00000021 0 1px,#0000 1px 3px),linear-gradient(#a6fff00f,#0000 18%)}
+[data-skin=hornet] .mfd::before{background:var(--screen);box-shadow:0 0 0 2px #020405,0 0 0 3px var(--rim)}
+[data-skin=hornet] .mfd::after{z-index:2;background:var(--lines)}
 [data-skin=hornet] .strip{grid-row:1;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-content:center;min-height:50px;padding:9px 0}
 [data-skin=hornet] .strip .lamp{flex:0 1 56px;height:30px;background:none;border:2px solid #0000;border-radius:1px;color:#8d9c9d;font-size:13px}
-[data-skin=hornet] .strip .lamp.ok{border-color:var(--accent);background:#0d3a35;color:var(--accent)}
+[data-skin=hornet] .strip .lamp.ok{border-color:var(--accent);background:var(--lit);color:var(--accent)}
 [data-skin=hornet] .strip .lamp.minor{background:var(--caution);border-color:var(--caution);box-shadow:inset 0 0 0 2px #4a3d0c,0 0 12px #f5d97066;color:#3a2f06}
 [data-skin=hornet] .strip .lamp.major{background:var(--danger);border-color:var(--danger);box-shadow:0 0 14px #ff513877;color:#380600}
-[data-skin=hornet] .view{grid-row:2;z-index:1;scrollbar-color:var(--accent) #16323a}
+[data-skin=hornet] .view{grid-row:2;z-index:1;scrollbar-color:var(--accent) var(--key)}
 [data-skin=hornet] .foot{grid-row:3;z-index:1;display:grid;grid-template-columns:64px 1fr 64px;height:48px;border-bottom:2px solid var(--accent)}
-[data-skin=hornet] .foot .step{border:0;background:#24505a80}
+[data-skin=hornet] .foot .step{border:0;background:var(--step)}
 [data-skin=hornet] .foot .title{display:flex;align-items:center;justify-content:center;border:0;padding:0;background:var(--accent);color:var(--ink);font-size:19px;font-weight:600;letter-spacing:.14em;white-space:nowrap;overflow:hidden}
 /* page keys on the bezel */
 [data-skin=hornet] .tabs{grid-area:2/3/4/4;border:0;flex-direction:column;justify-content:center}
 [data-skin=hornet] [data-side=left] .tabs{grid-column:1}
 [data-skin=hornet] .tabs{overflow:hidden auto;justify-content:safe center;scrollbar-width:none}
-[data-skin=hornet] .tabs button{flex:0 1 56px;min-height:36px;height:auto;width:100%;display:flex;align-items:center;gap:6px;border:0;padding:0;font-size:13px;color:#9db0b0;background:none;box-shadow:none}
+[data-skin=hornet] .tabs button{flex:0 1 56px;min-height:36px;height:auto;width:100%;display:flex;align-items:center;gap:6px;border:0;padding:0;font-size:13px;color:var(--label);background:none;box-shadow:none}
 [data-skin=hornet] [data-side=left] .tabs button{flex-direction:row-reverse}
-[data-skin=hornet] .tabs button::before{content:"";flex:none;width:8px;height:2px;background:#6f8a8a}
+[data-skin=hornet] .tabs button::before{content:"";flex:none;width:8px;height:2px;background:var(--tick)}
 [data-skin=hornet] .tabs button::after{content:"";order:-1;flex:none;width:0}
-[data-skin=hornet] .tabs button i{flex:none;width:13px;height:13px;background:#2f6a6c;box-shadow:0 0 0 2px #05090a}
+[data-skin=hornet] .tabs button i{flex:none;width:13px;height:13px;background:var(--led);box-shadow:0 0 0 2px #05090a}
 [data-skin=hornet] .tabs button[aria-pressed=true]{color:#e6fbff;background:none;box-shadow:none}
-[data-skin=hornet] .tabs button[aria-pressed=true] i{background:#dff7ff;box-shadow:0 0 0 2px #05090a,0 0 14px 3px #3fa9ff}
-[data-skin=hornet] .tabs button[aria-pressed=true]::before{background:#dff7ff}
+[data-skin=hornet] .tabs button[aria-pressed=true] i{background:var(--ledon);box-shadow:0 0 0 2px #05090a,0 0 14px 3px var(--glow)}
+[data-skin=hornet] .tabs button[aria-pressed=true]::before{background:var(--ledon)}
 /* page contents */
-[data-skin=hornet] .key{background:#0d2a3199;border:1.5px solid var(--edge);font-size:15px}
+[data-skin=hornet] .key{background:var(--well);border:1.5px solid var(--edge);font-size:15px;letter-spacing:.01em;padding-inline:4px}
+[data-skin=hornet] .key span{max-width:100%;overflow-wrap:anywhere}
 [data-skin=hornet] .key.on{background:var(--accent);border-color:var(--accent)}
 [data-skin=hornet] .big{font-weight:500}
 [data-skin=hornet] .bar{grid-template-columns:104px 1fr 56px}
 [data-skin=hornet] .bar u{height:18px;border-radius:0;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 3px),#0000 calc(5% - 3px) 5%);mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 3px),#0000 calc(5% - 3px) 5%)}
-[data-skin=hornet] .row{align-items:center;padding:9px 10px;margin-bottom:4px;border:0;border-left:3px solid #2f6a6c;background:linear-gradient(90deg,#1b414966,#1b414922)}
+[data-skin=hornet] .row{align-items:center;padding:9px 10px;margin-bottom:4px;border:0;border-left:3px solid var(--led);background:var(--row)}
 [data-skin=hornet] .row.up{border-left-color:var(--accent)}
 [data-skin=hornet] .row.up span:last-child{background:var(--accent);color:var(--ink);padding:0 8px}
 [data-skin=hornet] .arc{stroke-dasharray:13 3}
@@ -201,6 +204,116 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 @media (max-width:520px){[data-skin=hornet] .strip .lamp{flex-basis:17%}[data-skin=hornet] .bar{grid-template-columns:84px 1fr 48px;gap:8px}[data-skin=hornet] .bar u{-webkit-mask-size:auto;-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),#0000 calc(10% - 3px) 10%);mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),#0000 calc(10% - 3px) 10%)}
   [data-skin=hornet] .mfd{grid-template-columns:6px minmax(0,1fr) 66px}[data-skin=hornet] .tabs button{gap:4px;font-size:12px;letter-spacing:0}[data-skin=hornet] .foot{grid-template-columns:52px 1fr 52px}[data-skin=hornet] .title{font-size:17px}}
 @media (max-height:560px){[data-skin=hornet] .strip{min-height:38px;padding:4px 0}[data-skin=hornet] .strip .lamp{height:26px}[data-skin=hornet] .foot{height:42px}}
+/* ---------- ship makers ----------
+   Our own drawings, after the colors and shapes of each maker's cockpits; no game artwork. They sit on the Hornet's layout
+   (data-skin stays hornet), so a page made for that skin works in all of them. Warning colors must stay apart from the accent. */
+[data-maker=aegis]{--r:0;--hull:#0b0705;--glass:#1c110a;--key:#37210f;--edge:#94562a;--dim:#cf9f78;--text:#ffe3cb;--accent:#ff9547;--ink:#2a1000;--caution:#ffe765;--danger:#ff3a5c;
+  --metal:linear-gradient(160deg,#2f302f,#191a1a 45%,#101010);--screen:linear-gradient(#1f120a,#120a06 60%,#2a170b);--rim:#5a3a22;--lines:repeating-linear-gradient(0deg,#0000002b 0 1px,#0000 1px 3px);
+  --well:#2c190d99;--lit:#42210c;--step:#5a301480;--led:#7d431c;--row:linear-gradient(90deg,#5a311866,#5a311822);--label:#c3ada0;--tick:#8d7364;--ledon:#ffe9d4;--glow:#ff7a1f}
+[data-maker=aegis] .mfd{clip-path:polygon(48px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 48px)}
+[data-maker=aegis] .key{border-width:1px 1px 1px 5px}
+[data-maker=aegis] .foot{border-bottom:0;border-top:2px solid var(--accent)}
+[data-maker=aegis] .foot .title{background:linear-gradient(90deg,var(--accent) 0 8px,var(--lit) 8px calc(100% - 8px),var(--accent) calc(100% - 8px));color:var(--accent)}
+[data-maker=aegis] .bar u{-webkit-mask:repeating-linear-gradient(115deg,#000 0 9px,#0000 9px 12px);mask:repeating-linear-gradient(115deg,#000 0 9px,#0000 9px 12px)}
+
+[data-maker=argo]{--r:8px;--hull:#060a12;--glass:#0f1a2b;--key:#20324d;--edge:#5d7597;--dim:#a3b4cc;--text:#f3f6fb;--accent:#ffa42e;--ink:#261400;--caution:#fff17a;--danger:#ff5560;
+  --metal:linear-gradient(#d98a1c,#b06c10 58px,#262b33 58px,#171b21);--screen:linear-gradient(#0f1b2e,#0a1220);--rim:#4a566a;--lines:none;
+  --well:#1a2a43;--lit:#4a2f08;--step:#2c4366;--led:#3d5272;--row:linear-gradient(90deg,#2f466866,#2f466822);--label:#c5cfdd;--tick:#7d8ba0;--ledon:#ffe3b5;--glow:#ff9a1f}
+[data-maker=argo] .mfd{clip-path:none;border-radius:10px}
+[data-maker=argo] .strip .lamp{background:#14181f;color:#a7b3c4;border-radius:4px}
+[data-maker=argo] .key{border-width:3px;font-weight:600}
+[data-maker=argo] .bar u{height:22px;border-radius:3px;-webkit-mask:none;mask:none}
+[data-maker=argo] .row{border-left-width:8px}
+[data-maker=argo] .tabs button i{border-radius:3px}
+
+[data-maker=crusader]{--r:9px;--hull:#08070f;--glass:#171528;--key:#292645;--edge:#6d67a3;--dim:#b0abd6;--text:#f0eeff;--accent:#bcb2ff;--ink:#17123a;--caution:#ffe26a;--danger:#ff5d73;
+  --metal:linear-gradient(160deg,#3a3a47,#22222c 50%,#191921);--screen:radial-gradient(ellipse at 50% 0,#2a2550,#131122 70%);--rim:#e9e6ff;--lines:none;
+  --well:#24203f99;--lit:#2f2a5c;--step:#3d376a80;--led:#4a447a;--row:linear-gradient(90deg,#443d7866,#443d7822);--label:#c3c0d8;--tick:#7f7b9e;--ledon:#ffffff;--glow:#9d8cff;--case:none}
+[data-maker=crusader] body{letter-spacing:.02em}
+[data-maker=crusader] .mfd{clip-path:none;border-radius:22px 22px 6px 6px}
+[data-maker=crusader] .mfd::before{box-shadow:0 0 0 2px var(--rim),0 0 14px 2px #a79bff66}
+[data-maker=crusader] .key{background:linear-gradient(#353060,#211d3b)} [data-maker=crusader] .key.on{background:var(--accent)}
+[data-maker=crusader] .bar u{height:10px;border-radius:5px;-webkit-mask:none;mask:none}
+[data-maker=crusader] .row{border-left:0;border-radius:6px}
+[data-maker=crusader] .tabs button i{border-radius:50%}
+[data-maker=crusader] .foot .title{letter-spacing:.06em}
+
+[data-maker=drake]{--r:2px;--hull:#080805;--glass:#15160c;--key:#2c2d17;--edge:#7f7b35;--dim:#bcb583;--text:#f4eec3;--accent:#f2c62c;--ink:#1d1700;--caution:#ffffff;--danger:#ff5138;
+  --metal:radial-gradient(circle at 12px 12px,#8b8b78 3px,#0000 4px) 0 0/calc(100% - 24px) calc(100% - 24px),linear-gradient(170deg,#45473a,#2a2c22 45%,#1d1e17);--screen:radial-gradient(ellipse,#1d1e0e 30%,#0c0d05 105%);--rim:#6b6c50;
+  --lines:repeating-linear-gradient(0deg,#0000002e 0 2px,#0000 2px 4px),radial-gradient(ellipse,#0000 72%,#00000052);
+  --well:#24251299;--lit:#3a3408;--step:#0000;--led:#5a5820;--row:linear-gradient(90deg,#4d4a1c66,#4d4a1c22);--label:#c6c4a8;--tick:#86846a;--ledon:#fff6c4;--glow:#ffb300}
+[data-maker=drake] .mfd{clip-path:none;border-radius:4px}
+[data-maker=drake] .strip{margin:0 22px}
+[data-maker=drake] .key{border-width:2px 2px 6px}
+[data-maker=drake] .foot{border-bottom:0;border-top:8px solid;border-image:repeating-linear-gradient(135deg,var(--accent) 0 10px,#15140a 10px 20px) 8}
+[data-maker=drake] .bar u{height:20px;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 4px),#0000 calc(10% - 4px) 10%);mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 4px),#0000 calc(10% - 4px) 10%)}
+[data-maker=drake] .row{border-left:0;border-bottom:2px dashed var(--led);margin-bottom:0}
+[data-maker=drake] .tabs button i{border-radius:50%}
+
+[data-maker=esperia]{--r:20px 4px;--hull:#0a0304;--glass:#1d0a0b;--key:#3a1416;--edge:#94393a;--dim:#d59a92;--text:#ffe0d8;--accent:#ff7d6b;--ink:#2d0503;--caution:#ffd34d;--danger:#ffffff;
+  --metal:radial-gradient(ellipse at 30% 0,#4a2620,#1c0e0c 60%,#0f0706);--screen:radial-gradient(ellipse at 50% 100%,#481114,#170708 70%);--rim:#6b2a26;--lines:none;
+  --well:#2e0f1199;--lit:#4d1513;--step:#5c1c1c80;--led:#7a2a28;--row:linear-gradient(90deg,#6a222066,#6a222022);--label:#c9a49c;--tick:#8a5f58;--ledon:#fff1ec;--glow:#ff3b2b}
+[data-maker=esperia] .mfd{clip-path:none;border-radius:70px 14px 22px 14px}
+[data-maker=esperia] .strip{padding-left:44px}
+[data-maker=esperia] .bar u{clip-path:polygon(0 38%,100% 0,100% 100%,0 62%);-webkit-mask:none;mask:none}
+[data-maker=esperia] .row{border-left:0;border-radius:14px 2px}
+[data-maker=esperia] .foot .title{clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,18px 100%)}
+[data-maker=esperia] .tabs button i{border-radius:50% 0}
+
+[data-maker=misc]{--r:18px;--hull:#0a0b0d;--glass:#1b1e23;--key:#30353d;--edge:#79808b;--dim:#b7b5ac;--text:#f7f1e4;--accent:#ffd9a3;--ink:#2a1c08;--caution:#ffdf33;--danger:#ff5f4c;
+  --metal:repeating-linear-gradient(90deg,#3d3f42 0 14px,#35373a 14px 16px);--screen:linear-gradient(#232a34,#171b21);--rim:#8c8f94;--lines:none;
+  --well:#2a2f3799;--lit:#4a3b26;--step:#3a404a;--led:#565d68;--row:linear-gradient(90deg,#444b5666,#444b5622);--label:#e0dcd2;--tick:#95989c;--ledon:#fff3de;--glow:#ffb35c;--case:none}
+[data-maker=misc] body{letter-spacing:.02em}
+[data-maker=misc] .mfd{clip-path:none;border-radius:26px}
+[data-maker=misc] .mfd::before{border-radius:14px 14px 0 0}
+[data-maker=misc] .strip .lamp{background:#17191d;border-radius:15px;color:#b3b3ae}
+[data-maker=misc] .bar u{height:16px;-webkit-mask:radial-gradient(circle at 8px 50%,#000 6px,#0000 6.6px) 0 0/16px 100%;mask:radial-gradient(circle at 8px 50%,#000 6px,#0000 6.6px) 0 0/16px 100%}
+[data-maker=misc] .row{border-left:0;border-radius:18px;padding-inline:14px}
+[data-maker=misc] .tabs button i{border-radius:50%}
+[data-maker=misc] .foot .title{border-radius:0 0 12px 12px;letter-spacing:.06em}
+
+[data-maker=origin]{--r:31px;--hull:#05070b;--glass:#0c1119;--key:#1b2432;--edge:#4f6078;--dim:#9fb0c6;--text:#f4f8ff;--accent:#d3e6ff;--ink:#0b1a2e;--caution:#ffd84a;--danger:#ff5a5a;
+  --metal:linear-gradient(#e6ebf1,#b9c2cd);--screen:linear-gradient(#0e1520,#080c13);--rim:#7d8b9d;--lines:linear-gradient(115deg,#ffffff0d 0 34%,#0000 34.2%);
+  --well:#0000;--lit:#16315a;--step:#0000;--led:#8a97a8;--row:none;--label:#3b4756;--tick:#7c899a;--ledon:#1465d8;--glow:#5ba4ff;--case:none}
+[data-maker=origin] body{letter-spacing:.01em}
+[data-maker=origin] .mfd{clip-path:none;border-radius:30px 30px 14px 14px}
+[data-maker=origin] .strip .lamp{color:#566272;border-radius:15px;font-weight:400} [data-maker=origin] .strip .lamp.ok{color:#dcebff;border-color:#16315a}
+[data-maker=origin] .key{border-width:1px;font-weight:300}
+[data-maker=origin] .big{font-weight:300}
+[data-maker=origin] .bar u{height:4px;-webkit-mask:none;mask:none}
+[data-maker=origin] .row{border-left:0;border-bottom:1px solid #ffffff1c;padding-inline:0;margin-bottom:0}
+[data-maker=origin] .foot{border-bottom:1px solid var(--accent)}
+[data-maker=origin] .foot .title{background:none;color:var(--text);font-weight:300;font-size:22px;letter-spacing:.04em}
+[data-maker=origin] .tabs button i{width:5px;height:20px;border-radius:3px;box-shadow:none}
+[data-maker=origin] .tabs button[aria-pressed=true]{color:#0b4fb3;font-weight:600} [data-maker=origin] .tabs button[aria-pressed=true] i{box-shadow:none}
+[data-maker=origin] .arc{stroke-dasharray:none}
+
+[data-maker=rsi]{--r:0 14px 0 0;--hull:#04080e;--glass:#0a1826;--key:#143049;--edge:#3c75a3;--dim:#8fb8d8;--text:#dff1ff;--accent:#5cc4ff;--ink:#02192b;--caution:#ffdc52;--danger:#ff4f4f;--trim:#ff8b3d;
+  --metal:linear-gradient(160deg,#333b45,#1b2027 45%,#12161b);--screen:linear-gradient(135deg,#0b2036,#07121e 60%);--rim:#3b5166;--lines:repeating-linear-gradient(90deg,#5cc4ff08 0 1px,#0000 1px 24px),repeating-linear-gradient(0deg,#5cc4ff08 0 1px,#0000 1px 24px);
+  --well:#0f293f99;--lit:#0b3553;--step:#1a496c80;--led:#2d5b80;--row:linear-gradient(90deg,#1c4a6d66,#1c4a6d22);--label:#a9bccb;--tick:#667f92;--ledon:#ffd9bd;--glow:#ff8b3d}
+[data-maker=rsi] .mfd{clip-path:polygon(0 0,calc(100% - 30px) 0,100% 30px,100% 100%,30px 100%,0 calc(100% - 30px))}
+[data-maker=rsi] .key{border-bottom-width:3px}
+[data-maker=rsi] .foot{border-bottom:4px solid var(--trim)}
+[data-maker=rsi] .row{border-left-color:var(--trim)}
+[data-maker=rsi] .bar u{height:14px;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(25% - 3px),#0000 calc(25% - 3px) 25%);mask:repeating-linear-gradient(90deg,#000 0 calc(25% - 3px),#0000 calc(25% - 3px) 25%)}
+
+[data-maker=xian]{--r:22px 22px 4px 4px;--hull:#020a0b;--glass:#08201f;--key:#113b39;--edge:#2f8078;--dim:#9dc4b6;--text:#f3ecd2;--accent:#e9c766;--ink:#241a00;--caution:#ffffff;--danger:#ff5b45;
+  --metal:radial-gradient(ellipse at 50% 110%,#4d4128,#1c2a26 55%,#0d1615);--screen:radial-gradient(ellipse at 50% 45%,#0f4644,#051616 85%);--rim:#8a7440;--lines:none;
+  --well:#0c2f2e99;--lit:#3a3212;--step:#17504c80;--led:#1f6a64;--row:linear-gradient(90deg,#1a5a5566,#1a5a5522);--label:#b9c4b2;--tick:#7c8a72;--ledon:#fff4cf;--glow:#35e0d0}
+[data-maker=xian] .mfd{clip-path:none;border-radius:60px 60px 22px 22px/40px 40px 22px 22px}
+[data-maker=xian] .strip{padding-inline:36px}
+[data-maker=xian] .bar u{height:14px;border-radius:7px;-webkit-mask:none;mask:none}
+[data-maker=xian] .row{border-left:0;border-radius:20px 20px 2px 2px}
+[data-maker=xian] .tabs button i{border-radius:50%}
+[data-maker=xian] .foot .title{border-radius:24px 24px 0 0}
+/* narrow screens: ten warning lamps take two rows, and the corners have less room */
+[data-skin=hornet] .ends .key{padding-inline:0} [data-skin=hornet] .ends .key span{overflow-wrap:normal}
+@media (max-width:700px){[data-maker=argo]{--metal:linear-gradient(#d98a1c,#b06c10 86px,#262b33 86px,#171b21)}}
+@media (max-width:520px){[data-maker=aegis] .mfd{clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+  [data-maker=rsi] .mfd{clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,12px 100%,0 calc(100% - 12px))}
+  [data-skin=hornet] .ends .key{font-size:14px;letter-spacing:0} [data-maker=argo] .ends .key{border-width:2px} [data-maker=drake] .strip{margin:0 8px}
+  [data-maker=esperia] .mfd{border-radius:36px 14px 22px 14px} [data-maker=esperia] .strip{padding-left:14px}
+  [data-maker=xian] .mfd{border-radius:30px 30px 22px 22px} [data-maker=xian] .strip{padding-inline:12px}}
 </style>
 </head>
 <body>
@@ -237,7 +350,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
     <button class="act" type="button" id="addOpen">Add a device</button>
   </div>
   <label id="countBox">Screens on this device<select id="count"><option value="0">Automatic</option><option value="-1">One MFD filling the window</option><option>1</option><option>2</option><option>3</option></select></label>
-  <label>Style<select id="skin"><option value="hornet">F7 Hornet Mk II</option><option value="plain">Plain</option></select></label>
+  <label>Style<select id="skin"><option value="ship">Match the ship I fly</option></select><small>Each maker's style is our own drawing, not a copy of the game's screens.</small></label>
   <label>Color<select id="theme"><option value="">Automatic</option></select></label>
   <div class="acts"><button class="act main" value="save">Save</button><button class="act" value="cancel" formnovalidate>Cancel</button><button class="act" type="button" id="full">Full screen</button></div>
   <p class="hint" id="sleep" hidden>If this screen goes dark while you play, turn off auto-lock in the device settings.</p>
@@ -1053,7 +1166,19 @@ const IN_GAME = ['SELF', 'TGT', 'PWR', 'SHLD', 'WPN', 'IFCS', 'SCAN', 'COM', 'DI
 const ORDER = [...IN_GAME, ...Object.keys(PAGES).filter(p => !IN_GAME.includes(p))];
 const LAMPS_L = ['pwr', 'wpn', 'thr', 'shld', 'cool'], LAMPS_R = ['qdrv', 'radr', 'prox', 'hit', 'misl'];
 const lamp = l => `<div class="lamp" data-lamp="${l}">${l === 'qdrv' ? 'QTM' : l.toUpperCase()}</div>`;
-const skin = () => store.get('skin', 'hornet');
+// Styles by ship maker. All but Plain share the Hornet's layout, so skin() only tells those two apart.
+const STYLES = { hornet: 'Anvil, F7 Hornet Mk II', aegis: 'Aegis', argo: 'Argo', crusader: 'Crusader', drake: 'Drake', esperia: 'Esperia and Vanduul', misc: 'MISC and Mirai', origin: 'Origin', rsi: 'RSI', xian: "Xi'an and Banu", plain: 'Plain' };
+// The maker is the first part of the ship's class name. Smaller makers get the style that suits them best.
+const MAKERS = { ANVL: 'hornet', TMBL: 'hornet', AEGS: 'aegis', ARGO: 'argo', GRIN: 'argo', CRUS: 'crusader', DRAK: 'drake', GLSN: 'drake', ESPR: 'esperia', VNCL: 'esperia', MISC: 'misc', MRAI: 'misc', CNOU: 'misc', ORIG: 'origin', RSI: 'rsi', KRIG: 'rsi', XIAN: 'xian', XNAA: 'xian', GAMA: 'xian', BANU: 'xian' };
+const madeBy = name => (name || '').toUpperCase().split('_').map(p => MAKERS[p]).find(Boolean);
+let trying = null; // a style being looked at in the settings, before saving
+function style() {
+  const want = trying ?? store.get('skin', 'hornet'); if (want !== 'ship') return STYLES[want] ? want : 'hornet';
+  // On foot, and in a ship from an unknown maker, the last style stays.
+  const now = madeBy(V()?.class_name), last = store.get('lastStyle', 'hornet'); if (now && now !== last) store.set('lastStyle', now);
+  return now || (STYLES[last] ? last : 'hornet');
+}
+const skin = () => style() === 'plain' ? 'plain' : 'hornet';
 function openPage(m, id) {
   m.page = id;
   const p = PAGES[id];
@@ -1114,6 +1239,8 @@ function swipe(m, dx, dy) { if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs
 const THEMES = { Amber: '#f0a63c', Green: '#8fd694', Blue: '#7fb8ff', Teal: '#5fd3c4', Violet: '#c3a6ff', White: '#e8ece6', Orange: '#ff8a5b' };
 const MAKER = { DRAK: 'Amber', ANVL: 'Green', RSI: 'Blue', AEGS: 'Teal', ORIG: 'White', CRUS: 'Violet', MISC: 'Orange', ARGO: 'Amber' };
 for (const t in THEMES) $('theme').add(new Option(t, t));
+for (const s in STYLES) $('skin').add(new Option(STYLES[s], s));
+$('skin').onchange = () => { trying = $('skin').value; header() };
 $('lamps').innerHTML = [...LAMPS_L, ...LAMPS_R].map(lamp).join('');
 const LAMP_CLASS = ['', 'ok', '', 'minor flash', 'minor', 'major flash', 'major'];
 
@@ -1124,10 +1251,10 @@ function header() {
   for (const e of document.querySelectorAll('.lamp')) { const c = 'lamp ' + (LAMP_CLASS[v?.annunciators?.[e.dataset.lamp] ?? 0] ?? ''); if (e.className !== c) e.className = c }
   const theme = store.get('theme', '') || MAKER[(v?.class_name || '').split('_')[0]] || 'Amber';
   const root = document.documentElement;
-  // The Hornet skin has its own color unless one was picked.
+  // Every style but Plain has its own color unless one was picked.
   if (skin() === 'hornet' && !store.get('theme', '')) root.style.removeProperty('--accent'); else root.style.setProperty('--accent', THEMES[theme]);
   root.toggleAttribute('data-demo', !!S.link?.demo);
-  if (root.dataset.skin !== skin()) root.dataset.skin = skin();
+  const look = style(); if (root.dataset.maker !== look) { root.dataset.maker = look; root.dataset.skin = skin(); for (const f of balls.wake) f() } // the star map is a drawing, so it needs the new colors
 }
 
 function gate(lost) {
@@ -1197,11 +1324,12 @@ async function openSettings() {
       $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; $('locate').checked = s.locate; $('readScreen').checked = s.read_screen; pictureText(); showDevices(s.devices);
     } catch { return note('Lost contact with the hub.') }
   }
-  $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = skin();
+  $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = store.get('skin', 'hornet');
   $('dlg').returnValue = ''; $('dlg').showModal();
 }
 $('dlg').addEventListener('close', async () => {
   if (panel) api('typing', { on: false }).catch(() => {});
+  trying = null; if ($('dlg').returnValue !== 'save') header();
   if ($('dlg').returnValue !== 'save') return;
   store.set('count', +$('count').value); store.set('theme', $('theme').value); store.set('skin', $('skin').value); layout(); header(); report();
   if (role !== 'pc') return;
