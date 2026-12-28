@@ -17,12 +17,12 @@ const flying = v => (v.type || 0) < 2 && !v.flight?.state?.is_landed && v.quantu
 
 // In order of urgency. test() gets the ship (or the player for of: 'you'), the rule's own notes, which start empty for each ship,
 // and { s: everything the hub sent, was: how bad this one is now, limit: the player's setting, now }. It gives a list, empty when all is well.
-// hold: how long it must last before it counts. linger: how long it stays after it ends. every: time between repeats of its sound.
+// hold: how long it must last before it counts. linger: how long it stays after it ends.
 // rest: how soon it may sound again, unless it got worse. renew: coming back is a new one, even while the last is still on show. All in milliseconds.
 const RULES = [
-  { id: 'missile', group: 'Combat', name: 'Missile warning', tone: 'missile', every: 1600, rest: 0, renew: true,
+  { id: 'missile', group: 'Combat', name: 'Missile warning', tone: 'missile', rest: 0, renew: true,
     test: v => v.annunciators?.misl > 2 ? one(DANGER, 'Missile warning', 'Missile') : [] },
-  { id: 'terrain', group: 'Flying', name: 'Pull up', about: 'Five seconds from the ground and still sinking, with the gear up.', tone: 'terrain', every: 2000, hold: 250, linger: 500,
+  { id: 'terrain', group: 'Flying', name: 'Pull up', about: 'Five seconds from the ground and still sinking, with the gear up.', tone: 'terrain', hold: 250, linger: 500,
     test(v, m, { was }) {
       const i = v.flight?.instruments, sink = -i?.vertical_speed_indicator, high = i?.radar_altitude;
       return high > 0 && sink > 20 && flying(v) && !(v.flight.state?.gear > 1) && high / sink < (was() ? 7 : 5) ? one(DANGER, 'Pull up', 'Pull up. Pull up.') : [];
@@ -104,9 +104,9 @@ const GROUPS = ['Combat', 'Ship', 'Flying', 'You'], LIMITS = [.1, .15, .2, .25, 
 const DEFAULTS = { on: true, edge: true, sound: 'off', volume: .6, pick: {}, at: {} };
 
 /* ---------- keeping track of them ---------- */
-const TIMES = { [INFO]: 1, [CAUTION]: 1, [DANGER]: 6 }; // how often each kind sounds before it only shows
+const TURN = 2000; // each one is on the bar for two flashes, with one sound, and then goes away even if it is still true
 function watch() {
-  const live = new Map(), since = new Map(), sounded = new Map(), log = []; let notes = {}, whose = {}, busy = 0;
+  const live = new Map(), since = new Map(), sounded = new Map(), log = []; let notes = {}, whose = {};
   return {
     live, log,
     /** Looks at the newest state. Gives the warning whose sound is due now, if any. */
@@ -123,7 +123,7 @@ function watch() {
             if (!since.has(id)) since.set(id, now);
             if (now - since.get(id) < (rule.hold || 0)) { if (w) w.seen = now; continue }
             const heard = sounded.get(id), again = heard && step <= heard.step && now - heard.at < (rule.rest ?? 5000);
-            live.set(id, w = { id, rule, from: now, quiet: false, left: again ? 0 : TIMES[f.level], next: now, played: 0 });
+            live.set(id, w = { id, rule, from: now, quiet: false, turn: 0, mute: again });
             log.unshift({ at: now, level: f.level, text: f.text }); log.length = Math.min(log.length, 30);
           } else since.delete(id);
           Object.assign(w, { level: f.level, step, text: f.text, say: f.say, seen: now, over: false });
@@ -131,16 +131,16 @@ function watch() {
       }
       for (const id of since.keys()) if (!seen.has(id)) since.delete(id);
       for (const [id, w] of live) {
-        if (!seen.has(id)) { w.over = true; if (now - w.seen >= (w.rule.linger ?? (w.quiet ? 0 : 1000)) && (w.quiet || now - w.from >= 3000)) live.delete(id) }
-        else if (w.level === CAUTION && now - w.from > 12000) w.quiet = true; // it has been seen or it isn't going to be: make room
+        if (w.turn && now - w.turn >= TURN) w.quiet = true;
+        if (!seen.has(id)) { w.over = true; if (now - w.seen >= (w.rule.linger ?? 1000) && (w.quiet || !w.turn)) live.delete(id) }
       }
-      // One sound at a time, the worst first. Lesser ones wait until the worse ones have had their say.
-      const due = [...live.values()].filter(w => !w.quiet && !w.over && w.left > 0), worst = Math.max(...due.map(w => w.level));
-      const w = now >= busy && due.filter(w => w.level === worst && now >= w.next).sort((a, b) => a.played - b.played)[0]; if (!w) return;
-      w.left--; w.played++; w.next = now + (w.rule.every || 3000); busy = now + Math.min(w.rule.every || 2200, 2200); sounded.set(w.id, { at: now, step: w.step }); return w;
+      // One at a time, the worst first. The others wait for their turn.
+      const w = this.list()[0]; if (!w || w.quiet || w.turn) return;
+      w.turn = now; if (w.mute) return;
+      sounded.set(w.id, { at: now, step: w.step }); return w;
     },
-    /** What to show, the worst and then the newest first. */
-    list() { return [...live.values()].sort((a, b) => a.quiet - b.quiet || b.level - a.level || b.from - a.from) },
+    /** What to show, the worst first, and the one on the bar before others as bad. */
+    list() { return [...live.values()].sort((a, b) => a.quiet - b.quiet || b.level - a.level || !!b.turn - !!a.turn || b.from - a.from) },
     /** One tap quiets everything on show. What came up in the last moment stays, as nobody can have read it yet. */
     silence(now) { for (const w of live.values()) if (now - w.from >= 400) w.quiet = true },
     clear() { live.clear(); since.clear(); notes = {}; whose = {} }
@@ -186,7 +186,7 @@ function speaker(now) {
 }
 
 /* ---------- on the page ---------- */
-let kept, heard, asked, last = '', bar, tag, edge, words, dialog;
+let kept, heard, asked, last = '', shown, bar, edge, words, dialog;
 const watcher = watch();
 const settings = () => { if (kept) return kept; const s = store.get('warnings', {}); return kept = { ...DEFAULTS, ...s, pick: { ...s.pick }, at: { ...s.at } } };
 const save = change => { kept = { ...settings(), ...change }; store.set('warnings', kept); if (kept.sound === 'off') context?.suspend() };
@@ -203,18 +203,17 @@ function update(s) {
   const mine = loud && context?.state === 'running' && speaker(now), due = watcher.update(s, set, now);
   if (s.silenced !== heard) { if (heard != null) watcher.silence(now); heard = s.silenced }
   if (due && mine && !due.quiet) sound(due, set);
-  show(now);
+  show();
 }
-function show(now = Date.now()) {
+function show() {
   const list = watcher.list(), top = list[0] && !list[0].quiet ? list[0] : null, glow = top?.level === DANGER && settings().edge;
   // The bar covers the ship's name, or the page's name when one MFD fills the window, so nothing on the pages moves or hides.
-  const host = single() ? document.querySelector('.foot') : document.querySelector('.ship'); if (host && bar.parentNode !== host) host.append(bar, tag);
-  host?.classList.toggle('warned', !top && list.length > 0);
-  const flash = !!top && top.level > INFO && (top.level === DANGER || now - top.from < 6000), more = list.filter(w => w !== top && !w.quiet);
-  const is = [top?.level, top?.text, ...more.map(w => w.text), flash, list.length, list[0]?.level, glow].join('|'); if (is === last) return; last = is;
-  bar.hidden = !top; tag.hidden = !!top || !list.length; edge.hidden = !glow;
-  if (top) { bar.dataset.level = top.level; bar.classList.toggle('flash', flash); bar.innerHTML = `${sign}<strong>${esc(top.text)}</strong>${more.length ? `<i>${more.map(w => esc(w.text)).join(', ')}</i><em>+${more.length}</em>` : ''}<em class="tap">Tap to silence</em>`; bar.setAttribute('aria-label', top.text + '. Silence warnings.') }
-  if (!tag.hidden) { tag.dataset.level = Math.max(...list.map(w => w.level)); tag.innerHTML = sign + list.length; tag.setAttribute('aria-label', list.length + (list.length === 1 ? ' warning' : ' warnings') + ' still on. Show them.') }
+  const host = single() ? document.querySelector('.foot') : document.querySelector('.ship'); if (host && bar.parentNode !== host) host.append(bar);
+  const more = list.filter(w => w !== top && !w.quiet);
+  const is = [top?.level, top?.text, ...more.map(w => w.text), glow].join('|'); if (is === last) return; last = is;
+  bar.hidden = !top; edge.hidden = !glow;
+  if (top !== shown) { shown = top; for (const e of [bar, edge]) for (const a of e.getAnimations()) a.currentTime = 0 } // each one gets its own two flashes
+  if (top) { bar.dataset.level = top.level; bar.innerHTML = `${sign}<strong>${esc(top.text)}</strong>${more.length ? `<i>${more.map(w => esc(w.text)).join(', ')}</i><em>+${more.length}</em>` : ''}<em class="tap">Tap to silence</em>`; bar.setAttribute('aria-label', top.text + '. Silence warnings.') }
   if (words.textContent !== (top?.say || '')) words.textContent = top?.say || ''; // for screen readers, once each
 }
 function clear() { watcher.clear(); show() }
@@ -256,7 +255,7 @@ ${GROUPS.map(g => `<div><h2>${g}</h2>${RULES.filter(r => r.group === g).map(row)
 }
 function hint() {
   const on = settings().sound, h = dialog.querySelector('[data-hint]'); if (!h) return;
-  h.textContent = on === 'voice' && !voice() ? 'This device has no English voice of its own, so you only hear the tones.' : on === 'off' ? 'Turn it on where you want to hear it. Each device has its own setting.' : 'Serious warnings repeat until you tap the bar, for up to 20 seconds.';
+  h.textContent = on === 'voice' && !voice() ? 'This device has no English voice of its own, so you only hear the tones.' : on === 'off' ? 'Turn it on where you want to hear it. Each device has its own setting.' : 'Each warning sounds once, when it starts.';
 }
 function changed(e) {
   const t = e.target, set = settings(), { rule, at, set: name } = t.dataset;
@@ -267,9 +266,9 @@ function changed(e) {
 
 if (typeof document !== 'undefined') {
   const make = (tag, id) => { const e = document.createElement(tag); e.id = id; e.hidden = tag !== 'dialog'; return e };
-  bar = make('button', 'warnBar'); tag = make('button', 'warnTag'); edge = make('div', 'warnEdge'); dialog = make('dialog', 'warn');
+  bar = make('button', 'warnBar'); edge = make('div', 'warnEdge'); dialog = make('dialog', 'warn');
   words = document.createElement('div'); words.className = 'unseen'; words.setAttribute('role', 'alert'); document.body.append(edge, words, dialog);
-  bar.onclick = () => { navigator.vibrate?.(15); silence() }; tag.onclick = open; document.getElementById('warnOpen').onclick = open;
+  bar.onclick = () => { navigator.vibrate?.(15); silence() }; document.getElementById('warnOpen').onclick = open;
   dialog.addEventListener('change', changed);
   dialog.addEventListener('click', e => { const a = e.target.dataset.act; if (a === 'done') dialog.close(); if (a === 'test') test(); if (a === 'reset') { save({ ...DEFAULTS, sound: settings().sound, volume: settings().volume }); open() } });
   dialog.addEventListener('close', () => { if (panel && !document.getElementById('dlg').open) api('typing', { on: false }).catch(() => {}); last = ''; show() });
