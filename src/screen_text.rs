@@ -50,17 +50,25 @@ pub fn capture(x: i32, y: i32, width: i32, height: i32) -> Option<Shot> {
     })
 }
 
-/// Twice the size, with a smooth curve through the dots. New dots sit a quarter of the way between old ones.
-fn double(s: &Shot) -> Shot {
-    const NEAR: [f32; 4] = [-0.0703125, 0.8671875, 0.2265625, -0.0234375]; // cubic, a = -0.5
+/// Several times the size, with a smooth curve through the dots.
+fn enlarge(s: &Shot, zoom: usize) -> Shot {
+    // For each new dot between two old ones: how much the four old dots around it count.
+    let weights: Vec<(isize, [f32; 4])> = (0..zoom)
+        .map(|i| {
+            let at = (i as f32 + 0.5) / zoom as f32 - 0.5;
+            let t = at.rem_euclid(1.0);
+            let near = |d: f32| (1.5 * d - 2.5) * d * d + 1.0;
+            let far = |d: f32| ((-0.5 * d + 2.5) * d - 4.0) * d + 2.0;
+            (at.floor() as isize - 1, [far(1.0 + t), near(t), near(1.0 - t), far(2.0 - t)])
+        })
+        .collect();
     let line = |from: &[f32], to: &mut Vec<f32>| {
-        let at = |i: isize| from[i.clamp(0, from.len() as isize - 1) as usize];
-        for i in 0..from.len() as isize {
-            to.push(NEAR[0] * at(i + 1) + NEAR[1] * at(i) + NEAR[2] * at(i - 1) + NEAR[3] * at(i - 2));
-            to.push(NEAR[0] * at(i - 1) + NEAR[1] * at(i) + NEAR[2] * at(i + 1) + NEAR[3] * at(i + 2));
+        let last = from.len() as isize - 1;
+        for i in 0..=last {
+            to.extend(weights.iter().map(|(first, w)| (0..4).map(|k| w[k as usize] * from[(i + first + k).clamp(0, last) as usize]).sum::<f32>()));
         }
     };
-    let (w, h) = (s.width * 2, s.height * 2);
+    let (w, h) = (s.width * zoom, s.height * zoom);
     let mut wide = Vec::with_capacity(w * s.height);
     for row in s.light.chunks_exact(s.width) {
         line(&row.iter().map(|v| *v as f32).collect::<Vec<_>>(), &mut wide);
@@ -111,7 +119,7 @@ struct Word {
 
 fn words(engine: &OcrEngine, shot: &Shot) -> windows::core::Result<Vec<Word>> {
     let zoom = if shot.height > 700 { 1 } else { 2 };
-    let mut big = if zoom == 1 { Shot { width: shot.width, height: shot.height, light: shot.light.clone() } } else { double(shot) };
+    let mut big = if zoom == 1 { Shot { width: shot.width, height: shot.height, light: shot.light.clone() } } else { enlarge(shot, zoom) };
     clean(&mut big, 14 * zoom);
     let dots = CryptographicBuffer::CreateFromByteArray(&big.light)?;
     let picture = SoftwareBitmap::CreateCopyFromBuffer(&dots, BitmapPixelFormat::Gray8, big.width as i32, big.height as i32)?;

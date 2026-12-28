@@ -180,7 +180,7 @@ fn three(text: &str, decimals: usize) -> Option<Vec3> {
     let mut t: Vec<char> = text
         .chars()
         .map(|c| match c {
-            'e' | 'E' | 'o' | 'O' | 'ø' | 'Ø' | 'Q' => '0', // a slashed zero often comes out as e or ø
+            'e' | 'E' | 'o' | 'O' | 'ø' | 'Ø' | 'Q' | 'a' => '0', // a slashed zero often comes out as e, a or ø
             'l' | 'I' | '|' | '!' | 'ł' => '1',
             's' | 'S' => '5',
             'B' => '8',
