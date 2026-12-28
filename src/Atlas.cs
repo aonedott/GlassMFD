@@ -49,6 +49,8 @@ class Atlas
 {
     public readonly List<Body> Bodies = new List<Body>();
     public readonly List<Place> Places = new List<Place>();
+    // By system and id, and by system and name. A name many places share, such as "Rock cave", says nothing about where it is, so it finds null.
+    readonly Dictionary<string, Place> ids = new Dictionary<string, Place>(StringComparer.OrdinalIgnoreCase), names = new Dictionary<string, Place>();
 
     public static byte[] Raw()
     {
@@ -64,6 +66,11 @@ class Atlas
             Bodies.Add(new Body { Id = (string)b[0], Name = (string)b[1], Kind = (string)b[2], System = (string)b[3], Pos = Point(b, 5), Radius = N(b[8]), Grid = N(b[9]), SpinHours = N(b[10]), Offset = b[11] == null ? (double?)null : N(b[11]) });
         foreach (System.Collections.ArrayList p in (System.Collections.ArrayList)all["places"])
             Places.Add(new Place { Id = (string)p[0], Name = (string)p[1], Kind = (string)p[2], System = (string)p[3], Body = p[4] == null ? null : Find((string)p[4]), Pos = Point(p, 5) });
+        foreach (var p in Places)
+        {
+            if (p.Id != "") ids[p.System + "|" + p.Id] = p;
+            string n = p.System + "|" + Plain(p.Name); names[n] = names.ContainsKey(n) ? null : p;
+        }
     }
 
     static double N(object o) { return Convert.ToDouble(o, CultureInfo.InvariantCulture); }
@@ -78,9 +85,9 @@ class Atlas
     }
     public Place FindPlace(string system, string id, string name)
     {
-        string n = Plain(name);
-        return Places.Find(delegate(Place p) { return p.System == system && p.Id != "" && p.Id.Equals(id, StringComparison.OrdinalIgnoreCase); })
-            ?? (n == "" ? null : Places.Find(delegate(Place p) { return p.System == system && Plain(p.Name) == n; }));
+        Place p;
+        if (!string.IsNullOrEmpty(id) && ids.TryGetValue(system + "|" + id, out p)) return p;
+        string n = Plain(name); return n != "" && names.TryGetValue(system + "|" + n, out p) ? p : null;
     }
     // The body whose turning zone holds a point.
     public Body Around(string system, Vec at)

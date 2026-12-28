@@ -95,7 +95,7 @@ dialog::backdrop{background:#000a}
 dialog form{display:grid;gap:18px}
 dialog h1{font-size:22px;font-weight:600}
 label{display:grid;gap:6px} label small,.hint{color:var(--dim);font-size:14px}
-input[type=password],input[type=text],select{height:48px;width:100%;border-radius:8px;border:1px solid var(--edge);background:var(--hull);padding:0 12px}
+input[type=password],input[type=text],input[type=search],select{height:48px;width:100%;border-radius:8px;border:1px solid var(--edge);background:var(--hull);padding:0 12px}
 label.check{grid-template-columns:28px 1fr;align-items:start;gap:10px}
 label.check input{width:24px;height:24px;accent-color:var(--accent)}
 #code,#pairCode{font-size:30px;letter-spacing:.12em;text-transform:uppercase}
@@ -145,9 +145,13 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .map[data-how=exact] .fix b{color:var(--accent)} .map:is([data-how=estimate],[data-how=jump],[data-how=place]) .fix b{color:var(--caution)}
 .sky{position:relative;height:clamp(240px,46vh,560px);background:var(--hull);border:1px solid var(--edge);overflow:hidden} .sky canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .zoom{position:absolute;right:8px;bottom:8px;display:grid;gap:6px} .zoom button{width:46px;height:46px;border:1px solid var(--edge);background:var(--key);font-size:24px;line-height:1}
-.map .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px} .map .acts .key{grid-column:1/-1} .map .acts>*{min-width:0;min-height:50px;padding:4px 8px} .map .acts .key small{display:none} .map .acts .key:not(:disabled){border-color:var(--accent)}
+.map .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px} .map .acts :is(.key,.wide){grid-column:1/-1} .map .acts>*{min-width:0;min-height:50px;padding:4px 8px} .map .acts .key small{display:none} .map .acts .key:not(:disabled){border-color:var(--accent)}
 .target{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap} .target:empty{display:none} .target b{display:block;font-size:18px;font-weight:600} .target span{color:var(--dim);font-size:14px} .target .act{margin-left:auto}
 .near .row{width:100%;min-height:44px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;text-align:left} .near .row span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis} .map h2:empty{display:none}
+.about,.find{display:grid;gap:10px} .about:empty,.find[hidden]{display:none} .about h2,.find h2{margin:4px 0 0} .about p{margin:0} .about .rows{grid-template-columns:minmax(0,1fr)} .about .row span{white-space:normal} .about div.row span:last-child{text-align:right;flex:0 1 auto;max-width:66%} .about div.row span:first-child{flex:none;max-width:60%}
+.about button.row,.find button.row{width:100%;min-height:44px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;border-color:var(--key);text-align:left} .about button.row span:first-child{min-width:0} .row small{display:block;color:var(--dim)}
+.about [aria-expanded] span:first-child::before{content:"+";display:inline-block;width:1.1em;color:var(--accent)} .about [aria-expanded=true] span:first-child::before{content:"\2212"} .fold{padding-left:1.1em}
+.find input{-webkit-appearance:none;appearance:none} .chips{display:flex;flex-wrap:wrap;gap:6px} .chips .act{min-height:44px;padding:4px 12px} .chips .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
 
 .log{display:grid;gap:14px;container-type:inline-size} .log .stack{min-width:0} .log .pairs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))} .log .rows{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))} .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} .seg .act{min-height:46px;padding:0 4px} .seg .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
 .take{color:var(--dim)} .take b{font-size:clamp(28px,11cqi,54px);line-height:1.1;font-weight:600;color:var(--accent);margin-right:4px} .date{color:var(--text)}
@@ -947,7 +951,10 @@ const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const turn = ([x, y, z], deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c, z] };
 // Star-centred position of anything on the map. Without the body's turn, the body's middle has to do.
 const spot = t => { if (!t.body) return t.at; const a = S.position?.turned?.[t.body.id]; return a == null ? t.body.at : turn(t.at, a).map((v, i) => v + t.body.at[i]) };
-const KINDS = { star: 'Star', planet: 'Planet', moon: 'Moon', station: 'Station', city: 'City', jump: 'Jump point', cluster: 'Asteroid cluster', outpost: 'Outpost', comm: 'Comm array', hab: 'Homestead', security: 'Security post', science: 'Research site', mining: 'Mining site', farm: 'Farm', compound: 'Compound', guildhall: 'Guild hall', logistics: 'Depot', poi: 'Landmark', bunker: 'Bunker' };
+const KINDS = { star: 'Star', planet: 'Planet', moon: 'Moon', station: 'Station', city: 'City', jump: 'Jump point', cluster: 'Asteroid cluster', outpost: 'Outpost', comm: 'Comm array', hab: 'Homestead', security: 'Security post', science: 'Research site', mining: 'Mining site', farm: 'Farm', compound: 'Compound', guildhall: 'Guild hall', logistics: 'Depot', poi: 'Landmark', bunker: 'Bunker', cave: 'Cave', derelict: 'Derelict', camp: 'Campsite', probe: 'Probe', meteorite: 'Meteorite site', survey: 'Survey site', cache: 'Outlaw stash', construction: 'Construction site', terraformer: 'Terraformer', graveyard: 'Ship graveyard', lagrange: 'Lagrange point' };
+// Sites there are hundreds of: tiny dots until you zoom in.
+const FAR = new Set(['cluster', 'mining', 'derelict', 'lagrange']); // in open space these show once you zoom in
+const SMALL = new Set(['cave', 'camp', 'probe', 'meteorite', 'survey', 'cache', 'construction', 'terraformer', 'graveyard', 'derelict']);
 const since = s => s < 60 ? num(s) + ' s' : s < 3600 ? num(s / 60) + ' min' : num(s / 3600) + ' h';
 
 function mapStatus(p) {
@@ -960,25 +967,116 @@ function mapStatus(p) {
   return ['Area only', `The game says ${here}. Your exact spot isn't known.`];
 }
 
+/* ---------- star map guide ---------- */
+// guide.json, made by tools/guide.py, has the facts, services and shops. What it doesn't have is shown as not known.
+let GUIDE;
+const guide = () => GUIDE ||= fetch('guide.json').then(r => { if (!r.ok) throw 0; return r.json() }).catch(() => { GUIDE = null });
+const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+const SEEK = [['Refinery', ['Refinery']], ['Medical', ['Clinic', 'Hospital']], ['Repair and refuel', ['Repair, refuel and rearm', 'Repair', 'Refuel']], ['Cargo elevator', ['Freight elevator', 'Loading dock']], ['Large pads', ['Landing Pad L', 'Landing Pad XL']], ['Ships for sale', ['Ships for sale', 'Ships for sale and rent']], ['Ship rental', ['Ship rental', 'Ships for sale and rent']], ['Ship parts', ['Ship parts and weapons']], ['Weapons', ['Personal weapons']], ['Armor', ['Armor']], ['Clothing', ['Clothing']], ['Food', ['Food']]];
+
+// data: the map; pick: shows a place on it; from: the player's star-centred position, if known
+function mountGuide(about, find, { data, pick, from }) {
+  const [input, chips, hits] = find.children, many = new Map(); let G, now = null, titled, drawn = 0, open = new Set(), seek = null, good = null, last, lastHits;
+  for (const t of data.all) many.set(t.sys + t.name, (many.get(t.sys + t.name) || 0) + 1);
+  const row = (name, right, small) => `<div class="row"><span>${esc(name)}</span><span>${esc(right)}${small ? `<small>${esc(small)}</small>` : ''}</span></div>`;
+  const link = (t, right, small) => `<button class="row" data-pick="${data.all.indexOf(t)}"><span>${esc(t.name)}${small ? `<small>${esc(small)}</small>` : ''}</span><span>${esc(right)}</span></button>`;
+  const fold = (key, name, right, inside) => `<button class="row" data-fold="${esc(key)}" aria-expanded="${open.has(key)}"><span>${esc(name)}</span><span>${esc(right)}</span></button>` + (open.has(key) ? `<div class="fold">${inside()}</div>` : '');
+  const angle = (v, a, b) => num(Math.abs(v), 1) + '\u00b0 ' + (v < 0 ? b : a);
+  const coords = t => { const [x, y, z] = t.at; return angle(Math.asin(z / Math.hypot(x, y, z)) * 180 / Math.PI, 'N', 'S') + ', ' + angle(Math.atan2(y, x) * 180 / Math.PI, 'E', 'W') };
+  const away = t => { const p = from(); return p && t.sys === S.position.system ? gap(p, spot(t)) : null };
+  const near = l => l.map(t => [t, away(t)]).sort((a, b) => (a[1] ?? 1e99) - (b[1] ?? 1e99) || a[0].name.localeCompare(b[0].name));
+  // Many small sites share a name, so those show where they are.
+  const line = ([t, d]) => link(t, d != null ? dist(d) : t.body ? '' : KINDS[t.kind] || '', t.body && many.get(t.sys + t.name) > 1 ? coords(t) : '');
+  const price = v => num(v) + '\u00a0aUEC';
+  const offered = t => { const f = G.places[t.id] || {}; return [...(f.has || []).map(i => G.services[i]), ...(f.told || [])] };
+
+  function listed(places) {
+    const by = new Map(); for (const t of places) by.set(t.kind, [...(by.get(t.kind) || []), t]);
+    return Object.keys(KINDS).filter(k => by.has(k)).map(k => fold('k' + k, KINDS[k], num(by.get(k).length), () => near(by.get(k)).map(line).join(''))).join('');
+  }
+  function bodyHtml(b) {
+    const f = G.bodies[b.id] || {}, e = S.actor?.environment, here = S.position?.body === b.id && e, places = b.kind === 'star' ? data.places.filter(t => t.sys === b.sys && !t.body) : data.places.filter(t => t.body === b), moons = data.bodies.filter(t => b.kind === 'star' ? t.sys === b.sys && t.kind === 'planet' : t.parent === b.id);
+    const ores = [['ship', 'Mined by ship'], ['roc', 'Mined by vehicle'], ['hand', 'Mined by hand']].filter(([k]) => f[k]).map(([k, n]) => fold(k, n, f[k].length + (f[k].length === 1 ? ' ore' : ' ores'), () => f[k].map(([o, tier]) => row(o, tier)).join(''))).join('');
+    return (f.text ? `<p>${esc(f.text)}</p>` : '') + (b.kind === 'star' ? '' : '<div class="rows">' + (here ? row('Where you are now', num(e.external_temperature) + ' \u00b0C', e.breathable_atmosphere ? 'Breathable air' : 'Air not safe to breathe') : '') +
+      row('Air', f.air || 'Not known') + (f.law ? row('Owner', f.law) : '') + (f.g ? row('Gravity', num(f.g, 2) + ' g') : '') + (f.bar ? row('Air pressure', num(f.bar, 2) + ' bar') : '') + (f.temp != null ? row('Base temperature', num(f.temp) + ' \u00b0C', 'Changes with height and time of day') : '') +
+      (f.day ? row('Day length', num(f.day, 1) + ' hours') : '') + row('Radius', num(b.r / 1000) + ' km') + (f.sky ? row('Atmosphere up to', dist(f.sky)) : '') + (f.qt ? row('Quantum travel from', dist(f.qt) + ' up') : '') + (f.plants ? row('Plants to gather', f.plants.join(', ')) : '') + '</div>') +
+      (f.regions ? `<p class="hint">Regions: ${esc(f.regions.join(', '))}</p>` : '') + (ores ? `<h2>Mining</h2><div>${ores}</div>` : '') +
+      (moons.length ? `<h2>${b.kind === 'star' ? 'Planets' : 'Around it'}</h2><div>${moons.map(t => link(t, KINDS[t.kind])).join('')}</div>` : '') + (b.kind === 'star' ? `<h2>Other systems</h2><div>${data.bodies.filter(t => t.kind === 'star' && t !== b).map(t => link(t, 'Star system')).join('')}</div>` : '') + (places.length ? `<h2>Places</h2><div>${listed(places)}</div>` : '');
+  }
+  function goods(list, key) {
+    const by = new Map(); for (let i = 0; i < list.length; i += 3) { const g = G.groups[G.goodGroup[list[i]]]; by.set(g, [...(by.get(g) || []), [G.goods[list[i]], list[i + 1], list[i + 2]]]) }
+    const show = l => l.sort((a, b) => a[0].localeCompare(b[0])).map(([n, buy, sell]) => row(n, buy ? price(buy) : 'Sell for ' + price(sell), buy && sell ? 'Sell for ' + price(sell) : '')).join('');
+    return by.size === 1 ? `<p class="hint">${esc([...by.keys()][0])}</p>` + show([...by.values()][0]) : [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([g, l]) => fold(key + g, g, num(l.length), () => show(l))).join('');
+  }
+  function placeHtml(t) {
+    const f = G.places[t.id] || {}, all = offered(t), sizes = w => SIZES.filter(s => all.includes(w + ' ' + s)).join(', '), pads = sizes('Landing Pad') || f.pads?.join(', '), hangars = sizes('Hangar'), rest = all.filter(n => !/^(Landing Pad|Hangar) /.test(n)), shops = G.shops[t.id] || [], small = SMALL.has(t.kind);
+    const sun = t.body && S.position?.turned?.[t.body.id], day = sun == null ? null : (([x, y, z]) => x * t.at[0] + y * t.at[1] + z * t.at[2] > 0)(turn(t.body.at.map(v => -v), -sun));
+    return (f.note ? `<p>${esc(f.note)}</p>` : '') + '<div class="rows">' + (f.type ? row('Type', f.type) : '') + (f.by ? row('Held by', f.by) : '') + (f.law ? row('Law', f.law) : '') +
+      (pads || !small ? row('Landing pads', pads || (f.pad ? 'Up to ' + f.pad + ' m' : 'Not known'), f.pads ? sizes('Landing Pad') ? 'Players report ' + f.pads.join(', ') : 'Reported by players' : '') : '') + (hangars ? row('Hangars', hangars) : '') + (rest.length || !small ? row('Services', rest.join(', ') || 'Not known') : '') +
+      (f.safe ? row('Armistice zone', 'Weapons are off') : '') + (f.jam ? row('Quantum jammer', 'Yes') : '') + (t.body && t.kind !== 'station' ? row('Coordinates', coords(t)) : '') + (day == null ? '' : row('Light right now', day ? 'Day' : 'Night')) + '</div>' +
+      (shops.length ? `<h2>Shops</h2><div>${shops.map(([n, when, l], i) => fold('s' + i, n, num(l.length / 3) + (l.length === 3 ? ' item' : ' items'), () => goods(l, 's' + i) + `<p class="hint">Last report ${when}</p>`)).join('')}</div>` : small ? '' : '<p class="hint">No shops are listed here.</p>');
+  }
+  const source = () => `<p class="hint">From the files of Alpha ${esc(G.build.split('.').slice(0, 2).join('.'))}. Shops and prices were reported by players to UEX, as of ${G.prices}, and can differ in the game.</p>`;
+  function draw() {
+    if (!G) return; drawn = Date.now(); const t = now, html = !t || !find.hidden ? '' : (titled ? `<h2>${t.kind === 'star' ? esc(t.name) + ' system' : esc(t.name)}</h2>` : '') + (t.grid ? bodyHtml(t) : placeHtml(t)) + source();
+    if (html !== last) about.innerHTML = last = html;
+  }
+
+  function results() {
+    if (!G) return ''; const q = input.value.trim().toLowerCase();
+    if (good != null) {
+      const l = []; for (const [id, shops] of Object.entries(G.shops)) { const t = data.places.find(p => p.id === id); if (t) for (const [n, , g] of shops) for (let i = 0; i < g.length; i += 3) if (g[i] === good) l.push([t, n, g[i + 1], g[i + 2]]) }
+      const side = (title, k, sort) => { const r = l.filter(o => o[k]).sort(sort); return r.length ? `<h2>${title}</h2>` + r.map(o => { const d = away(o[0]); return link(o[0], price(o[k]), [o[1] === o[0].name ? '' : o[1], o[0].body?.name || o[0].sys, d == null ? '' : dist(d)].filter(Boolean).join(', ')) }).join('') : '' };
+      return `<button class="act" data-back>Back</button><p><b>${esc(G.goods[good])}</b><br><span class="hint">${esc(G.groups[G.goodGroup[good]])}</span></p>` + side('Where to buy it', 2, (a, b) => a[2] - b[2]) + side('Where to sell it', 3, (a, b) => b[3] - a[3]) + source();
+    }
+    if (seek != null) { const l = near(data.places.filter(t => offered(t).some(n => SEEK[seek][1].includes(n)))); return l.slice(0, 60).map(([t, d]) => link(t, d != null ? dist(d) : KINDS[t.kind], t.body?.name || t.sys)).join('') || '<p class="empty">Nothing is listed.</p>' }
+    if (q.length < 2) return '';
+    const rank = n => { n = n.toLowerCase(); return n.startsWith(q) ? 0 : n.includes(' ' + q) ? 1 : n.includes(q) ? 2 : 9 };
+    const places = data.all.map(t => [t, rank(t.name)]).filter(r => r[1] < 9).sort((a, b) => a[1] - b[1] || SMALL.has(a[0].kind) - SMALL.has(b[0].kind) || a[0].name.localeCompare(b[0].name)).slice(0, 25);
+    const things = G.goods.map((n, i) => [i, rank(n)]).filter(r => r[1] < 9).sort((a, b) => a[1] - b[1] || G.goods[a[0]].localeCompare(G.goods[b[0]])).slice(0, 25);
+    return (places.length ? '<h2>Places</h2>' + places.map(([t]) => link(t, KINDS[t.kind], t.body?.name || t.sys)).join('') : '') + (things.length ? '<h2>Things to buy or sell</h2>' + things.map(([i]) => `<button class="row" data-good="${i}"><span>${esc(G.goods[i])}</span><span>${esc(G.groups[G.goodGroup[i]])}</span></button>`).join('') : '') || '<p class="empty">Nothing found.</p>';
+  }
+  const search = () => { [...chips.children].forEach((c, i) => c.setAttribute('aria-pressed', i === seek)); const h = results(); if (h !== lastHits) hits.innerHTML = lastHits = h };
+  chips.innerHTML = SEEK.map(([n], i) => `<button class="act" data-seek="${i}">${n}</button>`).join('');
+  input.oninput = () => { seek = good = null; search() };
+  const click = e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.fold != null) { open.has(d.fold) ? open.delete(d.fold) : open.add(d.fold); draw() }
+    else if (d.pick != null) { find.hidden = true; pick(data.all[d.pick]) }
+    else if (d.good != null) { good = +d.good; search() }
+    else if (d.back != null) { good = null; search() }
+    else if (d.seek != null) { seek = seek === +d.seek ? null : +d.seek; good = null; input.value = ''; search() }
+  };
+  about.onclick = find.onclick = click;
+  guide().then(g => { if (!(G = g)) { about.innerHTML = '<p class="hint">The guide couldn\u2019t load. Open this page again to retry.</p>'; return } draw(); search() });
+  return {
+    // titled: nothing else on the page says which place this is
+    show(t, name) { const same = t === now && name === titled; if (same && Date.now() - drawn < 2000) return; if (t !== now) open = new Set(); now = t; titled = name; draw() },
+    find() { find.hidden = !find.hidden; if (!find.hidden) search(); draw(); return !find.hidden },
+  };
+}
+
 function mountMap(m) {
   const box = document.createElement('div'); box.className = 'map';
   box.innerHTML = `<div class="fix" role="status"><b></b><span></span></div>
 <div class="sky"><canvas data-drag role="img" aria-label="Star map"></canvas><div class="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">&minus;</button></div></div>
-<div class="acts"><button class="act">Whole system</button><button class="act">Follow me</button></div>
-<div class="target"></div><div class="off stack"></div><h2></h2><div class="near"></div>`;
-  const q = s => box.querySelector(s), [state, detail] = q('.fix').children, canvas = q('canvas'), target = q('.target'), off = q('.off'), near = q('.near'), title = q('h2'), [whole, mine] = q('.acts').children;
+<div class="acts"><button class="act">Whole system</button><button class="act">Follow me</button><button class="act wide" aria-expanded="false">Find a place or a shop</button></div>
+<div class="find" hidden><input type="search" aria-label="Find a place or something to buy" placeholder="Place, planet, or something to buy" autocomplete="off" spellcheck="false"><div class="chips"></div><div class="hits"></div></div>
+<div class="target"></div><div class="about"></div><div class="off stack"></div><h2></h2><div class="near"></div>`;
+  const q = s => box.querySelector(s), [state, detail] = q('.fix').children, canvas = q('canvas'), target = q('.target'), off = q('.off'), near = q('.near'), title = q('h2'), [whole, mine, seeker] = q('.acts').children;
   const locate = makeKey(go('Show my location', 'show_location')); q('.acts').prepend(locate);
   // The hub can type the command but only the game can answer it, so say when no coordinates came back.
   locate.addEventListener('click', () => setTimeout(() => { const p = S.position; if (canvas.isConnected && !$('note').classList.contains('show') && !(p?.read_by === 'command' && p.read_age < 8)) note("No coordinates came back. Check the game's chat.") }, 5000)); m.keys.push(locate);
   // view: a body id, or null for the star system; mid: what is in the middle, in metres; scale: pixels a metre; look: the camera's turn and height over the system, in radians
   let data, view = null, mid = [0, 0, 0], look = [0, .6], scale = 0, follow = true, picked = null, drawn = [], size = 0, nearAt = 0, nearHtml, offShown;
-  const sys = () => S.position?.system || 'Stanton';
+  let other = null; // a star system you look at without being there
+  const sys = () => other || S.position?.system || 'Stanton';
   const body = () => view && data.by.get(view);
   let shownSys;
 
   const fit = () => {
     const b = body(), c = canvas.getBoundingClientRect(), half = (b ? Math.min(c.width, c.height) : Math.min(c.width, c.height / Math.max(.35, Math.sin(look[1])))) / 2 || 100;
-    scale = b ? half * .86 / b.r : half * .9 / Math.max(...data.all.filter(t => t.sys === sys() && t.kind !== 'cluster' && !t.body).map(t => Math.hypot(t.at[0], t.at[1])), 1);
+    scale = b ? half * .86 / b.r : half * .9 / Math.max(...data.all.filter(t => t.sys === sys() && !FAR.has(t.kind) && !t.body).map(t => Math.hypot(t.at[0], t.at[1])), 1);
     mid = [0, 0, 0];
   };
   const open = (id, keep) => { view = id; follow = !!keep; fit(); draw() };
@@ -1005,7 +1103,7 @@ function mountMap(m) {
     const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim(), accent = color('--accent'), dim = color('--dim'), text = color('--text'), edge = color('--edge'), key = color('--key'), hull = color('--hull');
     const c = canvas.getContext('2d'), p = S.position; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
     c.font = '500 13px ' + getComputedStyle(box).fontFamily; c.textBaseline = 'middle';
-    const labels = []; drawn = [];
+    const labels = [], close = view && scale > fitted() * 2.5; drawn = [];
     const label = (t, x, y, r, col) => {
       const wide = c.measureText(t.name).width, free = l => l > 2 && l + wide < w - 2 && !labels.some(b => l < b[2] + 4 && l + wide > b[0] - 4 && y - 8 < b[3] && y + 8 > b[1]);
       const l = [x + r + 5, x - r - 5 - wide].find(free); if (l == null) return;
@@ -1014,6 +1112,7 @@ function mountMap(m) {
     const dot = (t, x, y) => {
       if (x < -20 || y < -20 || x > w + 20 || y > h + 20) return;
       drawn.push([t, x, y]); const big = t.kind === 'city' || t.kind === 'station' || t.kind === 'jump', r = big ? 4 : 2.5;
+      if (SMALL.has(t.kind) && t !== picked && !close) { drawn.pop(); c.fillStyle = dim; c.fillRect(x - 1, y - 1, 2, 2); return }
       c.fillStyle = t === picked ? text : big ? accent : dim; c.beginPath();
       if (t.kind === 'jump') { c.arc(x, y, 5, 0, 7); c.lineWidth = 2; c.strokeStyle = c.fillStyle; c.stroke() } else { c.rect(x - r, y - r, r * 2, r * 2); c.lineWidth = 2; c.strokeStyle = hull; c.stroke(); c.fill() }
       if (t === picked) { c.strokeStyle = text; c.lineWidth = 2; c.strokeRect(x - 9, y - 9, 18, 18) }
@@ -1039,18 +1138,18 @@ function mountMap(m) {
       for (let l = -180; l < 180; l += 30) line(i => at(l * R, (i * 180 - 90) * R));
       for (let t = -60; t <= 60; t += 30) line(i => at((i * 360 - 180) * R, t * R));
       const seen = data.places.filter(t => t.body === b).map(t => [t, globe(lift(t.at, b.r))]).filter(([t, g]) => g[2] > 0 || Math.hypot(g[0], g[1]) > b.r);
-      const rank = t => t === picked ? 0 : t.kind === 'city' ? 1 : t.kind === 'station' ? 2 : 3;
+      const rank = t => t === picked ? 0 : t.kind === 'city' ? 1 : t.kind === 'station' ? 2 : SMALL.has(t.kind) ? 4 : 3;
       seen.sort((a, z) => rank(a[0]) - rank(z[0]) || z[1][2] - a[1][2]);
       for (const [t, g] of seen) dot(t, X(g[0]), h / 2 + g[1] * scale);
       if (p?.local && p.body === b.id) { const g = globe(lift(p.local, b.r)); if (g[2] > 0 || Math.hypot(g[0], g[1]) > b.r) me(X(g[0]), h / 2 + g[1] * scale, I()?.heading, p.how === 'exact' ? 0 : p.error * scale) }
       for (const [t, x, y] of drawn) label(t, x, y, t === picked ? 10 : 5, t === picked || rank(t) < 3 || solid ? text : dim);
     } else {
-      if (follow && p?.at && scale > fitted() * 1.01) mid = p.at.slice();
+      if (follow && !other && p?.at && scale > fitted() * 1.01) mid = p.at.slice();
       const m = over(), project = v => { const [x, y, z] = by(m, v.map((n, i) => n - mid[i])); return [w / 2 + x * scale, h / 2 - y * scale, z] };
       const all = data.bodies.filter(t => t.sys === sys()), far = fitted();
       c.strokeStyle = edge; c.lineWidth = 1;
       for (const t of all) if (t.kind === 'planet') { const r = Math.hypot(t.at[0], t.at[1]); if (r * scale < 6000) { c.beginPath(); for (let i = 0; i <= 120; i++) { const a = i * Math.PI / 60, [x, y] = project([r * Math.cos(a), r * Math.sin(a), 0]); i ? c.lineTo(x, y) : c.moveTo(x, y) } c.stroke() } }
-      const things = data.places.filter(t => t.sys === sys() && !t.body && (t.kind !== 'cluster' || scale > far * 6 || t === picked));
+      const things = data.places.filter(t => t.sys === sys() && !t.body && (!FAR.has(t.kind) || scale > far * 6 || t === picked));
       for (const [t, [x, y]] of [...things, ...all].map(t => [t, project(t.at)]).sort((a, z) => a[1][2] - z[1][2])) {
         if (!t.grid) { dot(t, x, y); continue }
         const parent = t.parent && data.by.get(t.parent); if (parent && gap(t.at, parent.at) * scale < 26 && t !== picked) continue;
@@ -1063,7 +1162,7 @@ function mountMap(m) {
         }
         if (t === picked) { c.strokeStyle = text; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 5, 0, 7); c.stroke() }
       }
-      if (p?.at) { const [x, y] = project(p.at); me(x, y, null, p.how === 'exact' ? 0 : p.error * scale) }
+      if (other) {} else if (p?.at) { const [x, y] = project(p.at); me(x, y, null, p.how === 'exact' ? 0 : p.error * scale) }
       else if (p?.body && data.by.has(p.body)) { const t = data.by.get(p.body), [x, y] = project(t.at); c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeStyle = text; c.beginPath(); c.arc(x, y, Math.max(18, t.r * scale + 6), 0, 7); c.stroke(); c.setLineDash([]) }
       const rank = t => t === picked ? 0 : ['planet', 'star', 'jump', 'moon', 'station'].indexOf(t.kind) + 1 || 9;
       for (const [t, x, y, r = 5] of [...drawn].sort((a, z) => rank(a[0]) - rank(z[0]))) if (x > 0 && y > 0 && x < w && y < h && (rank(t) < 3 || scale > fitted() * 2.5)) label(t, x, y, Math.min(r, 60), rank(t) < 3 ? text : dim);
@@ -1077,12 +1176,15 @@ function mountMap(m) {
   const pick = t => {
     picked = t; const b = t && (t.body || t);
     if (t) {
+      const was = sys(); other = t.sys === S.position?.system ? null : t.sys; if (was !== sys() && !view) { follow = false; fit() }
       if (t.body) { view = b.id; follow = false; fit(); face = lonlat(t.at) }
       else if (view) { view = null; follow = false; fit() }
     }
     showTarget(); draw();
   };
+  let info; seeker.onclick = () => { if (info) seeker.setAttribute('aria-expanded', info.find()) };
   function showTarget() {
+    info?.show(picked || body() || data.bodies.find(b => b.kind === 'star' && b.sys === sys()), !picked);
     const p = S.position, t = picked, h = !t ? '' : `<div><b>${esc(t.name)}</b><span>${KINDS[t.kind] || ''}${t.body ? ' on ' + esc(t.body.name) : ''}</span></div>` + (p?.at && t.sys === p.system ? `<div><b>${p.how === 'exact' ? '' : 'About '}${dist(gap(p.at, spot(t)))}</b><span>straight line</span></div>` : '') + (t.kind === 'planet' || t.kind === 'moon' ? '<button class="act">Open</button>' : '');
     if (target.last === h) return; target.last = h; target.innerHTML = h; const o = target.querySelector('button'); if (o) o.onclick = () => { const id = picked.id; picked = null; open(id, S.position?.body === id); showTarget() };
   }
@@ -1114,14 +1216,14 @@ function mountMap(m) {
   canvas.addEventListener('pointerup', up(true)); canvas.addEventListener('pointercancel', up(false));
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY / 400)) }, { passive: false });
   const [zin, zout] = q('.zoom').children; zin.onclick = () => zoomBy(2); zout.onclick = () => zoomBy(.5);
-  whole.onclick = () => { if (data) open(null) };
-  const home = () => { const p = S.position; view = p?.local ? p.body : null; follow = true; fit(); draw() };
-  mine.onclick = () => { if (!data) return; if (!S.position?.at) return note("Your exact spot isn't known yet."); home() };
+  whole.onclick = () => { if (data) { picked = null; open(null); showTarget() } };
+  const home = () => { const p = S.position; other = null; view = p?.local ? p.body : null; follow = true; fit(); draw() };
+  mine.onclick = () => { if (!data) return; if (!S.position?.at) return note("Your exact spot isn't known yet."); picked = null; home(); showTarget() };
 
   function nearby() {
     const p = S.position, from = p?.at || (p?.body && data.by.get(p.body)?.at); if (!from) { title.textContent = ''; near.replaceChildren(); return }
     const named = !p.at, b = named && data.by.get(p.body);
-    const list = data.all.filter(t => t.sys === p.system && t.kind !== 'cluster' && t.kind !== 'star' && (!named || t.body === b)).map(t => [t, gap(from, spot(t))]).sort((a, z) => named ? a[0].name.localeCompare(z[0].name) : a[1] - z[1]).slice(0, 12);
+    const list = data.all.filter(t => t.sys === p.system && t.kind !== 'cluster' && t.kind !== 'lagrange' && t.kind !== 'star' && (!named || t.body === b)).map(t => [t, gap(from, spot(t))]).sort((a, z) => named ? a[0].name.localeCompare(z[0].name) : a[1] - z[1]).slice(0, 12);
     title.textContent = !list.length ? '' : named ? 'On ' + b.name : p.how === 'exact' ? 'Nearest places' : 'Nearest places, by the estimate';
     const h = list.map(([t, d]) => `<button class="row"><span>${esc(t.name)}</span><span>${named ? KINDS[t.kind] || '' : dist(d)}</span></button>`).join('');
     if (h === nearHtml) return; nearHtml = h; near.innerHTML = h; [...near.children].forEach((e, i) => e.onclick = () => { pick(list[i][0]); m.view.scrollTop = 0 });
@@ -1138,7 +1240,7 @@ function mountMap(m) {
 
   m.view.append(box);
   detail.textContent = 'Loading the map';
-  chart().then(d => { if (!d) { detail.textContent = "Couldn't load the map. Open this page again to retry."; return } data = d; m.map = { open, pick, get data() { return data }, get view() { return view } }; tick(true) });
+  chart().then(d => { if (!d) { detail.textContent = "Couldn't load the map. Open this page again to retry."; return } data = d; info = mountGuide(q('.about'), q('.find'), { data, pick: t => { seeker.setAttribute('aria-expanded', false); if (t.grid) { pick(t); picked = null; open(t.kind === 'star' ? null : t.id, S.position?.body === t.id); showTarget() } else pick(t); m.view.scrollTop = 0 }, from: () => S.position?.at }); m.map = { open, pick, get data() { return data }, get view() { return view } }; tick(true) });
   let waiting = 0; const soon = () => { waiting ||= requestAnimationFrame(() => { waiting = 0; draw() }) };
   const again = () => canvas.isConnected ? draw() : balls.wake.delete(again); balls.wake.add(again);
   let drew = 0, shown;

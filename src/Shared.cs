@@ -103,7 +103,7 @@ static class Web
         s.Write(b, 0, b.Length); s.Flush();
     }
 
-    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Rocks = Load("mining.js"), Alarms = Load("warnings.js"), Chart = Load("map.json");
+    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Rocks = Load("mining.js"), Alarms = Load("warnings.js"), Chart = Load("map.json"), Guide = Load("guide.json");
     static byte[] Load(string name)
     {
         using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
@@ -120,6 +120,7 @@ static class Web
         else if (r.Route == "GET /warnings.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Alarms);
         else if (r.Route == "GET /mining.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Rocks);
         else if (r.Route == "GET /map.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Chart);
+        else if (r.Route == "GET /guide.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Guide);
         else if (r.Route.StartsWith("GET /planets/", StringComparison.Ordinal))
         {
             // Only names built into the program exist, so a made-up path finds nothing.
