@@ -188,12 +188,13 @@ fn drawn(game: HWND, seen: &dyn Fn() -> Vec<i64>, link: Arc<GameLink>, settings:
     let place = || glass::small().last().copied().unwrap_or_default();
     let a = place();
     let scale = |n: i32| (n as f32 * zoom(a)) as i32;
-    // Which keys are in sight depends on the height of the screen, so any that switches something will do.
+    // The window is as large as the last one was, so its keys can be out of sight at first. Any that switches something will do.
     let switches = || {
         let s = serde_json::from_str::<Value>(&link.text()).unwrap()["vehicle"]["state"].clone();
         [&s["lights_enabled"], &s["power"], &s["master_mode"]].map(Value::clone)
     };
     let before = switches();
+    stroke((a.x + a.w / 2, a.y + a.h * 3 / 4), (a.x + a.w / 2, a.y + a.h / 4), 10);
     let keys = (50..=a.h / 2).step_by(35).flat_map(|y| [1, 3, 5, 7, 9, 11].map(|x| (a.x + a.w * x / 12, a.y + a.h - scale(20) - y)));
     let found = keys.into_iter().any(|(x, y)| {
         tap(x, y);
