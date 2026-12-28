@@ -81,19 +81,45 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
 | QTM Quantum | Spool, calibration, destination, time left | Setting a route |
 | MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
-| MINE Mining | Mining mode, laser type, modules, jettison | Laser power, rock and cargo readings |
+| MINE Mining | Ship, vehicle and hand mining, each with its own buttons, the rocks found where you are, and a scan signature lookup: see [Mining](#mining) | Laser power, rock and cargo readings; any control of the multi-tool |
 | SALV Salvage | Salvage mode, heads, modifiers, beam spacing | Beam output and cargo readings |
 | CREW Crew seat | Seat, role, operator modes, remote turrets | |
 | CHAR Character | Vitals, balance, tracked contract, mobiGlas | |
 | PERF Performance | Frame rate, video memory, server, connection (needs **Game Telemetry Debug Info** set to Yes in the game) | |
-| LOG Trip log | Distance, quantum trips, money in and out, arrivals | |
+| WARN Warnings | What is wrong right now and what was earlier, with buttons to silence and choose them | See [Warnings](#warnings) |
+| LOG Trip log | This trip and past ones: profit, money per hour, payments, time played, distance, ships; totals for 7 days, 30 days or all, see [Trip history](#trip-history) | What a payment was for |
 | ALL All actions | Every action the game offers right now | |
 
 Main power off, opening or unlocking doors, and jettisoning cargo need a press and hold.
 Eject, emergency exit and self-destruct are deliberately left out.
 
-The default style is modelled on the F7 Hornet Mk II's in-game screens as of Alpha 4.7: warning lamps above each
-display, page keys on the bezel, arrows either side of the page title. Pick **Plain** in Settings for the simpler one.
+## Styles
+
+Pick one under **Style** in Settings. It shows at once, and each device keeps its own.
+
+- **Anvil, F7 Hornet Mk II** is the default, modelled on that ship's in-game screens as of Alpha 4.7: warning lamps above each display, page keys on the bezel, arrows either side of the page title.
+- **Aegis, Argo, Crusader, Drake, Esperia and Vanduul, MISC and Mirai, Origin, RSI, Xi'an and Banu** keep that layout with their own colors and shapes. They are our own drawings after each maker's cockpits, not copies of the game's screens, and use no game artwork or logos.
+- **Plain** is the simplest.
+- **Match the ship I fly** changes the style when you board a ship from another maker. Smaller makers use the closest style: Tumbril uses Anvil's, Greycat uses Argo's, Consolidated Outland uses MISC's and Kruger uses RSI's. On foot, or in a ship it doesn't know, the last style stays.
+
+**Color** replaces a style's main color. **Automatic** gives it back.
+
+## Warnings
+
+When something needs you, a bar covers the ship's name, or the page name when one MFD fills the window. Serious ones are red in most styles and keep flashing, along with the edge of the screen. The rest are yellow in most styles and flash only at first.
+Tap the bar to silence it on every connected screen. What is still wrong stays as a small sign with a number; tap that to see the list.
+
+- **Combat:** missile, shields low or down, one shield side down, hull damage, taking hits, decoys or noise running out.
+- **Ship:** hydrogen and quantum fuel, failing systems, doors open in flight, boost used up (off until you turn it on).
+- **Flying:** ground ahead, something close, stall, landing gear still up, arriving from a quantum jump.
+- **You:** health, oxygen, body temperature, radiation, food and water, CrimeStat, a contract running out.
+
+Choose them in **Settings > Warnings and sounds** or on the WARN page. Each device keeps its own choices, and can change the levels at which some of them start.
+**Sound is off until you turn it on** for a device: tones, or tones and a voice. The tones are made by the page itself, not taken from the game, and only voices that are on the device are used.
+A phone or browser needs one tap on the page before it may play sound, and an iPhone's silent switch can mute it.
+
+Warnings only tell you something. They never press anything in the game, and they can only be as good as what it sends: there are no part-by-part damage, ammo or target readings.
+The rules are in `src/warnings.js`.
 
 ## Limits set by the game's API
 
@@ -152,6 +178,34 @@ There is no promise how Cloud Imperium Games treats them, so using them is your 
 Planets and moons spin, so after `/showlocation` the spot on the ground can be out by a few kilometers. A screen reading doesn't have that problem, and corrects it for that planet until you quit the hub.
 The map is from Alpha 5.0 (build in `src/map.json`), and a patch can move things. `tools/planets.py` draws the terrain maps in `src/planets`. Its data comes from StarOrg Lab and StarOrg Codex, under the MIT license: see [THIRD-PARTY.md](THIRD-PARTY.md).
 
+## Trip history
+
+The hub logs each trip while you play, also when no page is open, and shows it on the LOG page. **Trip history** on the waiting screen opens it without the game.
+
+- A trip starts when you spawn and ends once you have been out of the game for half an hour. Menus, loading screens and Arena Commander don't count as time played.
+- Profit is what your balance gained minus what it lost while the hub was watching. Money that came or went while the hub or the game was closed isn't counted.
+- Tap a payment to leave it out, such as a new ship or a gift, so that the profit and money per hour stay meaningful.
+- The game doesn't say what a payment was for. When the contract you track ends within 15 seconds of a payment, the log calls it the likely source.
+
+**Your data:** each trip is a small readable file in the `history` folder beside the hub, holding times, payments, ships, places, distance and deaths, but not your name. It is kept until you delete it.
+Your paired devices can look at it and leave payments out; nothing is sent anywhere else. In the hub's settings, turn off **Keep a trip history** or delete all trips. One trip can be deleted from its own page on the gaming PC.
+The demo uses made-up trips and never touches yours.
+
+## Mining
+
+The page has a mode for each kind of mining. **Auto** follows you: hand on foot, vehicle in a ground vehicle such as the ROC, ship otherwise. Tap a mode to stay on it.
+
+- **Ship:** mining and scanning mode, fracture or extract, the three modules and the permanent one, ping, scan, lights, gear, and jettison (press and hold).
+- **Vehicle:** the same without modules, gear and jettison.
+- **Hand:** health, oxygen, temperature, air, gravity and radiation, with flashlight, helmet, visor and inventory buttons.
+
+**Here** lists the rocks the game's files have for the planet, moon or belt you're at, most common first. Choose another place, or tap a rock to see everywhere it is found. The files put Lagrange points
+and some asteroid fields in groups without saying which is which, so the page can't tell which group you are in there.
+
+**Scan signature** turns the number a scan shows into the rock it can be. That a group of rocks shows the sum is how players know the scanner to behave; it isn't in the files.
+
+After a game patch, refresh `src/mining.js` with `tools/mining.py`. Its data comes from StarOrg Lab: see [THIRD-PARTY.md](THIRD-PARTY.md).
+
 ## Ship outlines
 
 The Shields page picks the outline by the class name the game sends, and covers 250 ships and vehicles, with similar versions sharing one.
@@ -160,11 +214,11 @@ A ship that isn't in the list yet shows its shield level instead. `src/ships.js`
 
 ## Changing it
 
-`build.cmd` rebuilds both programs with the compiler included in Windows. `test.cmd` runs the tests (one part contacts nghttp2.org).
+`build.cmd` rebuilds both programs with the compiler included in Windows. `test.cmd` runs the tests (one part contacts nghttp2.org), and `node tests/warnings.mjs` checks the warning rules.
 The pages are in `src/index.html`. The website is in `site/`: `node site/build.mjs` puts it together, with the same pages running on a pretend ship.
  If a game patch changes the API, update the field list in `src/Schema.cs`
 from the .proto files at https://github.com/cig-oss/starcitizen-sdk.
 
 `settings.json` (hub) and `companion.json` (companion) sit next to the programs. The passphrase, certificate key and
 companion token in them are encrypted for your Windows account, so pair again after moving to another PC.
-They hold your private data, so `.gitignore` keeps them out of the repository. Don't share them.
+They hold your private data, so `.gitignore` keeps them and the `history` folder out of the repository. Don't share them.

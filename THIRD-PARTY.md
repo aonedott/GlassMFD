@@ -8,8 +8,9 @@
 Shop goods, prices, and the services and pads marked as reported by players come from the [UEX](https://uexcorp.space) API, which UEX lets any project use. UEX is a community project and is not affiliated with Cloud Imperium Games. The descriptions are our own words.
 
 `src/planets` was drawn by `tools/planets.py` from the terrain heights, and average colors, in StarOrg Lab's `public/terrain` and `public/globe`. None of the game's pictures is included.
+`src/mining.js`, the rocks on the Mining page, was made by `tools/mining.py` from the mining part of StarOrg Lab's `public/map.json`.
 
-The places and the terrain are facts about the game, which belongs to Cloud Imperium Games. This is an unofficial fan project. Both projects use this license:
+The places, the terrain and the rocks are facts about the game, which belongs to Cloud Imperium Games. This is an unofficial fan project. Both projects use this license:
 
 ```
 MIT License
