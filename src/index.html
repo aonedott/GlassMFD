@@ -59,6 +59,7 @@ header{display:flex;align-items:center;gap:8px 16px;padding:8px 12px;flex-wrap:w
 #gear svg{width:22px;height:22px}
 
 main{flex:1;min-height:0;display:grid;gap:10px;padding:0 10px 10px}
+header,.mfd{zoom:var(--big,1)} .mfd>.view{zoom:calc(1/var(--big,1))}
 .mfd{min:0;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--glass);border-radius:14px;border:2px solid var(--edge);overflow:hidden}
 .view{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
 .read{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:12px}
@@ -112,7 +113,7 @@ h2{font-size:16px;font-weight:600;color:var(--dim)}
 .act{min-height:50px;padding:0 18px;border-radius:8px;border:1px solid var(--edge);background:var(--key)}
 .act.main{background:var(--accent);color:var(--ink);border-color:var(--accent)}
 .acts{display:flex;gap:10px;flex-wrap:wrap}
-dialog{margin:auto;border:1px solid var(--edge);border-radius:14px;background:var(--glass);color:var(--text);padding:20px;width:min(520px,94vw);max-height:92vh;overflow:auto}
+dialog{margin:auto;border:1px solid var(--edge);border-radius:14px;background:var(--glass);color:var(--text);padding:20px;width:min(520px,94vw/var(--big,1));max-height:calc(92vh/var(--big,1));zoom:var(--big,1);overflow:auto}
 dialog::backdrop{background:#000a}
 dialog form{display:grid;gap:18px}
 dialog h1{font-size:22px;font-weight:600}
@@ -142,7 +143,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 [data-single][data-skin=plain] .title{font-size:19px;font-weight:600;color:var(--accent)}
 [data-single][data-skin=hornet] .mfd,[data-single][data-skin=hornet] .mfd[data-side]{grid-template-columns:10px minmax(0,1fr) 10px}
 [data-demo][data-single] .title::after{content:"Demo";font-size:12px;font-weight:400;letter-spacing:.05em;opacity:.75;margin-left:8px}
-#menu{width:min(680px,96vw)} #menu h2{margin:4px 0 8px}
+#menu{width:min(680px,96vw/var(--big,1))} #menu h2{margin:4px 0 8px}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .pick .act{min-height:58px;padding:4px 8px;line-height:1.2} .pick .act small{display:block;color:var(--dim);font-size:13px}
 .pick .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)} .pick .act[aria-pressed=true] small{color:inherit}
@@ -1742,6 +1743,8 @@ function layout() {
   document.documentElement.toggleAttribute('data-single', one);
   const n = one ? 1 : store.get('count', 0) || (tall ? Math.max(1, Math.min(2, Math.floor(h / 540))) : Math.max(1, Math.min(3, Math.floor(w / 440))));
   $('deck').style.grid = tall ? `repeat(${n},minmax(0,1fr)) / minmax(0,1fr)` : `minmax(0,1fr) / repeat(${n},minmax(0,1fr))`;
+  // On a big screen the frame, its lamps, title and page keys grow with the display; pages do their own sizing.
+  document.documentElement.style.setProperty('--big', Math.max(1, Math.min(2.4, (tall ? w : w / n) / 900, (tall ? h / n : h) / 640)).toFixed(2));
   if (mfds.length === n && tall === tallBefore && one === oneBefore) return;
   tallBefore = tall; oneBefore = one;
   const pages = saved();
