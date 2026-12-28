@@ -19,7 +19,7 @@ using Map = System.Collections.Generic.Dictionary<string, object>;
 
 class Request
 {
-    public string Method, Path;
+    public string Method, Path, Query = "";
     public Dictionary<string, string> Headers = new Dictionary<string, string>();
     public byte[] Body;
     public Stream Out;
@@ -63,6 +63,7 @@ class Request
         string[] first = ReadLine(s, ref budget).Split(' ');
         if (first.Length < 2) return null;
         var r = new Request { Method = first[0], Path = first[1].Split('?')[0], Out = s };
+        if (r.Path.Length < first[1].Length) r.Query = first[1].Substring(r.Path.Length + 1);
         string line;
         while ((line = ReadLine(s, ref budget)) != "")
         {
@@ -260,31 +261,42 @@ class Store
     }
 }
 
-// Requests about the full-screen panel on this PC, answered the same way by hub and companion.
+// Requests about the panel windows on this PC, answered the same way by hub and companion.
 static class LocalUi
 {
-    public static bool Handle(Request r, Func<Map> prefs, Action<Map> save)
+    public static bool Handle(Request r, string url, Func<Map> prefs, Action<Map> save)
     {
-        if (r.Route == "GET /taps") Taps(r.Out);
+        if (r.Route == "GET /taps") Taps(r);
         else if (r.Route == "GET /api/prefs") Web.ReplyJson(r.Out, prefs());
         else if (r.Route == "POST /api/prefs") { save(r.Json()); Web.ReplyJson(r.Out, new Map()); }
-        else if (r.Route == "POST /api/typing") { Panel.AllowTyping((bool)r.Json()["on"]); Web.ReplyJson(r.Out, new Map()); }
-        else if (r.Route == "POST /api/panel") { var b = r.Json(); Panel.Trim((int)b["top"], (int)b["side"]); Web.ReplyJson(r.Out, new Map()); }
-        else if (r.Route == "POST /api/closepanel") { Web.ReplyJson(r.Out, new Map()); Panel.Close(); }
+        else if (r.Route == "POST /api/typing") { var b = r.Json(); Panel.AllowTyping(b["id"] as string, (bool)b["on"]); Web.ReplyJson(r.Out, new Map()); }
+        else if (r.Route == "POST /api/panel") { var b = r.Json(); Panel.Trim(b["id"] as string, (int)b["top"], (int)b["side"]); Web.ReplyJson(r.Out, new Map()); }
+        else if (r.Route == "POST /api/closepanel") { Web.ReplyJson(r.Out, new Map()); Panel.Close(r.Json()["id"] as string); }
+        else if (r.Route == "POST /api/window")
+        {
+            string page = r.Json()["page"] as string ?? "";
+            ThreadPool.QueueUserWorkItem(delegate { Panel.Window(url, page); }); Web.ReplyJson(r.Out, new Map());
+        }
+        else if (r.Route == "POST /api/fill")
+        {
+            var here = Panel.Here();
+            ThreadPool.QueueUserWorkItem(delegate { Panel.Open(url, here); }); Web.ReplyJson(r.Out, new Map());
+        }
         else return false;
         return true;
     }
 
-    static void Taps(Stream s)
+    // The touches on one panel window, named by its id.
+    static void Taps(Request r)
     {
-        var taps = new BlockingCollection<string>(256);
-        lock (Panel.Listeners) Panel.Listeners.Add(taps);
+        var taps = Panel.Listen(r.Query); Stream s = r.Out;
+        if (taps == null) { Web.Refuse(s, "404 Not Found", ""); return; }
         try
         {
             Web.StartEvents(s);
             while (true) { string t; Web.Event(s, taps.TryTake(out t, 1000) ? t : null); }
         }
-        finally { lock (Panel.Listeners) Panel.Listeners.Remove(taps); }
+        finally { Panel.Unlisten(r.Query, taps); }
     }
 }
 

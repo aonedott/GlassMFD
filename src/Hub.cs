@@ -30,6 +30,7 @@ class Settings
     public string Passphrase = "";
     public bool Demo, Lan, PowerKeys, Locate, ReadScreen, History = true;
     public Map PanelPrefs = new Map(); // the private panel window cannot remember these itself
+    public string WindowAt = ""; // where the last small window stood
     public int GamePort = 2942;
     public List<Device> Devices = new List<Device>();
     public byte[] Certificate = new byte[0];
@@ -39,7 +40,7 @@ class Settings
     {
         var f = new Store(file);
         var s = new Settings { file = file, Demo = f.Get("demo", false), GamePort = f.Get("game_port", 2942), PanelPrefs = f.Get("panel", new Map()) };
-        s.Lan = f.Get("lan", false); s.PowerKeys = f.Get("power_keys", false); s.Locate = f.Get("locate", false); s.ReadScreen = f.Get("read_screen", false); s.History = f.Get("history", true);
+        s.WindowAt = f.Get("window", ""); s.Lan = f.Get("lan", false); s.PowerKeys = f.Get("power_keys", false); s.Locate = f.Get("locate", false); s.ReadScreen = f.Get("read_screen", false); s.History = f.Get("history", true);
         s.Passphrase = Encoding.UTF8.GetString(Secret.Unprotect(f.Get("passphrase", "")));
         s.Certificate = Secret.Unprotect(f.Get("certificate", ""));
         foreach (object o in f.Get("devices", new ArrayList()))
@@ -79,7 +80,7 @@ class Settings
         var devices = new List<object>();
         foreach (var d in Devices) devices.Add(new Map { { "id", d.Id }, { "name", d.Name }, { "kind", d.Kind }, { "token_hash", d.TokenHash }, { "view", d.View }, { "view_version", d.ViewVersion } });
         Store.Save(file, new Map { { "passphrase", Secret.Protect(Encoding.UTF8.GetBytes(Passphrase)) }, { "certificate", Secret.Protect(Certificate) },
-            { "demo", Demo }, { "lan", Lan }, { "power_keys", PowerKeys }, { "locate", Locate }, { "read_screen", ReadScreen }, { "history", History }, { "game_port", GamePort }, { "panel", PanelPrefs }, { "devices", devices } });
+            { "demo", Demo }, { "lan", Lan }, { "power_keys", PowerKeys }, { "locate", Locate }, { "read_screen", ReadScreen }, { "history", History }, { "game_port", GamePort }, { "panel", PanelPrefs }, { "window", WindowAt }, { "devices", devices } });
     }
 }
 
@@ -221,7 +222,7 @@ class HubServer
         }
         else if (r.Route == "POST /api/view" && device != null) { Report(device, r.Json()); Web.ReplyJson(r.Out, new Map()); }
         else if (local && (Manage(r) || pictures.Write(r))) { }
-        else if (local && LocalUi.Handle(r, delegate { return settings.PanelPrefs; }, delegate(Map m) { lock (settings) { settings.PanelPrefs = m; settings.Save(); } })) { }
+        else if (local && LocalUi.Handle(r, "http://127.0.0.1:" + port + "/", delegate { return settings.PanelPrefs; }, delegate(Map m) { lock (settings) { settings.PanelPrefs = m; settings.Save(); } })) { }
         else Web.Refuse(r.Out, "404 Not Found", "");
     }
 
@@ -402,10 +403,11 @@ static class HubProgram
         if (headless) { Thread.Sleep(Timeout.Infinite); return 0; }
 
         Panel.Profile = "glasspit-hub-panel";
-        Panel.Init();
+        Panel.Save = delegate { lock (settings) { settings.WindowAt = Panel.Last; settings.Save(); } };
+        Panel.Init(settings.WindowAt);
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Open", null, delegate { Process.Start(url); });
-        menu.Items.Add("Open a single MFD window", null, delegate { Panel.Window(url); });
+        menu.Items.Add("Open in the browser", null, delegate { Process.Start(url); });
+        menu.Items.Add("Open a single MFD window", null, delegate { ThreadPool.QueueUserWorkItem(delegate { Panel.Window(url, ""); }); });
         menu.Items.Add("Add a device", null, delegate { Process.Start(url + "?add"); });
         menu.Items.Add(new ToolStripSeparator());
         int n = 1;
@@ -414,7 +416,7 @@ static class HubProgram
             Screen screen = sc;
             menu.Items.Add("Full screen on " + Ui.Describe(sc, n++).Replace("Display", "display"), null, delegate { ThreadPool.QueueUserWorkItem(delegate { Panel.Open(url, screen.Bounds); }); });
         }
-        menu.Items.Add("Close full screen", null, delegate { Panel.Close(); });
+        menu.Items.Add("Close full screen", null, delegate { Panel.CloseFull(); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit", null, delegate { Application.Exit(); });
 
@@ -428,7 +430,7 @@ static class HubProgram
         }
         Application.Run();
         link.Quit();
-        Panel.Close();
+        Panel.CloseAll();
         icon.Visible = false;
         return 0;
     }

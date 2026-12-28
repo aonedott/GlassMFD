@@ -82,6 +82,7 @@ h2{font-size:16px;font-weight:600;color:var(--dim)}
 
 #note{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--text);color:#111;padding:12px 18px;border-radius:8px;max-width:90vw;visibility:hidden;opacity:0;transition:opacity .15s}
 #note.show{visibility:visible;opacity:1}
+#quiet{position:fixed;inset:auto 0 0;z-index:5;background:var(--glass);border-top:2px solid var(--accent);padding:14px 18px;display:grid;gap:12px} #quiet[hidden]{display:none}
 #gate{position:fixed;inset:0;background:var(--hull);display:none;place-items:center;padding:20px;overflow:auto}
 #gate.show{display:grid}
 .card{max-width:520px;display:flex;flex-direction:column;gap:14px}
@@ -437,16 +438,18 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
   <p id="pairError" role="alert"></p>
 </div></section>
 <div id="note" role="status"></div>
+<div id="quiet" role="status" hidden><p>Touching a browser tab takes focus from the game. These windows don't:</p><div class="acts"><button class="act main" id="quietFill">Fill this display</button><button class="act" id="quietWindow">Small window</button><button class="act" id="quietClose">Not now</button></div></div>
 
 <script src="ships.js"></script>
 <script src="mining.js"></script>
 <script src="warnings.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const query = new URLSearchParams(location.search), panel = query.has('panel');
-const lone = query.has('single') && !panel; // a window of its own for one MFD; it remembers its page apart from the other windows
+const query = new URLSearchParams(location.search), panel = query.get('panel'); // the id of a window that never takes focus from the game
+const lone = query.has('single'); // a window of its own for one MFD; it remembers its page apart from the other windows
 let role = 'none'; // pc: on the gaming PC, device: a paired browser, companion: inside the companion app
 const prefs = {}; // panel only
+let named = !panel; if (panel) document.title = 'Glasspit ' + panel; // the program finds the window by this name
 const store = { get(k, d) { if (panel) return prefs[k] ?? d; try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, set(k, v) { if (panel) { prefs[k] = v; api('prefs', prefs).catch(() => {}); return } try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 const api = (path, body) => fetch('/api/' + path, body ? { method: 'POST', headers: { 'X-Glasspit': '1' }, body: JSON.stringify(body) } : {}).then(r => { if (!r.ok) throw new Error(r.status); return r.json() });
@@ -1287,7 +1290,7 @@ function mountMap(m) {
     if (target.last === h) return; target.last = h; target.innerHTML = h; const o = target.querySelector('button'); if (o) o.onclick = () => { const id = picked.id; picked = null; open(id, S.position?.body === id); showTarget() };
   }
 
-  // Drag, pinch and tap. The full-screen panel passes on plain down, move and up events without ids.
+  // Drag, pinch and tap. The panel windows pass on plain down, move and up events without ids.
   const held = new Map(); let moved = 0, shift = false;
   const middle = () => { const l = [...held.values()]; return [l.reduce((a, p) => a + p[0], 0) / l.length, l.reduce((a, p) => a + p[1], 0) / l.length, l.length > 1 ? Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]) : 0] };
   let last;
@@ -1583,7 +1586,7 @@ function openMenu(m) {
   menuFor = m;
   for (const [box, ids] of [['inGame', IN_GAME], ['extra', ORDER.slice(IN_GAME.length)]])
     $(box).replaceChildren(...ids.map(id => { const b = document.createElement('button'); b.className = 'act'; b.innerHTML = `${TITLES[id]}<small>${id}</small>`; b.setAttribute('aria-pressed', id === m.page); b.onclick = () => { $('menu').close(); m.show(id) }; return b }));
-  $('menuWindow').hidden = panel; $('menu').showModal();
+  $('menu').showModal();
 }
 const TITLES = { SHIP: 'Ship overview', FLT: 'Flight', LOG: 'Trip log', WARN: 'Warnings', PERF: 'Performance', PWR: 'Power', SHLD: 'Shields', WPN: 'Weapon config', QTM: 'Quantum', MAP: 'Star map', IFCS: 'IFCS', SELF: 'Self status', TGT: 'Target status', COM: 'Comms', SCAN: 'Scanning', DIAG: 'Diagnostics', CONF: 'Configuration', MINE: 'Mining', SALV: 'Salvage', CREW: 'Crew seat', CHAR: 'Character', ALL: 'All actions' };
 const IN_GAME = ['SELF', 'TGT', 'PWR', 'SHLD', 'WPN', 'IFCS', 'SCAN', 'COM', 'DIAG', 'CONF']; // the game's own MFD views, as of Alpha 5.0
@@ -1620,7 +1623,7 @@ function openPage(m, id) {
     }
   } else add([...p.keys, ...p.more?.() || []]);
   m.title.textContent = TITLES[id]; m.title.setAttribute('aria-label', TITLES[id] + ', show all pages');
-  if (single()) document.title = TITLES[id] + ' - Glasspit';
+  if (single() && named) document.title = TITLES[id] + ' - Glasspit';
   for (const t of m.tabs.children) t.setAttribute('aria-pressed', t.textContent === id);
   const now = [...m.tabs.children].find(t => t.textContent === id); if (now) { m.tabs.scrollTop = now.offsetTop - m.tabs.offsetTop - m.tabs.clientHeight / 2; m.tabs.scrollLeft = now.offsetLeft - m.tabs.offsetLeft - m.tabs.clientWidth / 2 }
   paint(m);
@@ -1708,40 +1711,85 @@ function listen() {
 }
 setInterval(() => { if (source && Date.now() - lastSeen > 4000) { gate(true); if (role !== 'pc') stillPaired(); if (source?.readyState === 2 || Date.now() - lastSeen > 12000) { lastSeen = Date.now() - 4001; listen() } } }, 1500);
 
-/* ---------- touches passed on by the full-screen panel, which never takes focus from the game ---------- */
-const touches = {};
-function tap({ kind, id, x, y }) {
+/* ---------- touches passed on by the panel windows, which never take focus from the game ---------- */
+// Everything here works by pointer and click events. An element that handles its own dragging needs data-drag.
+const touches = {}, CONTROLS = 'button,a,input,select,textarea,summary,[data-drag]', WRITES = 'textarea,input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=color])';
+const scroller = el => { for (; el && el !== document.body; el = el.parentElement) { const s = getComputedStyle(el); if ((el.scrollHeight > el.clientHeight && /auto|scroll/.test(s.overflowY)) || (el.scrollWidth > el.clientWidth && /auto|scroll/.test(s.overflowX))) return el } };
+function tap({ kind, id, x, y, by }) {
+  if (kind === 'ready') { named = true; document.title = single() && mfds[0] ? TITLES[mfds[0].page] + ' - Glasspit' : 'Glasspit'; return }
   x /= devicePixelRatio; y /= devicePixelRatio;
   const fire = (el, type) => el?.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: +id || 0, clientX: x, clientY: y }));
   let t = touches[id];
-  if (kind === 'down') {
-    const at = document.elementFromPoint(x, y), el = at?.closest('button:enabled,[data-drag]');
-    touches[id] = { el, view: at?.closest('.view,.tabs,dialog'), x: x, x0: x, y0: y, y };
+  if (kind === 'wheel') {
+    const at = document.elementFromPoint(x, y), dy = -by / 1.2;
+    if (at?.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: dy, clientX: x, clientY: y }))) { const s = scroller(at); if (s) s.scrollTop += dy }
+  } else if (kind === 'down') {
+    const at = document.elementFromPoint(x, y), el = at?.closest(':disabled') ? null : at?.closest(CONTROLS) || at?.closest('label')?.control || at;
+    touches[id] = { el, at, view: scroller(at), x, x0: x, y0: y, y, when: performance.now(), vx: 0, vy: 0 };
     el?.classList.add('tap'); fire(el, 'pointerdown');
   } else if (t) {
     if (kind === 'move') {
       if (t.el && 'drag' in t.el.dataset) { fire(t.el, 'pointermove'); return }
       if (Math.hypot(x - t.x0, y - t.y0) > 14 && !t.moved) { t.moved = true; t.el?.classList.remove('tap'); fire(t.el, 'pointercancel') }
-      if (t.moved && t.view) { t.view.scrollTop -= y - t.y; if (t.view.className === 'tabs') t.view.scrollLeft -= x - t.x }
-      t.y = y; t.x = x; return;
+      const now = performance.now(), dt = Math.max(1, now - t.when);
+      if (t.moved && t.view) { t.view.scrollTop -= y - t.y; t.view.scrollLeft -= x - t.x; t.vy += ((y - t.y) / dt - t.vy) * .4; t.vx += ((x - t.x) / dt - t.vx) * .4 }
+      t.y = y; t.x = x; t.when = now; return;
     }
     delete touches[id]; t.el?.classList.remove('tap');
-    if (t.moved) { const m = kind === 'up' && mfds.find(m => m.view === t.view); if (m) swipe(m, x - t.x0, y - t.y0); return }
+    if (t.moved) {
+      if (kind !== 'up') return;
+      if (performance.now() - t.when < 60) glide(t);
+      const m = mfds.find(m => m.view.contains(t.at)); if (m) swipe(m, x - t.x0, y - t.y0); return;
+    }
     fire(t.el, kind === 'up' ? 'pointerup' : 'pointercancel');
-    if (kind === 'up' && t.el?.isConnected) t.el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    if (kind !== 'up' || !t.el?.isConnected) return;
+    if (t.el.matches('select')) choices(t.el); else if (t.el.matches(WRITES)) typing(t.el); else t.el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
   }
 }
+// Keep scrolling for a moment after the finger lifts, unless it comes back down.
+function glide(t) {
+  let last = performance.now();
+  requestAnimationFrame(function go(now) {
+    const dt = Math.max(0, now - last); last = now;
+    if (!t.view || Math.hypot(t.vx, t.vy) < .05 || Object.keys(touches).length) return;
+    t.view.scrollTop -= t.vy * dt; t.view.scrollLeft -= t.vx * dt;
+    const slow = Math.exp(-dt / 325); t.vx *= slow; t.vy *= slow; requestAnimationFrame(go);
+  });
+}
+// A list opened by the browser itself would need focus, so a panel shows the options as buttons.
+function choices(select) {
+  const box = document.createElement('dialog'), list = document.createElement('div'); list.className = 'pick';
+  for (const o of select.options) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = o.text; b.disabled = o.disabled; b.setAttribute('aria-pressed', o.selected);
+    b.onclick = () => { select.value = o.value; box.close(); select.dispatchEvent(new Event('input', { bubbles: true })); select.dispatchEvent(new Event('change', { bubbles: true })) };
+    list.append(b);
+  }
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'act'; no.textContent = 'Cancel'; no.onclick = () => box.close(); no.style.marginTop = '18px'; no.style.width = '100%';
+  box.append(list, no); box.addEventListener('close', () => box.remove()); document.body.append(box); box.showModal();
+}
+// Text needs the keyboard, so this window takes focus while a text field is in use, and only then.
+let writing = false;
+function typing(field) {
+  if (!panel || writing === !!field) { field?.focus(); return }
+  writing = !!field; api('typing', { id: panel, on: writing }).catch(() => {}); field?.focus();
+}
+if (panel) document.addEventListener('focusout', () => setTimeout(() => { if (writing && !(document.hasFocus() && document.activeElement?.matches(WRITES))) typing(null) }, 400));
 // Tell the PC how big Edge's own title bar is, so it can be tucked out of sight.
 function reportFrame() {
   const r = devicePixelRatio;
-  api('panel', { top: Math.round((outerHeight - innerHeight) * r), side: Math.round((outerWidth - innerWidth) * r) }).catch(() => {});
+  api('panel', { id: panel, top: Math.round((outerHeight - innerHeight) * r), side: Math.round((outerWidth - innerWidth) * r) }).catch(() => {});
 }
-if (panel) { $('full').textContent = 'Leave full screen'; new EventSource('/taps').onmessage = e => tap(JSON.parse(e.data)); addEventListener('resize', reportFrame); setTimeout(reportFrame, 300) }
+if (panel) { $('full').textContent = lone ? 'Close this window' : 'Leave full screen'; new EventSource('/taps?' + panel).onmessage = e => tap(JSON.parse(e.data)); addEventListener('resize', reportFrame); setTimeout(reportFrame, 300) }
+// A browser gives itself focus on every touch and a page can't stop that, so point to the windows that don't.
+let told = !!panel;
+addEventListener('pointerdown', e => { if (told || role !== 'pc' || e.pointerType === 'mouse') return; told = true; $('quiet').hidden = false }, true);
+$('quietFill').onclick = () => { $('quiet').hidden = true; api('fill', {}).catch(() => note("Couldn't open the panel.")) };
+$('quietWindow').onclick = () => { $('quiet').hidden = true; api('window', { page: mfds[0]?.page || '' }).catch(() => note("Couldn't open a window.")) };
+$('quietClose').onclick = () => { $('quiet').hidden = true };
 
 /* ---------- settings ---------- */
 async function openSettings() {
   $('pcOnly').hidden = role !== 'pc'; $('sleep').hidden = !!navigator.wakeLock;
-  if (panel) api('typing', { on: true }).catch(() => {});
   if (role === 'pc') {
     try {
       const s = await api('settings');
@@ -1753,7 +1801,7 @@ async function openSettings() {
   $('dlg').returnValue = ''; $('dlg').showModal();
 }
 $('dlg').addEventListener('close', async () => {
-  if (panel) api('typing', { on: false }).catch(() => {});
+  typing(null);
   trying = null; if ($('dlg').returnValue !== 'save') header();
   if ($('dlg').returnValue !== 'save') return;
   store.set('count', +$('count').value); store.set('theme', $('theme').value); store.set('skin', $('skin').value); layout(); header(); report();
@@ -1797,9 +1845,9 @@ $('forget').onclick = () => {
 };
 $('menuClose').onclick = () => $('menu').close();
 $('menuSettings').onclick = () => { $('menu').close(); openSettings() };
-$('menuWindow').onclick = () => { $('menu').close(); open('?single=' + menuFor.page, '_blank', 'popup,noopener,width=560,height=680') };
+$('menuWindow').onclick = () => { $('menu').close(); if (role === 'pc' || role === 'companion') api('window', { page: menuFor.page }).catch(() => note("Couldn't open a window.")); else open('?single=' + menuFor.page, '_blank', 'popup,noopener,width=560,height=680') };
 addEventListener('keydown', e => { if (!single() || !mfds.length || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowLeft') step(mfds[0], -1); else if (e.key === 'ArrowRight') step(mfds[0], 1) });
-$('full').onclick = () => { $('dlg').close(); if (panel) return void api('closepanel', {}).catch(() => {}); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => note('Full screen is not available here.')) };
+$('full').onclick = () => { $('dlg').close(); if (panel) return void api('closepanel', { id: panel }).catch(() => {}); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => note('Full screen is not available here.')) };
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', () => { if (mfds.length) layout() });
 const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}) };
