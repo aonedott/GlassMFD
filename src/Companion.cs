@@ -200,7 +200,7 @@ class HubLink
             Web.ReplyJson(r.Out, new Map { { "role", "companion" }, { "hub", settings.HubName }, { "paired", state != "removed" } });
             return;
         }
-        if (r.Route != "GET /events" && r.Route != "GET /api/pictures" && !r.Route.StartsWith("GET /api/picture/", StringComparison.Ordinal) && r.Route != "GET /api/actions" && r.Route != "POST /api/action" && r.Route != "POST /api/view" && r.Route != "GET /api/pages" && r.Route != "POST /api/page" && r.Route != "GET /api/history" && r.Route != "POST /api/history" && !r.Route.StartsWith("GET /api/history/", StringComparison.Ordinal)) { Web.Refuse(r.Out, "404 Not Found", ""); return; }
+        if (r.Route != "GET /events" && r.Route != "GET /api/pictures" && !r.Route.StartsWith("GET /api/picture/", StringComparison.Ordinal) && r.Route != "GET /api/actions" && r.Route != "POST /api/action" && r.Route != "POST /api/view" && r.Route != "GET /api/loadouts" && r.Route != "POST /api/loadout" && r.Route != "GET /api/pages" && r.Route != "POST /api/page" && r.Route != "GET /api/history" && r.Route != "POST /api/history" && !r.Route.StartsWith("GET /api/history/", StringComparison.Ordinal)) { Web.Refuse(r.Out, "404 Not Found", ""); return; }
         SslStream hub;
         try { hub = Connect(); } catch { Web.Refuse(r.Out, "502 Bad Gateway", "Can't reach the hub"); return; }
         using (hub)
