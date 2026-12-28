@@ -58,7 +58,7 @@ On the gaming PC, use the full-screen panel or single MFD windows. Taps, swipes,
 - The companion's connection is encrypted and tied to your hub's certificate when it pairs.
 - The browser connection is plain HTTP, so someone on the same network could read it and reuse its pairing. Use it on a network you trust, or open the address with `https://` and accept the certificate warning.
 - The clipboard and the screen are never read unless you turn on the star map's options, and only the position found is shared with your paired devices.
-- Paired devices see telemetry and can press buttons. They can't see the passphrase or change the hub's settings.
+- Paired devices see telemetry, can press buttons, and can add, change and delete [your own pages](#your-own-pages). They can't see the passphrase or change the hub's settings.
 
 ## Several devices at once
 
@@ -106,14 +106,33 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 Main power off, opening or unlocking doors, and jettisoning cargo need a press and hold.
 Eject, emergency exit and self-destruct are deliberately left out.
 
+## Your own pages
+
+Put the buttons and readouts you use most on a page of your own.
+
+1. Tap the page name at the bottom of an MFD and choose **New page**. Start blank, or from Cockpit, Combat, Landing, Travel or Mining.
+2. Choose **Add** and tap what you want. There are about 60 readouts, from speed and shields to profit per hour, and every button the game offers.
+3. Drag things into place and pull a corner to resize them. Whatever is in the way moves aside, and **Undo** takes back the last step.
+4. Tap **Done**. The page gets a key of its own and shows up on every paired device.
+
+- **Change it later:** tap the pencil beside it in the page list. **Page** holds its name, the letters on its key, the number of columns, and buttons to copy or delete it.
+- **Rename or remove one thing:** tap it while you change the page.
+- **With a keyboard:** arrow keys move what is selected, Shift and arrow keys resize it, and Delete removes it.
+- Buttons send nothing to the game while you change a page. After that, one tap is one action. There are no macros.
+- A narrow screen shows fewer columns, in the same order.
+
+You can have 20 pages with 40 things on each. The hub keeps them in `settings.json`, so keep that file when you update. Replace the hub and the companion together, because an older one doesn't know these pages.
+
 ## Styles
 
 Pick one under **Style** in Settings. It shows at once, and each device keeps its own.
 
-- **Anvil, F7 Hornet Mk II** is the default, modelled on that ship's in-game screens as of Alpha 4.7: warning lamps above each display, page keys on the bezel, arrows either side of the page title.
-- **Aegis, Argo, Crusader, Drake, Esperia and Vanduul, MISC and Mirai, Origin, RSI, Xi'an and Banu** keep that layout with their own colors and shapes. They are our own drawings after each maker's cockpits, not copies of the game's screens, and use no game artwork or logos.
-- **Plain** is the simplest.
-- **Match the ship I fly** changes the style when you board a ship from another maker. Smaller makers use the closest style: Tumbril uses Anvil's, Greycat uses Argo's, Consolidated Outland uses MISC's and Kruger uses RSI's. On foot, or in a ship it doesn't know, the last style stays.
+Ships don't share one kind of screen in the game, so there is a style per ship: 28 of them from 15 makers, grouped by maker in the list. Each was redrawn from in-game pictures (Alpha 3.24 to 5.0) of that ship's screens: their outline and frame, where the warning lamps sit, the title bar, the colors and the kind of lettering. The drawings are our own and use no game artwork or logos.
+
+- **F7 Hornet Mk II** is the default.
+- The **Drake** ships have slightly pixelated text and numbers, like an old tube screen.
+- **Plain** is the simplest, in your device's own lettering.
+- **Match the ship I fly** changes the style when you board. A ship without a style of its own uses the closest one from its maker. On foot, or in a ship it doesn't know, the last style stays.
 
 **Color** replaces a style's main color. **Automatic** gives it back.
 
@@ -242,7 +261,7 @@ A ship that isn't in the list yet shows its shield level instead. The Ship overv
 
 `build.cmd` rebuilds both programs with the compiler included in Windows. `test.cmd` runs the tests (one part contacts nghttp2.org), and `node tests/warnings.mjs` checks the warning rules.
 After it, `tests\Tests.exe touch` checks with simulated fingers that the panels leave a stand-in game in front. It uses the screen for a minute.
-The pages are in `src/index.html`. The website is in `site/`: `node site/build.mjs` puts it together, with the same pages running on a pretend ship.
+The pages are in `src/index.html`, and your own pages with their list of readouts in `src/custom.js`. The website is in `site/`: `node site/build.mjs` puts it together, with the same pages running on a pretend ship.
  If a game patch changes the API, update the field list in `src/Schema.cs`
 from the .proto files at https://github.com/cig-oss/starcitizen-sdk.
 

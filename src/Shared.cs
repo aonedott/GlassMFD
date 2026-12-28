@@ -104,7 +104,7 @@ static class Web
         s.Write(b, 0, b.Length); s.Flush();
     }
 
-    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Rocks = Load("mining.js"), Alarms = Load("warnings.js"), Chart = Load("map.json"), Guide = Load("guide.json");
+    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Rocks = Load("mining.js"), Alarms = Load("warnings.js"), Own = Load("custom.js"), Chart = Load("map.json"), Guide = Load("guide.json");
     static byte[] Load(string name)
     {
         using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
@@ -120,6 +120,7 @@ static class Web
         else if (r.Route == "GET /ships.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Ships);
         else if (r.Route == "GET /warnings.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Alarms);
         else if (r.Route == "GET /mining.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Rocks);
+        else if (r.Route == "GET /custom.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Own);
         else if (r.Route == "GET /map.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Chart);
         else if (r.Route == "GET /guide.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Guide);
         else if (r.Route.StartsWith("GET /planets/", StringComparison.Ordinal))
@@ -128,6 +129,12 @@ static class Web
             byte[] b = Load("planets." + r.Route.Substring(13));
             if (b.Length == 0) return false;
             Reply(r.Out, "200 OK", r.Route.EndsWith(".json", StringComparison.Ordinal) ? "application/json; charset=utf-8" : "image/webp", b);
+        }
+        else if (r.Route.StartsWith("GET /fonts/", StringComparison.Ordinal))
+        {
+            byte[] b = Load("fonts." + r.Route.Substring(11));
+            if (b.Length == 0) return false;
+            Reply(r.Out, "200 OK", r.Route.EndsWith(".txt", StringComparison.Ordinal) ? "text/plain; charset=utf-8" : "font/woff2", b);
         }
         else if (r.Route == "GET /manifest.json")
             Reply(r.Out, "200 OK", "application/manifest+json", Encoding.UTF8.GetBytes(Json(new Map { { "name", "Glasspit" }, { "short_name", "Glasspit" }, { "start_url", "/" }, { "display", "fullscreen" },

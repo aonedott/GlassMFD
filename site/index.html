@@ -47,13 +47,14 @@ section{padding:56px 0 0} section>h2{margin-bottom:20px}
 .more{margin-top:16px}
 .duo{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .card{background:var(--surface);padding:24px;display:grid;gap:8px;align-content:start;box-shadow:var(--e8)}
+.build{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 48px;align-items:center} .build img{display:block;width:100%;height:auto;box-shadow:var(--e16)} .build p+p{margin-top:12px}
 .steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;counter-reset:n}
 .steps li{counter-increment:n;background:var(--surface);padding:20px 24px 24px} .steps li::before{content:counter(n);display:block;font-size:46px;font-weight:300;line-height:1.2;color:var(--accent)}
 .steps b{color:var(--high);font-weight:600}
 dl{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 48px} dt{font-weight:600}
 code{font:inherit;color:var(--high)}
 footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid #ffffff1f} footer p{font-size:14px}
-@media(max-width:1007px){.hero{grid-template-columns:1fr;padding-top:36px}.duo{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1007px){.hero{grid-template-columns:1fr;padding-top:36px}.build{grid-template-columns:1fr}.duo{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.wrap{padding:0 12px}.bar a:not(.keep){display:none}.tiles{grid-template-columns:repeat(2,1fr)}.steps,dl{grid-template-columns:1fr}h2{font-size:28px}section{padding-top:44px}.card,.steps li{padding:18px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:1ms!important}.tile:hover{transform:none}}
 </style>
@@ -78,7 +79,19 @@ footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid #ffffff1f} foote
     <h2>The game's ten MFD screens</h2>
     <div class="tiles" id="tiles"></div>
     <p class="more">Also a <a href="demo/?single=MAP">3D star map with your position</a>, flight, quantum, mining, salvage, crew seat, character, performance, <a href="demo/?single=WARN">warnings with sound</a>, a <a href="demo/?single=LOG">trip history with money per hour</a> and a list of every action the game offers.</p>
-    <p>Styles for Aegis, Anvil, Argo, Crusader, Drake, Origin, RSI and more, which can follow the ship you fly. Try them in the demo's settings.</p>
+    <p>28 styles redrawn from the screens of real ships in the game, from the Aurora to the Railen, which can follow the ship you fly. Try them in the demo's settings.</p>
+  </section>
+
+  <section id="own">
+    <h2>Build your own page</h2>
+    <div class="build">
+      <img src="img/own.webp" alt="A page being changed: speed, shields and buttons on a grid, each with a corner to resize it" width="960" height="720" loading="lazy">
+      <div>
+        <p>Pick from about 60 readouts and every button the game offers, drag them into place and pull a corner to resize them. The page then shows up on all your devices.</p>
+        <p>Start blank, or from a cockpit, combat, landing, travel or mining page.</p>
+        <div class="acts"><button class="btn main" id="make">Make one in the demo</button><a class="btn" href="demo/?single=OWN1">See a finished one</a></div>
+      </div>
+    </div>
   </section>
 
   <section>
@@ -120,6 +133,7 @@ for (const [id, name] of Object.entries(screens)) {
   b.onclick = () => { document.getElementById('ship').contentWindow.showPage?.(id); document.getElementById('demo').scrollIntoView() };
   document.getElementById('tiles').append(b);
 }
+document.getElementById('make').onclick = () => { document.getElementById('ship').contentWindow.newPage?.(); document.getElementById('demo').scrollIntoView() };
 </script>
 </body>
 </html>
