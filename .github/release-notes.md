@@ -1,5 +1,13 @@
 **New in this version**
-- Glasspit now keeps itself up to date from GitHub, never while Star Citizen is running. Companions follow the hub's version. If a new version doesn't start, the old one comes back. Turn it off in the hub's settings and the companion's window. Replace both programs by hand this one last time. See [Updates](https://github.com/aonedott/GlassMFD#updates).
+- The page keys down the sides are gone in every style, and each page uses the space. The page name at the bottom, with an arrow on each side, is now there in every style. Tap it for the full page list.
+- Small windows show much more of each page. The warning lamps take one row, and Ship overview keeps its readings beside the ship. On tall screens Power is larger.
+- Fixed: with a few MFD windows open, the full-screen panel could sit a little too high and its buttons could stop answering.
+- A new MFD window opens beside the others where there is room, and always fully on the screen.
+- Fixed: a Star map panel on your own pages stayed black.
+- Fixed: the Trip log was slightly too wide on some screens, and place names on the star map ran under the zoom buttons.
+
+**From v0.9.0**
+- Glasspit now keeps itself up to date from GitHub, never while Star Citizen is running. Companions follow the hub's version. If a new version doesn't start, the old one comes back. Turn it off in the hub's settings and the companion's window. Coming from v0.8.2 or older, replace both programs by hand one last time. See [Updates](https://github.com/aonedott/GlassMFD#updates).
 
 **From v0.8.2**
 - Warnings flash twice, sound once and go away by themselves. The warning lamps blink twice, then stay lit. What is still wrong is listed on the WARN page.

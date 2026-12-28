@@ -77,7 +77,7 @@ impl Face {
             }
             Kind::Warnings => self.warning_vals(),
             Kind::New(_) => json!({ "from": 0 }).as_object().unwrap().clone(),
-            Kind::Page(_) => self.edited().map_or(Map::new(), |p| json!({ "name": p.name, "tag": p.tag, "cols": p.cols }).as_object().unwrap().clone()),
+            Kind::Page(_) => self.edited().map_or(Map::new(), |p| json!({ "name": p.name, "cols": p.cols }).as_object().unwrap().clone()),
             Kind::Rename(k) => self.edited().and_then(|p| p.items[p.names().iter().position(|n| n == k)?].label.clone()).map_or(Map::new(), |l| json!({ "label": l }).as_object().unwrap().clone()),
             _ => Map::new(),
         };
@@ -125,7 +125,7 @@ impl Face {
                     let now = self.mfds.get(*i).map_or("", |m| &m.id);
                     let pages: String = PAGES.iter().map(|p| pick(&format!("open {}", p.0), &format!("{}<small>{}</small>", p.1, HOLDS.iter().find(|h| h.0 == p.0).map_or(p.0, |h| h.1)), p.0 == now)).collect();
                     let own = if self.owns.ready {
-                        let page = |p: &super::own::Own| format!("<div class=\"both\">{}<button class=\"act\" data-do=\"change {}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M4 20l1-5L16 4l4 4L9 19z\"/></svg></button></div>", pick(&format!("open {}", p.id), &format!("{}<small>{}</small>", esc(&p.name), esc(&p.tag)), p.id == *now), p.id);
+                        let page = |p: &super::own::Own| format!("<div class=\"both\">{}<button class=\"act\" data-do=\"change {}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M4 20l1-5L16 4l4 4L9 19z\"/></svg></button></div>", pick(&format!("open {}", p.id), &esc(&p.name), p.id == *now), p.id);
                         format!("<div><h2>Your pages</h2><div class=\"pick\" id=\"ownPages\">{}{}</div></div>", self.owns.list.iter().map(page).collect::<String>(), act("new", "New page", ""))
                     } else {
                         String::new()
@@ -154,8 +154,8 @@ impl Face {
                     let word = |k: &str| self.text_box(k, d.vals.get(k).and_then(Value::as_str).unwrap_or(""), "");
                     let gone = if sure.is_some() { act("delete", "Tap again to delete it for good", " danger") } else { act("delete", "Delete page", "") };
                     Some(format!(
-                        "<div class=\"stack\"><h1>This page</h1><form><label>Name{}</label><label>Letters on its key{}<small>Up to four, for the keys that switch pages.</small></label><label>Grid{}<small>More columns make everything smaller. A narrow screen shows fewer.</small></label><div class=\"acts\">{}{gone}</div><div class=\"acts\">{}{}</div></form></div>",
-                        word("name"), word("tag"), self.chosen_now("cols", &d.vals), act("copy", "Make a copy", ""), act("save", "Save", " main"), act("close", "Cancel", "")
+                        "<div class=\"stack\"><h1>This page</h1><form><label>Name{}</label><label>Grid{}<small>More columns make everything smaller. A narrow screen shows fewer.</small></label><div class=\"acts\">{}{gone}</div><div class=\"acts\">{}{}</div></form></div>",
+                        word("name"), self.chosen_now("cols", &d.vals), act("copy", "Make a copy", ""), act("save", "Save", " main"), act("close", "Cancel", "")
                     ))
                 }
                 Kind::Rename(k) => {
@@ -302,7 +302,7 @@ impl Face {
                         }
                         _ => {
                             let word = |k: &str| d.vals[k].as_str().unwrap_or("").to_string();
-                            self.page_details(&word("name").chars().take(24).collect::<String>(), &word("tag"), d.vals["cols"].as_i64().unwrap_or(4) as i32);
+                            self.page_details(&word("name").chars().take(24).collect::<String>(), d.vals["cols"].as_i64().unwrap_or(4) as i32);
                             true
                         }
                     },

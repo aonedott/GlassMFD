@@ -224,6 +224,7 @@ struct Field {
 struct Parts {
     page: usize,
     canvas: usize,
+    over: [usize; 4], // the zoom buttons, the card, the way there and the keys
     seeker: usize,
     state: usize,
     detail: usize,
@@ -297,7 +298,7 @@ impl Map {
         let get = |c: &str| d.by_class(page, c).unwrap();
         let (fix, find, acts, side) = (d.kids(get("fix")), d.kids(get("find")), d.kids(get("acts")), get("side"));
         let n = Parts {
-            page, canvas: d.kids(page)[0], seeker: get("ic"), state: fix[0], detail: fix[1], low: get("low"), target: get("target"), trail: get("trail"), back: acts[0], locate: 0, side, head: d.kids(get("head"))[0], find: get("find"), field: find[0], chips: find[1], hits: find[2],
+            page, canvas: d.kids(page)[0], over: ["zoom", "target", "trail", "acts"].map(&get), seeker: get("ic"), state: fix[0], detail: fix[1], low: get("low"), target: get("target"), trail: get("trail"), back: acts[0], locate: 0, side, head: d.kids(get("head"))[0], find: get("find"), field: find[0], chips: find[1], hits: find[2],
             about: get("about"), off: get("off"), title: d.kids(side)[4], near: get("near"),
         };
         Map {
@@ -713,11 +714,15 @@ impl Map {
         self.dirty = false;
         let quick = self.moving();
         self.rough = quick;
+        self.show_trail(d);
+        if !quick {
+            d.settle();
+            d.measure();
+        }
         let mut to = d.slate(self.n.canvas);
         self.behind(&mut to);
         self.draw_on(&mut to, d, quick);
         d.show(self.n.canvas, to);
-        self.show_trail(d);
     }
     fn moving(&self) -> bool {
         self.flight.is_some() || !self.fingers.is_empty() && self.moved >= 8. || self.stirred.is_some_and(|s| s.elapsed() < Duration::from_millis(150))
@@ -766,7 +771,12 @@ impl Map {
         let (w, h, s) = (f.w, f.h, cam.scale);
         let view = View { m: rows(cam.yaw + self.spin(cam.at), cam.pitch), mid: self.middle(), s, eye: self.lens(), f };
         let flat = cam.pitch.sin().abs().max(0.5);
-        let mut labels: Vec<Taken> = vec![];
+        // Names keep clear of the buttons and the card that lie over the map.
+        let (o, dots) = (d.place(self.n.canvas), c.scale);
+        let mut labels: Vec<Taken> = self.n.over.iter().map(|&n| d.place(n)).filter(|p| p.w > 0.).map(|p| {
+            let at = |v: f32, more: f32| (v / dots + more) as f64;
+            ([at(p.x - o.x, -4.), at(p.y - o.y, -4.), at(p.x + p.w - o.x, 4.), at(p.y + p.h - o.y, 4.)], None)
+        }).collect();
         self.drawn.clear();
         let (picked, here) = (self.picked, cam.at);
         let kind_of = |t: usize| if t == ME { "me" } else { &*chart.all[t].kind };

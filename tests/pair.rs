@@ -3,7 +3,7 @@
 use glasspit::companion::{self, HubLink};
 use glasspit::game::GameLink;
 use glasspit::hub::{Device, HubServer, Settings};
-use glasspit::{lan, panel};
+use glasspit::{lan, panel, ui};
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpStream};
@@ -73,6 +73,9 @@ fn pairing() {
     assert!(get(HOME, "/mining.js", "").1.contains("Quantainium"), "mining rocks are served");
     assert!(!dir.join("history").exists(), "the demo's trips never reach the real history");
     assert_eq!([(0, 43), (43, 45), (45, 43), (45, 0)].map(|(a, b)| panel::settle(a, b)), [43, 45, 45, 0], "panel frame settles");
+    let (screen, one) = (ui::Area { x: 0, y: 0, w: 1920, h: 1040 }, ui::Area { x: 680, y: 180, w: 560, h: 680 });
+    let at = panel::free(one, screen, 48, &[one]);
+    assert!(at.0 >= 0 && at.0 + 560 <= 1920 && at.1 >= 48 && at.1 + 680 <= 1040 && (at.0 + 560 <= one.x || at.0 >= one.x + 560), "a new window goes beside the last one, all on the screen: {at:?}");
 
     let code = new_code(HOME);
     let companion = |file: &str, port| HubLink::new(companion::Settings::load(dir.join(file)), Some((NET, port)));

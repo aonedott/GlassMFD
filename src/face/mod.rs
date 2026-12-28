@@ -184,7 +184,6 @@ pub struct Face {
 struct Mfd {
     view: usize,
     page: usize,
-    tabs: usize,
     title: usize,
     id: String,
     keys: Vec<Key>,
@@ -548,14 +547,13 @@ impl Face {
                 let side = if !tall && n > 1 && i == 0 { "left" } else { "right" };
                 let step = |d: &str, by: &str| format!("<button class=\"step\" data-step=\"{by}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"{d}\"/></svg></button>");
                 let html = format!(
-                    "<section class=\"mfd\" data-side=\"{side}\"><div class=\"strip\">{lamps}</div><div class=\"view\"><div class=\"page\"></div></div><div class=\"foot\">{}<button class=\"title\"></button>{}</div><nav class=\"tabs\"></nav></section>",
+                    "<section class=\"mfd\" data-side=\"{side}\"><div class=\"strip\">{lamps}</div><div class=\"view\"><div class=\"page\"></div></div><div class=\"foot\">{}<button class=\"title\"></button>{}</div></section>",
                     step("M15 5l-7 7 7 7", "-1"), step("M9 5l7 7-7 7", "1")
                 );
                 let el = self.doc.add_to(self.deck, &html)[0];
                 let get = |c: &str| self.doc.by_class(el, c).unwrap();
-                let m = Mfd { view: get("view"), page: get("page"), tabs: get("tabs"), title: get("title"), id: String::new(), keys: vec![], over: None, power: None, mining: None, log: None, map: None, own: None, reads: vec![], board: None, fitted: String::new(), checked: Instant::now(), zoom: 1. };
+                let m = Mfd { view: get("view"), page: get("page"), title: get("title"), id: String::new(), keys: vec![], over: None, power: None, mining: None, log: None, map: None, own: None, reads: vec![], board: None, fitted: String::new(), checked: Instant::now(), zoom: 1. };
                 self.mfds.push(m);
-                self.fill_tabs(i);
                 let id = self.wanted()[i].clone();
                 self.open(i, &id);
             }
@@ -624,7 +622,6 @@ impl Face {
         self.doc.look_again(self.mfds[i].view);
         let title = self.title_of(id);
         self.doc.write(self.mfds[i].title, &title);
-        self.mark_tab(i);
     }
 
     /// An element that `read` fills with every update.
@@ -726,9 +723,12 @@ impl Face {
     }
 
     /// Lets the page order its parts for this size. Gives how tall it became, if it knows.
-    fn arrange(&mut self, i: usize, w: f32, h: f32) -> Option<f32> {
+    fn arrange(&mut self, i: usize, w: f32, h: f32, tall: f32) -> Option<f32> {
         if let Some(over) = self.mfds[i].over.as_ref().map(|o| o.over) {
-            self.doc.class(over, "wide", w >= 640. && w > h * 0.85);
+            let beside = w >= 380. && w > tall * 0.8;
+            self.doc.class(over, "wide", beside);
+            self.doc.class(over, "tight", beside && w < 640.);
+            self.doc.class(over, "slim", w < 520.);
             self.doc.class(over, "narrow", w < 340.);
             self.doc.class(over, "short", h == 0.);
             self.even(over);
@@ -759,34 +759,39 @@ impl Face {
         if scroll {
             let z = (w / 900.).min(h / 640.).clamp(1., 2.4);
             set(self, z, w);
+            self.doc.settle();
+            self.doc.measure();
+            let w = self.doc.inside(view).0;
+            set(self, z, w);
             self.mfds[i].zoom = z;
             return;
         }
         let fits = |f: &mut Face, z: f32| {
             f.doc.set(page, "style", &format!("zoom:1;min-height:0;flex:none;width:{}px", w / z));
-            let made = f.arrange(i, w / z, h / z);
+            let made = f.arrange(i, w / z, h / z, h / z);
             f.doc.settle();
             made.map_or_else(|| f.doc.tall(page) / scale - 0.5, |m| m - 10.) <= h / z
         };
-        let (mut low, mut high) = (if self.mfds[i].over.is_some() { 0.8 } else { 0.9 }, 3.4); // the overview loses most when part of it is out of sight
+        let (mut low, mut high) = (if self.mfds[i].over.is_some() { 0.77 } else { 0.9 }, 3.4); // the overview loses most when part of it is out of sight
         if fits(self, low) {
             for _ in 0..6 {
                 let z = (low + high) / 2.;
                 if fits(self, z) { low = z } else { high = z }
             }
         } else {
-            low = 1.;
+            // A small window shows more of the page, as long as the keys stay large enough to press.
+            low = (h / 620.).clamp(0.88, 1.);
         }
-        low = (low * 100f32).floor() / 100.;
-        fits(self, low);
+        low = (low * 100f32 + 0.001).floor() / 100.;
+        let whole = fits(self, low);
         set(self, low, w);
         self.doc.settle();
         self.doc.measure();
-        if self.doc.long(view).1 > scale && low <= 1. {
+        if !whole || self.doc.long(view).1 > scale && low <= 1. {
             // A page that scrolls loses the width of the scroll bar.
             let w = self.doc.inside(view).0;
-            self.arrange(i, w, 0.);
-            set(self, 1., w);
+            self.arrange(i, w / low, 0., h / low);
+            set(self, low, w);
         }
         self.mfds[i].zoom = low;
         self.doc.scroll_to(view, 0., at);
@@ -996,13 +1001,9 @@ impl Face {
             self.does(on, &what);
             return None;
         }
-        let i = self.mfds.iter().position(|m| self.doc.within(on, m.title) || self.doc.within(on, m.tabs) || self.doc.above(on) == self.doc.above(m.title))?;
+        let i = self.mfds.iter().position(|m| self.doc.within(on, m.title) || self.doc.above(on) == self.doc.above(m.title))?;
         if on == self.mfds[i].title {
             self.ask(dialogs::Kind::Menu(i));
-            return None;
-        }
-        if let Some(id) = self.doc.value(on, "data-page").map(String::from) {
-            self.show(i, &id);
             return None;
         }
         let by = self.doc.value(on, "data-step").and_then(|s| s.parse().ok()).unwrap_or(1);

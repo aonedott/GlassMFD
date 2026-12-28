@@ -147,15 +147,25 @@ fn spot() -> Option<Area> {
         let (w, h) = (scale(560), scale(680).min(work.h - scale(80)));
         Area { x: work.x + (work.w - w) / 2, y: work.y + (work.h - h) / 2, w, h }
     });
-    for p in all().iter().filter(|p| p.small).map(|p| p.now().area).chain(glass::small()) {
-        if (p.x - area.x).abs() < 20 && (p.y - area.y).abs() < 20 {
-            (area.x, area.y) = (area.x + scale(48), area.y + scale(48));
-        }
-    }
-    if !seen(&area) {
-        (area.x, area.y) = (work.x, work.y + scale(48));
+    let taken: Vec<Area> = all().iter().filter(|p| p.small).map(|p| p.now().area).chain(glass::small()).collect();
+    if taken.iter().any(|p| (p.x - area.x).abs() < 20 && (p.y - area.y).abs() < 20) {
+        let on = screens.iter().find(|s| s.work.contains(area.x + area.w / 2, area.y + 1)).map_or(work, |s| s.work);
+        (area.x, area.y) = free(area, on, scale(48), &taken);
     }
     Some(area)
+}
+
+/// Where the last window's place is taken: the spot on the same screen that covers the least of the others, the nearest of those.
+/// All of the window stays on the screen, with room for its bar above.
+pub fn free(area: Area, screen: Area, bar: i32, taken: &[Area]) -> (i32, i32) {
+    let (right, low) = ((screen.x + screen.w - area.w).max(screen.x), (screen.y + screen.h - area.h).max(screen.y + bar));
+    let steps = |from: i32, to: i32| (from..to).step_by(bar.max(1) as usize).chain([to]);
+    let both = |a: i32, long: i32, b: i32, wide: i32| ((a + long).min(b + wide) - a.max(b)).max(0) as f64;
+    let cost = |&(x, y): &(i32, i32)| {
+        let covered: f64 = taken.iter().map(|p| both(x, area.w, p.x, p.w) * both(y, area.h, p.y - bar, p.h + bar)).sum();
+        covered + ((x - area.x).abs() + (y - area.y).abs()) as f64 / 1e6
+    };
+    steps(screen.y + bar, low).flat_map(|y| steps(screen.x, right).map(move |x| (x, y))).min_by(|a, b| cost(a).total_cmp(&cost(b))).unwrap()
 }
 
 /// Remembers where the last small window was left.

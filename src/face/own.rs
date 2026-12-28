@@ -201,9 +201,6 @@ impl Face {
     pub(super) fn title_of(&self, id: &str) -> String {
         self.own_page(id).map_or_else(|| PAGES.iter().find(|p| p.0 == id).map_or(String::new(), |p| p.1.into()), |p| p.name.clone())
     }
-    pub(super) fn tag_of(&self, id: &str) -> String {
-        self.own_page(id).map_or(id.into(), |p| p.tag.clone())
-    }
     pub(super) fn editing(&self, i: usize) -> bool {
         self.owns.edit.as_ref().is_some_and(|e| e.i == i && self.mfds[i].own.as_ref().is_some_and(|b| b.id == e.id))
     }
@@ -234,7 +231,6 @@ impl Face {
     fn renamed(&mut self) {
         let want = self.wanted();
         for i in 0..self.mfds.len() {
-            self.fill_tabs(i);
             let id = want[i].clone();
             if self.mfds[i].own.as_ref().is_some_and(|b| b.id == id) && self.own_page(&id).is_some() {
                 let title = self.title_of(&id);
@@ -243,7 +239,6 @@ impl Face {
             } else if self.mfds[i].id != id || self.mfds[i].own.is_some() || id.starts_with("OWN") {
                 self.open(i, &id);
             }
-            self.mark_tab(i);
         }
         self.draw_all();
     }
@@ -726,7 +721,7 @@ impl Face {
     }
 
     /* ---------- making, copying and deleting pages ---------- */
-    /// The letters on the page's key: the start of the name, or of its first two words, and never ones that are taken.
+    /// Up to four letters that stand for the page, as in PWR: the start of the name, or of its first two words, and never ones that are taken.
     fn tag_for(&self, name: &str, id: &str) -> String {
         let up = name.to_uppercase();
         let words: Vec<Vec<char>> = up.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(|w| w.chars().collect()).collect();
@@ -772,7 +767,6 @@ impl Face {
         let tag = self.tag_for(name, &id);
         self.owns.list.push(Own { id: id.clone(), name: name.into(), tag, cols, items });
         self.save_page(&id, 0);
-        (0..self.mfds.len()).for_each(|i| self.fill_tabs(i));
         self.begin(i, &id);
     }
     pub(super) fn copy_page(&mut self) {
@@ -788,12 +782,10 @@ impl Face {
             self.asks.push(Ask::Post("page".into(), json!({ "id": id, "remove": true })));
         }
     }
-    pub(super) fn page_details(&mut self, name: &str, tag: &str, cols: i32) {
+    pub(super) fn page_details(&mut self, name: &str, cols: i32) {
         let Some(p) = self.edited().cloned() else { return };
-        let (name, tag) = (name.trim(), tag.trim().to_uppercase());
-        let name = if name.is_empty() { p.name.clone() } else { name.into() };
-        let usual = p.tag == self.tag_for(&p.name, &p.id);
-        let tag = if !tag.is_empty() && tag != p.tag { tag.chars().take(4).collect() } else if usual { self.tag_for(&name, &p.id) } else { p.tag.clone() };
+        let name = if name.trim().is_empty() { p.name.clone() } else { name.trim().into() };
+        let tag = self.tag_for(&name, &p.id);
         self.change(|p| {
             (p.name, p.tag) = (name, tag);
             if cols != p.cols {
@@ -811,30 +803,6 @@ impl Face {
         self.write_in(None, "");
     }
 
-    /* ---------- keys on the frame ---------- */
-    pub(super) fn fill_tabs(&mut self, i: usize) {
-        let html: String = self.order().iter().map(|id| format!("<button data-page=\"{id}\"><i></i>{}</button>", esc(&self.tag_of(id)))).collect();
-        self.doc.swap(self.mfds[i].tabs, &html);
-        self.mark_tab(i);
-    }
-    /// Shows which page is open, and scrolls its key into sight.
-    pub(super) fn mark_tab(&mut self, i: usize) {
-        let (tabs, id) = (self.mfds[i].tabs, self.mfds[i].id.clone());
-        let mut open = None;
-        for t in self.doc.kids(tabs) {
-            let now = self.doc.value(t, "data-page") == Some(&id);
-            self.doc.set(t, "aria-pressed", if now { "true" } else { "false" });
-            if now {
-                open = Some(t);
-            }
-        }
-        if let Some(t) = open {
-            self.doc.settle();
-            self.doc.measure();
-            let (a, b, s) = (self.doc.place(tabs), self.doc.place(t), self.doc.scroll(tabs));
-            self.doc.scroll_to(tabs, s.0 + b.x + b.w / 2. - a.x - a.w / 2., s.1 + b.y + b.h / 2. - a.y - a.h / 2.);
-        }
-    }
     fn gather_lamps(&mut self) {
         let d = &self.doc;
         let all: Vec<(usize, usize)> = d.find(TOP, |d, n| d.value(n, "data-lamp").is_some()).into_iter().filter_map(|n| Some((n, super::LAMPS.iter().position(|l| d.value(n, "data-lamp") == Some(l))?))).collect();

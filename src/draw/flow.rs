@@ -75,7 +75,8 @@ impl Doc {
             let sized = !style.size.width.is_auto();
             return compute_leaf_layout(inputs, style, kept, |known, room| {
                 // A drawing without a size takes what there is, and keeps its shape.
-                let w = known.width.or(known.height.zip(ratio).map(|(h, r)| h * r)).or(room.width.into_option()).unwrap_or(if sized && room.width == AvailableSpace::MinContent { 0. } else { 300. });
+                let least = (sized && room.width == AvailableSpace::MinContent).then_some(0.);
+                let w = known.width.or(least).or(known.height.zip(ratio).map(|(h, r)| h * r)).or(room.width.into_option()).unwrap_or(300.);
                 // One that takes a share of the room that is left over asks for no more than it starts with, as in browsers.
                 let base = style.flex_basis.into_option().filter(|_| style.flex_grow > 0.);
                 Size { width: w, height: known.height.or(base).unwrap_or_else(|| ratio.map_or(150., |r| w / r)) }

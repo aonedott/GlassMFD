@@ -55,6 +55,9 @@ The programs contain these libraries, all used under the MIT license, whose text
 - [arrayvec](https://github.com/bluss/arrayvec), Copyright (c) Ulrik Sverdrup "bluss" 2015-2023
 - [bytemuck](https://github.com/Lokathor/bytemuck), Copyright (c) 2019 Daniel "Lokathor" Gee
 - [strict-num](https://github.com/RazrFalcon/strict-num), Copyright (c) 2022 Yevhenii Reizner
+- [image-webp](https://github.com/image-rs/image-webp), by the image-rs developers
+- [quick-error](https://github.com/tailhook/quick-error), Copyright (c) 2015 The quick-error Developers
+- [byteorder-lite](https://github.com/image-rs/byteorder-lite), Copyright (c) 2015 Andrew Gallant
 - [cfg-if](https://github.com/rust-lang/cfg-if) and [log](https://github.com/rust-lang/log), Copyright (c) 2014 Alex Crichton and the Rust Project Developers
 
 They also contain [tiny-skia](https://github.com/linebender/tiny-skia), under this license:

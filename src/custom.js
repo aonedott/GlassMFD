@@ -213,13 +213,13 @@ const custom = (() => {
     register(before !== labels());
     for (const m of mfds) m.board?.render();
   }
-  // Puts the pages in the app's own lists, first on the bezel, and brings the displays up to date.
+  // Puts the pages in the app's own lists, before the standard ones, and brings the displays up to date.
   function register(changed) {
     for (const id of Object.keys(PAGES)) if (/^OWN\d/.test(id) && !pages.has(id)) { delete PAGES[id]; delete TITLES[id] }
     for (const p of pages.values()) { PAGES[p.id] ||= { mount: m => mount(m, p.id), keys: [] }; TITLES[p.id] = p.name }
     ORDER.splice(0, ORDER.length, ...pages.keys(), ...standard);
     if (!changed) return;
-    const now = saved(); mfds.forEach((m, i) => { fillTabs(m); if (now[i] && m.page !== now[i]) openPage(m, now[i]); else markPage(m) });
+    const now = saved(); mfds.forEach((m, i) => { if (now[i] && m.page !== now[i]) openPage(m, now[i]); else markPage(m) });
   }
   // Every change to a page goes through here, so that it can be undone, reaches the hub and shows on every display.
   function change(f) {
@@ -421,7 +421,7 @@ const custom = (() => {
     Mining: ['Laser, modules and ship state', [[k('set_mining_mode'), 0, 0, 2, 1], [k('toggle_mining_laser_type'), 2, 0, 2, 1], [k('mining_use_consumable1'), 0, 1, 1, 1], [k('mining_use_consumable2'), 1, 1, 1, 1], [k('mining_use_consumable3'), 2, 1, 1, 1], [k('mining_use_permanent_modifier'), 3, 1, 1, 1],
       ['hull', 0, 2, 2, 1], ['shields', 2, 2, 2, 1], ['speed', 0, 3, 2, 1], ['ground', 2, 3, 2, 1], [k('set_scan_mode'), 0, 4, 1, 1], [k('invoke_ping'), 1, 4, 1, 1], [k('lights_on'), 2, 4, 1, 1], [k('ifcs_speed_limiter_on'), 3, 4, 1, 1], [k('jettison_volatile_cargo'), 0, 5, 2, 1], [k('deploy_landing_system'), 2, 5, 2, 1]]]
   };
-  // The letters on the page's bezel key: the start of the name, or of its first two words, and never ones that are taken.
+  // Up to four letters that stand for the page, as in PWR: the start of the name, or of its first two words, and never ones that are taken.
   function tagFor(name, id) {
     const words = name.toUpperCase().match(/[\p{L}\p{N}]+/gu) || ['PAGE'], taken = [...standard, ...[...pages.values()].filter(p => p.id !== id).map(p => p.tag)];
     const start = words.length > 1 ? words[0].slice(0, 3) + words[1][0] : words[0].slice(0, 4), base = { COCK: 'CKPT', ANAL: 'ANLS' }[start] || start; // Cockpit and Analysis
@@ -442,16 +442,16 @@ const custom = (() => {
     }, field('Name', name), g);
   }
   function details(m, id) {
-    const p = pages.get(id), name = textbox(p.name, 24), tag = textbox(p.tag, 4), cols = el('select'); for (const n of new Set([3, 4, 5, 6, 8, p.cols])) cols.add(new Option(n + ' across', n)); cols.value = p.cols;
+    const p = pages.get(id), name = textbox(p.name, 24), cols = el('select'); for (const n of new Set([3, 4, 5, 6, 8, p.cols])) cols.add(new Option(n + ' across', n)); cols.value = p.cols;
     let sure = false; const gone = button('Delete page', () => { if (!sure) { sure = true; gone.textContent = 'Tap again to delete it for good'; gone.classList.add('danger'); return } d.close(); erase(id) });
     const copy = button('Make a copy', () => { if (full()) return; d.close(); make(m, p.name.slice(0, 19) + ' copy', p.cols, JSON.parse(JSON.stringify(p.items))) });
     const d = form('This page', 'Save', () => {
       change(p => {
-        const n = name.value.trim() || p.name, t = tag.value.trim().toUpperCase(), usual = p.tag === tagFor(p.name, id);
-        p.tag = t && t !== p.tag ? t : usual ? tagFor(n, id) : p.tag; p.name = n; if (+cols.value !== p.cols) { p.items = reflow(p.items, +cols.value); p.cols = +cols.value }
+        const n = name.value.trim() || p.name;
+        p.tag = tagFor(n, id); p.name = n; if (+cols.value !== p.cols) { p.items = reflow(p.items, +cols.value); p.cols = +cols.value }
       });
       register(true);
-    }, field('Name', name), field('Letters on its key', tag, 'Up to four, for the keys that switch pages.'), field('Grid', cols, 'More columns make everything smaller. A narrow screen shows fewer.'), row(copy, gone));
+    }, field('Name', name), field('Grid', cols, 'More columns make everything smaller. A narrow screen shows fewer.'), row(copy, gone));
   }
   function erase(id) {
     clearTimeout(unsent.get(id)); unsent.delete(id);
@@ -469,7 +469,7 @@ const custom = (() => {
       const close = f => () => { $('menu').close(); f() };
       $('ownPages').replaceChildren(...[...pages.values()].map(p => {
         const both = el('div', 'both'), b = button('', close(() => m.show(p.id))), c = button('', close(() => begin(m, p.id)));
-        b.innerHTML = `${esc(p.name)}<small>${esc(p.tag)}</small>`; b.setAttribute('aria-pressed', p.id === m.page); c.setAttribute('aria-label', 'Change ' + p.name);
+        b.innerHTML = esc(p.name); b.setAttribute('aria-pressed', p.id === m.page); c.setAttribute('aria-label', 'Change ' + p.name);
         c.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>'; both.append(b, c); return both;
       }), button('New page', close(() => create(m))));
     },

@@ -205,7 +205,8 @@ fn drawn(game: HWND, seen: &dyn Fn() -> Vec<i64>, link: Arc<GameLink>, settings:
     check("and its window goes along", bounds(glass::windows()[0]) == panel::outside(c));
     check("its page isn't kept for the full screen", settings.lock().panel["pages"][0] == "SHIP");
     panel::small(url, "FLT");
-    check("a second one opens beside it", shown(2) && place() != c);
+    let work = screens()[0].work;
+    check("a second one opens beside it, all on the screen", shown(2) && place() != c && work.contains(place().x, place().y) && work.contains(place().x + place().w - 1, place().y + place().h - 1));
     wait_ms(700);
     let (d, one) = (place(), glass::windows()[0]);
     tap(d.x + d.w - scale(20), d.y - scale(20));

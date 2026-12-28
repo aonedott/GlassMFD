@@ -39,14 +39,21 @@ pub struct Face {
 /// Such as (max-width:520px).
 #[derive(Clone, Debug)]
 pub struct Limit {
-    wide: bool,
+    of: Side,
     least: bool,
     size: f32,
 }
 
+#[derive(Clone, Copy, Debug)]
+enum Side {
+    Width,
+    Height,
+    Ratio,
+}
+
 impl Limit {
     pub fn holds(&self, (w, h): (f32, f32)) -> bool {
-        let size = if self.wide { w } else { h };
+        let size = match self.of { Side::Width => w, Side::Height => h, Side::Ratio => w / h.max(1.) };
         if self.least { size >= self.size } else { size <= self.size }
     }
 }
@@ -138,7 +145,13 @@ fn limits(s: &str) -> Option<Vec<Limit>> {
     s.split(" and ")
         .map(|l| {
             let (name, value) = l.trim().strip_prefix('(')?.strip_suffix(')')?.split_once(':')?;
-            Some(Limit { wide: name.ends_with("width"), least: name.starts_with("min"), size: value.trim().strip_suffix("px")?.parse().ok()? })
+            let (of, size) = if name.ends_with("ratio") {
+                let (a, b) = value.split_once('/')?;
+                (Side::Ratio, a.trim().parse::<f32>().ok()? / b.trim().parse::<f32>().ok()?)
+            } else {
+                (if name.ends_with("width") { Side::Width } else { Side::Height }, value.trim().strip_suffix("px")?.parse().ok()?)
+            };
+            Some(Limit { of, least: name.starts_with("min"), size })
         })
         .collect()
 }

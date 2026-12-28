@@ -126,7 +126,7 @@ Put the buttons and readouts you use most on a page of your own.
 3. Drag things into place and pull a corner to resize them. Whatever is in the way moves aside, and **Undo** takes back the last step.
 4. Tap **Done**. The page gets a key of its own and shows up on every paired device.
 
-- **Change it later:** tap the pencil beside it in the page list. **Page** holds its name, the letters on its key, the number of columns, and buttons to copy or delete it.
+- **Change it later:** tap the pencil beside it in the page list. **Page** holds its name, the number of columns, and buttons to copy or delete it.
 - **Rename or remove one thing:** tap it while you change the page.
 - **With a keyboard:** arrow keys move what is selected, Shift and arrow keys resize it, and Delete removes it.
 - Buttons send nothing to the game while you change a page. After that, one tap is one action. There are no macros.
@@ -291,6 +291,8 @@ A ship that isn't in the list yet shows an arrow instead. `src/ships.js` holds t
 ## Changing it
 
 This branch holds the programs in Rust, which use less memory and processor time. Branch `main` holds the same programs in C#, which build with the compiler included in Windows. Both read each other's settings files, and either companion works with either hub.
+
+The windows on this PC are drawn by the programs themselves (`src/draw/`, `src/face/` and `src/glass.rs`), with no browser behind them. They take their looks from the styles in `src/index.html`, but what is on each page is written again in `src/face/`, so a change to a page has to be made in both. Phones, tablets and browser tabs use the web pages. Adding devices and planet pictures is done in the browser. Start a program with `--edge` to get the windows in Edge back.
 
 `build.cmd` rebuilds both programs. It needs [Rust](https://rustup.rs) with the C++ build tools that its installer offers. `test.cmd` runs the tests (one part contacts nghttp2.org), and `node tests/warnings.mjs` checks the warning rules.
 After it, `cargo test --test touch` checks with simulated fingers that the panels leave a stand-in game in front. It uses the screen for a minute.
