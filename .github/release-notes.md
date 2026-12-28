@@ -1,4 +1,7 @@
 **New in this version**
+- Warnings flash twice, sound once and go away by themselves. The warning lamps blink twice, then stay lit. What is still wrong is listed on the WARN page.
+
+**From v0.8.1**
 - Fixed: the columns on Power couldn't be scrolled sideways with a mouse. The wheel, dragging, and a bar with arrows under the columns all work now, and so does a drag that starts on a column in a panel window. All columns fit without scrolling on most screens.
 
 **From v0.8.0**
