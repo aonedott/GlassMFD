@@ -152,6 +152,8 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .mine{display:grid;gap:14px} .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .modes .key{min-height:52px;padding:4px 2px}
 .mine h2{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px} .mine h2 .act{min-height:44px;font-size:15px;font-weight:400;color:var(--text)}
 .rocks{display:grid} .hint+.list{margin-top:8px} button.row{width:100%;min-height:48px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;border-color:var(--key);text-align:left} button.row small{display:block;color:var(--dim);font-size:14px}
+[data-skin=hornet] :is(.modes,.pad) .key{padding-inline:0} [data-skin=hornet] .modes .key{font-size:14px;letter-spacing:0} [data-skin=hornet] :is(.modes,.pad) .key span{overflow-wrap:normal}
+.mine .state .row span:last-child{white-space:normal;text-align:right}
 .sig{display:grid;gap:8px} .sig output{font-size:34px;line-height:1.2;font-weight:600;color:var(--accent);min-height:42px} .pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px} .pad .key{min-height:50px;padding:0;font-size:20px} .pad .key small{display:none}
 
 /* ---------- F7 Hornet Mk II skin, after the in-game screens of Alpha 4.7 ---------- */
@@ -967,8 +969,8 @@ function mountMining(m) {
   const plain = (label, on) => { const b = document.createElement('button'); b.className = 'key'; b.innerHTML = `<span>${label}</span><small></small>`; b.onclick = on; return b };
   const modes = ['auto', 0, 1, 2].map(id => { const b = plain(id === 'auto' ? 'Auto' : MINING[id].name, () => { store.set('mining', id); look = null; at = null; tick() }); b.dataset.id = id; q('.modes').append(b); return b });
   const pads = q('.sig'), toggle = q('.scan .act'), open = on => { pads.hidden = !on; toggle.textContent = on ? 'Close' : 'Look up a number'; toggle.setAttribute('aria-expanded', on) }; toggle.onclick = () => open(pads.hidden); open(false);
-  const type = d => { digits = d === '⌫' ? digits.slice(0, -1) : d === 'Clear' ? '' : (digits + d).replace(/^0+/, '').slice(0, 6); signature() };
-  for (const d of ['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', 'Clear']) { const b = plain(d, () => type(d)); if (d === '⌫') b.setAttribute('aria-label', 'Delete the last digit'); if (d === 'Clear') b.style.fontSize = '15px'; pad.append(b) }
+  const type = d => { digits = d === '⌫' ? digits.slice(0, -1) : d === 'C' ? '' : (digits + d).replace(/^0+/, '').slice(0, 6); signature() };
+  for (const d of ['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', 'C']) { const b = plain(d, () => type(d)); if (d === '⌫') b.setAttribute('aria-label', 'Delete the last digit'); if (d === 'C') b.setAttribute('aria-label', 'Clear the number'); pad.append(b) }
 
   const line = (name, sub, right) => `<button class="row"><span>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span>${esc(right)}</span></button>`;
   const still = (name, sub, right, up) => `<div class="row${up ? ' up' : ''}"><span>${esc(name)}${sub ? `<small class="hint"> ${esc(sub)}</small>` : ''}</span><span>${esc(right)}</span></div>`;
