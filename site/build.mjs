@@ -14,6 +14,7 @@ cpSync(new URL('src/map.json', root), out + '/demo/map.json');
 cpSync(new URL('src/guide.json', root), out + '/demo/guide.json');
 cpSync(new URL('src/demo-trips.json', root), out + '/demo/demo-trips.json');
 cpSync(new URL('src/planets', root), out + '/demo/planets', { recursive: true });
+cpSync(new URL('src/fonts', root), out + '/demo/fonts', { recursive: true });
 let page = readFileSync(new URL('src/index.html', root), 'utf8');
 page = swap(page, '<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">', '<link rel="icon" href="../img/icon.svg"><meta name="robots" content="noindex">');
 page = swap(page, '\n<script src="ships.js"></script>\n', '\n<script src="ships.js"></script>\n<script src="demo.js"></script>\n');

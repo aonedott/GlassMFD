@@ -76,10 +76,10 @@ footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid #ffffff1f} foote
   </div>
 
   <section id="screens">
-    <h2>The game's ten MFD screens</h2>
+    <h2>Pages that fill the screen</h2>
     <div class="tiles" id="tiles"></div>
-    <p class="more">Also a <a href="demo/?single=MAP">3D star map with your position</a>, flight, quantum, mining, salvage, crew seat, character, performance, <a href="demo/?single=WARN">warnings with sound</a>, a <a href="demo/?single=LOG">trip history with money per hour</a> and a list of every action the game offers.</p>
-    <p>Styles for Aegis, Anvil, Argo, Crusader, Drake, Origin, RSI and more, which can follow the ship you fly. Try them in the demo's settings.</p>
+    <p class="more">Everything the game shares from its own ten MFD screens is in here, next to a <a href="demo/?single=MAP">3D star map with your position</a>, <a href="demo/?single=WARN">warnings with sound</a>, a <a href="demo/?single=LOG">trip history with money per hour</a> and a list of every action the game offers.</p>
+    <p>28 styles redrawn from the screens of real ships in the game, from the Aurora to the Railen, which can follow the ship you fly. Try them in the demo's settings.</p>
   </section>
 
   <section id="own">
@@ -126,7 +126,7 @@ footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid #ffffff1f} foote
   <footer><p>Unofficial fan project, not affiliated with or endorsed by Cloud Imperium Games. Star Citizen is a trademark of Cloud Imperium Rights LLC.</p></footer>
 </main>
 <script>
-const screens = { SELF: 'Self Status', TGT: 'Target Status', PWR: 'Power Management', SHLD: 'Shields', WPN: 'Weapon Config', IFCS: 'IFCS', SCAN: 'Scanning', COM: 'Communications', DIAG: 'Diagnostics', CONF: 'Configuration' };
+const screens = { SHIP: 'Ship overview', FLT: 'Flight', PWR: 'Power', WPN: 'Weapons', CHAR: 'Crew', MAP: 'Star map', MINE: 'Mining', WARN: 'Warnings', LOG: 'Trip log', PERF: 'Performance' };
 for (const [id, name] of Object.entries(screens)) {
   const b = document.createElement('button'); b.className = 'tile'; b.setAttribute('aria-label', 'Show ' + name + ' in the demo');
   b.innerHTML = `<img src="img/${id}.webp" alt="" width="480" height="480" loading="lazy"><span>${name}</span>`;
