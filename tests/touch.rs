@@ -3,12 +3,14 @@
 #![cfg(windows)]
 use glasspit::game::{GameLink, wait_ms};
 use glasspit::hub::{HubServer, Settings};
+use glasspit::glass;
 use glasspit::panel::{self, Pane, bounds, browsers, give_focus, title};
 use glasspit::ui::{self, Area, screens, zoom};
 use std::net::Ipv4Addr;
 use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
-use std::sync::{Arc, OnceLock};
+use serde_json::{Map, Value, json};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::{env, fs, thread};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::CreateSolidBrush;
@@ -121,7 +123,8 @@ fn main() {
     let file = dir.join("game.txt");
     let s = Settings::load(dir.join("settings.json"));
     s.lock().demo = true;
-    let hub = HubServer::start(s.clone(), GameLink::new(s, None), 18980, Some(Ipv4Addr::new(127, 0, 0, 2))).unwrap();
+    let link = GameLink::new(s.clone(), None);
+    let hub = HubServer::start(s, link.clone(), 18980, Some(Ipv4Addr::new(127, 0, 0, 2))).unwrap();
     let (ready, wait) = std::sync::mpsc::channel();
     thread::spawn(move || {
         panel::init("glasspit-test-panel", "", |_| {});
@@ -134,12 +137,67 @@ fn main() {
     check("the stand-in game starts", soon(|| seen().len() == 3));
     wait_ms(1000);
     touches(HWND(seen()[2] as _), &seen);
+    drawn(HWND(seen()[2] as _), &seen, link);
     let _ = game.kill();
     hub.forget_key();
     let _ = fs::remove_dir_all(dir);
     let failed = FAILED.load(SeqCst);
     println!("touch: {}", if failed == 0 { "all passed".into() } else { format!("{failed} failed") });
     std::process::exit(failed as i32);
+}
+
+/// Notes what the panel without Edge asks for.
+struct Asked {
+    link: Arc<GameLink>,
+    list: Mutex<Vec<String>>,
+}
+
+impl glass::Source for Asked {
+    fn text(&self) -> Arc<str> {
+        self.link.text()
+    }
+    fn actions(&self) -> Value {
+        self.link.actions()
+    }
+    fn trigger(&self, name: &str, _: i64) -> Value {
+        self.list.lock().unwrap().push(name.into());
+        json!({ "ok": true, "text": "" })
+    }
+    fn prefs(&self) -> Map<String, Value> {
+        json!({ "count": -1, "pages": ["SHIP"] }).as_object().unwrap().clone()
+    }
+    fn save(&self, prefs: Map<String, Value>) {
+        self.list.lock().unwrap().push(prefs["pages"][0].as_str().unwrap().into());
+    }
+    fn settings(&self) {}
+}
+
+fn drawn(game: HWND, seen: &dyn Fn() -> Vec<i64>, link: Arc<GameLink>) {
+    give_focus(game);
+    check("the stand-in game is in front again", soon(|| front() == game));
+    let start = seen();
+    let asked = Arc::new(Asked { link, list: Mutex::default() });
+    let said = |what: &str| asked.list.lock().unwrap().iter().any(|a| a == what);
+    let a = Area { x: 520, y: 20, w: 480, h: 640 };
+    glass::open(a, asked.clone());
+    check("the panel without Edge opens", soon(|| unsafe { IsWindowVisible(glass::window()) }.as_bool()) && bounds(glass::window()) == a);
+    wait_ms(1500);
+    check("it leaves the game in front", front() == game);
+    // The last row of keys on the Ship overview, above the bar at the foot. Which key is where depends on the size, so any will do.
+    for y in [545, 520, 495] {
+        [80, 240, 400].iter().for_each(|x| tap(a.x + x, a.y + y));
+    }
+    check("a tap on a key reaches the game's actions", asked.list.lock().unwrap().iter().any(|a| a.starts_with("v_")));
+    tap(a.x + a.w - 30, a.y + a.h - 25);
+    check("a tap turns its page", soon(|| said("FLT")));
+    stroke((a.x + 100, a.y + 300), (a.x + 350, a.y + 300), 8);
+    check("a swipe turns it back", soon(|| said("SHIP")));
+    let end = seen();
+    check(&format!("the game never lost focus to it ({} times)", end[0] - start[0]), front() == game && end[0] == start[0]);
+    check(&format!("and saw no mouse input ({})", end[1] - start[1]), end[1] == start[1]);
+    let window = glass::window();
+    glass::close();
+    check("it closes and leaves the game in front", soon(|| !there(window)) && front() == game);
 }
 
 fn touches(game: HWND, seen: &dyn Fn() -> Vec<i64>) {

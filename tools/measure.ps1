@@ -1,6 +1,7 @@
 # Measures memory and processor use of one or more builds of the hub, side by side on this PC.
 #   tools\measure.ps1 -Scene panel -Builds @{ 'C#' = 'old\GlasspitHub.exe'; 'Rust' = 'GlasspitHub.exe' }
-# Scenes: waiting (no game, no screens), demo (telemetry, no screens), panel (telemetry and the full-screen panel)
+# A build can have arguments after its file: 'GlasspitHub.exe --no-edge' shows the panel that is drawn without Edge.
+# Scenes: waiting (no game, no screens), demo (telemetry, no screens), panel (telemetry and the Ship overview on the full-screen panel), three (that page on three MFDs)
 param([string]$Scene = 'demo', [System.Collections.IDictionary]$Builds, [int]$Seconds = 15, [int]$Rounds = 2)
 $ErrorActionPreference = 'Stop'
 
@@ -32,18 +33,20 @@ function Kinds($ids) { # processor time per kind of Edge process
 
 $rows = foreach ($round in 1..$Rounds) { foreach ($name in $Builds.Keys) {
     $dir = Join-Path $env:TEMP ('measure-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $dir | Out-Null
-    Set-Content "$dir\settings.json" ('{"demo":' + $(if ($Scene -eq 'waiting') { 'false' } else { 'true' }) + '}')
-    $hub = Start-Process (Resolve-Path $Builds[$name]) "--data=$dir", '--port=18950', '--panel=0,0,1024,768' -PassThru
+    Set-Content "$dir\settings.json" ('{"demo":' + $(if ($Scene -eq 'waiting') { 'false' } else { 'true' }) + ',"panel":{"count":' + $(if ($Scene -eq 'three') { 3 } else { -1 }) + ',"pages":["SHIP","SHIP","SHIP"]}}')
+    $file, $more = $Builds[$name] -split ' '; $shows = $Scene -in 'panel', 'three'
+    $hub = Start-Process (Resolve-Path $file) (@("--data=$dir", '--port=18950', '--panel=0,0,1024,768') + $more | Where-Object { $_ }) -PassThru
     Start-Sleep 12
-    if ($Scene -ne 'panel') { Edges | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Sleep 5 }
-    $edge = if ($Scene -eq 'panel') { Family } else { @() }
-    $k0 = Kinds $edge; $h0 = Cpu $hub.Id; $e0 = Cpu $edge; $clock = [Diagnostics.Stopwatch]::StartNew()
+    if (-not $shows) { Edges | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Sleep 5 }
+    $edge = @(if ($shows) { Family }); $desktop = @((Get-Process dwm -ErrorAction SilentlyContinue).Id)
+    $k0 = Kinds $edge; $h0 = Cpu $hub.Id; $e0 = Cpu $edge; $d0 = Cpu $desktop; $clock = [Diagnostics.Stopwatch]::StartNew()
     Start-Sleep $Seconds
-    $ms = $clock.ElapsedMilliseconds; $h1 = Cpu $hub.Id; $e1 = Cpu $edge; $k1 = Kinds $edge
+    $ms = $clock.ElapsedMilliseconds; $h1 = Cpu $hub.Id; $e1 = Cpu $edge; $d1 = Cpu $desktop; $k1 = Kinds $edge
     [pscustomobject]@{ Scene = $Scene; Build = $name; 'Hub MB' = Memory @($hub.Id); 'Hub commit MB' = Commit @($hub.Id); 'Hub threads' = (Get-Process -Id $hub.Id).Threads.Count
         'Hub % of a core' = [math]::Round(100 * ($h1 - $h0) / $ms, 2); 'Edge processes' = $edge.Count; 'Edge MB' = Memory $edge; 'Edge % of a core' = [math]::Round(100 * ($e1 - $e0) / $ms, 1)
+        'Together MB' = Memory (@($hub.Id) + $edge); 'Together %' = [math]::Round(100 * ($h1 - $h0 + $e1 - $e0) / $ms, 1); 'Windows desktop %' = [math]::Round(100 * ($d1 - $d0) / $ms, 1)
         'Edge split' = ($k1.Keys | ForEach-Object { '{0} {1:n1}' -f $_, (100 * ($k1[$_] - $k0[$_]) / $ms) }) -join ', '; Updates = $(if ($Scene -ne 'waiting') { Updates }) }
-    if ($Scene -eq 'panel' -and $env:SHOTS) {
+    if ($shows -and $env:SHOTS) {
         Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
         $shot = [System.Drawing.Bitmap]::new($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($shot); $g.CopyFromScreen($b.X, $b.Y, 0, 0, $shot.Size); $shot.Save((Join-Path $env:SHOTS ("$name-$round.png" -replace '#', 's')))
     }

@@ -1,0 +1,67 @@
+//! Draws the panel into a picture, to look at it or compare it with a browser: draw frames.json out.png width height style page [steps...]
+use glasspit::draw::{Area, Canvas};
+use glasspit::face::{Choice, Face};
+use serde_json::Value;
+use std::time::{Duration, Instant};
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let (w, h): (i32, i32) = (a[3].parse().unwrap(), a[4].parse().unwrap());
+    let frames: Vec<Value> = serde_json::from_str::<Vec<Value>>(&std::fs::read_to_string(&a[1]).unwrap()).unwrap().into_iter().map(|f| f.as_str().map_or(f.clone(), |s| serde_json::from_str(s).unwrap())).collect();
+    let pages: Vec<String> = a[6].split('+').map(Into::into).collect();
+    let count = if pages.len() == 1 { -1 } else { pages.len() as i32 };
+    let start = Instant::now();
+    let mut f = Face::new(Choice { skin: a[5].clone(), theme: String::new(), count, pages });
+    let mut px = vec![0u32; (w * h) as usize];
+    let at = Area { l: 0, t: 0, r: w, b: h };
+    f.actions(["v_power_set_shields_on", "v_power_set_shields_off", "v_master_mode_set_scm", "v_master_mode_set_nav", "v_deploy_landing_system", "v_retract_landing_system", "v_lights_on", "v_lights_off", "v_flightready", "v_open_all_doors", "v_close_all_doors", "v_set_flight_mode", "v_set_guns_mode", "v_set_quantum_mode", "v_set_scan_mode"].map(String::from).into_iter());
+    f.resize(w, h, 1.);
+    f.update(frames[0].clone());
+    f.draw(&mut Canvas { px: &mut px, at });
+    println!("first picture {:?}", start.elapsed());
+    let (mut busy, mut most, mut painted) = (Duration::ZERO, Duration::ZERO, 0);
+    let mut updating = Duration::ZERO;
+    let n = a.get(7).map_or(1, |n| n.parse().unwrap());
+    for i in 0..n {
+        let s = frames[i % frames.len()].clone();
+        let t = Instant::now();
+        f.update(s);
+        updating += t.elapsed();
+        let spots = f.draw(&mut Canvas { px: &mut px, at });
+        painted += spots.iter().map(|a| a.size()).sum::<i64>();
+        if std::env::var_os("SPOTS").is_some() {
+            println!("{:?} {:?}", t.elapsed(), spots);
+        }
+        busy += t.elapsed();
+        most = most.max(t.elapsed());
+    }
+    println!("{n} steps, {:?} each ({:?} before painting), longest {most:?}, {} pixels each", busy / n as u32, updating / n as u32, painted / n as i64);
+    // Painting only what changed has to give the same picture as painting everything.
+    let mut again = vec![0u32; px.len()];
+    f.doc.repaint();
+    f.draw(&mut Canvas { px: &mut again, at });
+    let wrong = px.iter().zip(&again).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| (i as i32 % w, i as i32 / w)).collect::<Vec<_>>();
+    if !wrong.is_empty() {
+        let (l, r) = (wrong.iter().map(|p| p.0).min().unwrap(), wrong.iter().map(|p| p.0).max().unwrap());
+        let most = px.iter().zip(&again).flat_map(|(a, b)| a.to_le_bytes().into_iter().zip(b.to_le_bytes())).map(|(a, b)| a.abs_diff(b)).max().unwrap();
+        println!("{} pixels are not up to date, by up to {most} of 255, within {l} {} to {r} {}", wrong.len(), wrong[0].1, wrong[wrong.len() - 1].1);
+    }
+    // Where elements with these classes are, for a comparison with the browser.
+    for class in std::env::var("SHOW").unwrap_or_default().split(',').filter(|c| !c.is_empty()) {
+        for n in f.doc.find(0, |d, n| d.value(n, "class").is_some_and(|c| c.split(' ').any(|c| c == class))) {
+            println!("{class} {:?} {:?}", f.doc.place(n), f.doc.value(n, "style"));
+        }
+    }
+    let mut p = tiny_skia::Pixmap::new(w as u32, h as u32).unwrap();
+    for (to, c) in p.data_mut().chunks_exact_mut(4).zip(&px) {
+        let [b, g, r, _] = c.to_le_bytes();
+        to.copy_from_slice(&[r, g, b, 255]);
+    }
+    std::fs::write(&a[2], ppm(&p)).unwrap();
+}
+
+fn ppm(p: &tiny_skia::Pixmap) -> Vec<u8> {
+    let mut out = format!("P6 {} {} 255\n", p.width(), p.height()).into_bytes();
+    p.data().chunks_exact(4).for_each(|c| out.extend(&c[..3]));
+    out
+}

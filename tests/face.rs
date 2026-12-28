@@ -1,0 +1,114 @@
+//! The panel that is drawn without Edge: what it shows, what touches on it do, and that painting only what changed is enough.
+use glasspit::draw::{Area, Canvas, TOP};
+use glasspit::face::{Ask, Choice, Face};
+use serde_json::{Value, json};
+
+const W: i32 = 700;
+const H: i32 = 760;
+
+fn state(n: usize) -> Value {
+    let n = n as f64;
+    json!({
+        "link": { "status": "live", "message": "", "demo": true, "actions": 1 },
+        "vehicle": { "state": {
+            "class_name": "ANVL_Hornet_F7C_Mk2", "name": "Anvil F7C Hornet Mk II", "health": 0.93, "lights_enabled": true, "master_mode": { "mode": 2 },
+            "shields": { "level": 0.7 - n * 0.01, "faces": [0.9, 1.0 - n * 0.03, 0.2, 0.6] },
+            "power": { "shield_generators": true, "shield_emitters": false }, "doors": { "open_state": 1, "lock_state": 2 }, "annunciators": { "pwr": 1, "cool": 3, "hit": 5 },
+            "flight": { "state": { "gear": 1 }, "instruments": { "speed": 180.0 + n * 7.0, "heading": 355.0 + n, "vertical_speed_indicator": -12.0, "radar_altitude": 12345.0, "hydrogen_fuel": 0.8, "g_meter": { "current": 1.0 + n / 10.0 } } }
+        } },
+        "actor": { "state": { "operator_mode": 2 } },
+        "weapons": { "weapons": [{ "ready_to_fire": true }, { "ready_to_fire": false }], "countermeasures": [{ "type": 1, "amount": 48 }] }
+    })
+}
+
+fn face(skin: &str) -> Face {
+    let mut f = Face::new(Choice { skin: skin.into(), theme: String::new(), count: -1, pages: vec!["SHIP".into()] });
+    f.actions(["v_lights_on", "v_lights_off", "v_open_all_doors"].map(String::from).into_iter());
+    f.resize(W, H, 1.0);
+    f.update(state(0));
+    f
+}
+
+fn draw(f: &mut Face, px: &mut [u32]) -> i64 {
+    f.draw(&mut Canvas { px, at: Area { l: 0, t: 0, r: W, b: H } }).iter().map(|a| a.size()).sum()
+}
+
+fn key(f: &Face, label: &str) -> (f32, f32) {
+    let k = f.doc.find(TOP, |d, n| d.name(n) == "button" && d.says(n).starts_with(label))[0];
+    let p = f.doc.place(k);
+    (p.x + p.w / 2.0, p.y + p.h / 2.0)
+}
+
+fn tap(f: &mut Face, (x, y): (f32, f32)) -> Option<Ask> {
+    f.down(1, x, y);
+    f.up(1, x, y)
+}
+
+#[test]
+fn shows_the_ship() {
+    let mut f = face("hornet");
+    draw(&mut f, &mut vec![0; (W * H) as usize]);
+    let says = f.doc.says(TOP);
+    for part in ["Shields70%", "Front90%", "Left20%", "Hull93%", "180 m/s", "355", "Climb▼ 12", "12.3 km", "Guns ready1 of 2", "Decoys48", "SCM Flight", "CoolingCaution", "HitsCritical"] {
+        assert!(says.contains(part), "no {part} in {says}");
+    }
+    // The whole page fits, and its parts lie beside each other in the window.
+    let over = f.doc.place(f.doc.by_class(TOP, "over").unwrap());
+    assert!(over.x >= 0.0 && over.x + over.w <= W as f32 && over.y + over.h <= H as f32, "{over:?}");
+}
+
+#[test]
+fn painting_changes_is_enough() {
+    for skin in ["hornet", "zeus", "talon", "plain"] {
+        let mut f = face(skin);
+        let mut px = vec![0u32; (W * H) as usize];
+        assert_eq!(draw(&mut f, &mut px), (W * H) as i64);
+        assert_eq!(draw(&mut f, &mut px), 0, "nothing new, nothing painted");
+        for n in 1..20 {
+            f.update(state(n));
+            let painted = draw(&mut f, &mut px);
+            assert!(painted > 0 && painted < (W * H) as i64 / 2, "{painted} pixels");
+        }
+        let mut all = vec![0u32; px.len()];
+        f.doc.repaint();
+        draw(&mut f, &mut all);
+        // The soft edge of a line can come out a little different when only a part of it is painted.
+        let far = px.iter().zip(&all).filter(|(a, b)| a.to_le_bytes().iter().zip(b.to_le_bytes()).any(|(a, b)| a.abs_diff(b) > 40)).count();
+        assert_eq!(far, 0, "{skin}");
+    }
+}
+
+#[test]
+fn touches() {
+    let mut f = face("hornet");
+    let mut px = vec![0u32; (W * H) as usize];
+    draw(&mut f, &mut px);
+    let (lights, doors, gear) = (key(&f, "Lights"), key(&f, "Open doors"), key(&f, "Landing gear"));
+    assert_eq!(tap(&mut f, lights), Some(Ask::Action("v_lights_off".into(), 0)));
+    assert_eq!(tap(&mut f, gear), None, "the game doesn't offer this one");
+    assert_eq!(tap(&mut f, doors), None, "a tap isn't enough for the doors");
+    f.down(2, doors.0, doors.1);
+    assert!(f.held().is_empty());
+    std::thread::sleep(std::time::Duration::from_millis(720));
+    assert_eq!(f.held(), [Ask::Action("v_open_all_doors".into(), 0)]);
+    assert_eq!(f.up(2, doors.0, doors.1), None, "once is enough");
+    // A swipe goes to the next page, and one that starts on a key doesn't press it.
+    f.down(3, lights.0, lights.1);
+    assert_eq!(f.up(3, lights.0 - 120.0, lights.1), Some(Ask::Page(0, "FLT".into())));
+    f.down(3, 200.0, 300.0);
+    assert_eq!(f.up(3, 330.0, 300.0), Some(Ask::Page(0, "SHIP".into())));
+}
+
+#[test]
+fn every_style_and_size() {
+    for (i, skin) in ["lightning", "paladin", "gladius", "sabre", "avenger", "mole", "mustang", "ares", "spirit", "cutlass", "caterpillar", "buccaneer", "wolf", "guardian", "guardianmx", "starlancer", "m80", "m60", "aurora", "constellation", "perseus", "defender", "santokyai", "khartual", "railen", "ship"].iter().enumerate() {
+        let mut f = Face::new(Choice { skin: (*skin).into(), theme: String::new(), count: [-1, 0, 3][i % 3], pages: vec!["SHIP".into(); 3] });
+        for (w, h) in [(1280, 720), (240, 240), (600, 1024)] {
+            f.resize(w, h, 1.0 + (i % 2) as f32 / 2.0);
+            f.update(state(i));
+            let mut px = vec![0u32; (w * h) as usize];
+            f.draw(&mut Canvas { px: &mut px, at: Area { l: 0, t: 0, r: w, b: h } });
+            assert!(px.iter().all(|p| p >> 24 == 255), "{skin} {w} {h}: a hole in the picture");
+        }
+    }
+}

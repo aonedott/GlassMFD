@@ -564,7 +564,7 @@ impl Pane {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Kind {
+pub enum Kind {
     Down,
     Move,
     Up,
@@ -574,15 +574,15 @@ enum Kind {
 
 /// In screen pixels.
 #[derive(Clone, Copy)]
-struct Touch {
-    kind: Kind,
-    id: u32,
-    x: i32,
-    y: i32,
+pub struct Touch {
+    pub kind: Kind,
+    pub id: u32,
+    pub x: i32,
+    pub y: i32,
 }
 
 /// Takes touch, pen and mouse without ever letting the window become the active one.
-unsafe fn quiet(h: HWND, m: u32, wp: WPARAM, lp: LPARAM, act: impl FnOnce(Touch)) -> LRESULT {
+pub unsafe fn quiet(h: HWND, m: u32, wp: WPARAM, lp: LPARAM, act: impl FnOnce(Touch)) -> LRESULT {
     const CONTACT: usize = 4;
     let (w, x, y) = (wp.0, lp.0 as i16 as i32, (lp.0 >> 16) as i16 as i32);
     let finger = |kind| Touch { kind, id: w as u32 & 0xffff, x, y };

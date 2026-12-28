@@ -3,7 +3,7 @@ name: Compare
 on:
   push:
     branches: [rust]
-    paths: [tools/*.ps1, src/panel.rs, .github/workflows/compare.yml]
+    paths: [tools/*.ps1, src/panel.rs, src/glass.rs, src/face.rs, 'src/draw/**', .github/workflows/compare.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [waiting, demo, panel]
+        scene: [waiting, demo, panel, three]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -60,4 +60,14 @@ jobs:
           name: both
       - name: Measure
         shell: pwsh
-        run: ./tools/measure.ps1 -Scene ${{ matrix.scene }} -Builds ([ordered]@{ 'C#' = 'old\GlasspitHub.exe'; 'Rust' = 'GlasspitHub.exe' })
+        env:
+          SHOTS: ${{ github.workspace }}
+        run: |
+          $builds = [ordered]@{ 'C#' = 'old\GlasspitHub.exe'; 'Rust' = 'GlasspitHub.exe' }
+          if ('${{ matrix.scene }}' -in 'panel', 'three') { $builds['Rust without Edge'] = 'GlasspitHub.exe --no-edge' }
+          ./tools/measure.ps1 -Scene ${{ matrix.scene }} -Builds $builds
+      - uses: actions/upload-artifact@v4
+        if: matrix.scene == 'panel' || matrix.scene == 'three'
+        with:
+          name: pictures-${{ matrix.scene }}
+          path: '*.png'

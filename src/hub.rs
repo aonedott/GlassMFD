@@ -5,7 +5,7 @@ use crate::lan::{self, Closer};
 use crate::pictures::{self, Pictures};
 use crate::secret::{self, Identity, same};
 use crate::web::{self, Out, Request, Store, Wire, refuse, reply, reply_json};
-use crate::{panel, spotter, ui};
+use crate::{glass, panel, spotter, ui};
 use schannel::tls_stream;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -627,6 +627,7 @@ pub fn main() -> i32 {
     let spot = ui::arg("panel").and_then(|a| ui::area(&a));
     show_icon(h, spot.is_none());
     match spot {
+        Some(area) if ui::flag("--no-edge") => glass::open(area, Arc::new(Desk { settings: tray.settings.clone(), link: tray.link.clone(), url: url.clone() })),
         Some(area) => _ = thread::spawn(move || panel::open(&tray.url, area)),
         None => ui::open(&url),
     }
@@ -638,6 +639,34 @@ pub fn main() -> i32 {
     }
     hub.forget_key();
     0
+}
+
+/// What the panel without Edge gets from the hub.
+struct Desk {
+    settings: Arc<Settings>,
+    link: Arc<GameLink>,
+    url: String,
+}
+
+impl glass::Source for Desk {
+    fn text(&self) -> Arc<str> {
+        self.link.text()
+    }
+    fn actions(&self) -> Value {
+        self.link.actions()
+    }
+    fn trigger(&self, name: &str, hold_ms: i64) -> Value {
+        self.link.trigger(name, hold_ms)
+    }
+    fn prefs(&self) -> Map<String, Value> {
+        self.settings.lock().panel.clone()
+    }
+    fn save(&self, prefs: Map<String, Value>) {
+        self.settings.change(|d| d.panel = prefs);
+    }
+    fn settings(&self) {
+        ui::open(&self.url);
+    }
 }
 
 impl HubServer {
@@ -677,7 +706,7 @@ fn show_menu(h: HWND, t: &'static Tray) {
     let screens = ui::screens();
     let mut lines: Vec<String> = ["Open in the browser", "Open a single MFD window", "Add a device", ""].map(String::from).into();
     lines.extend(screens.iter().enumerate().map(|(i, s)| format!("Full screen on {}", s.describe(i + 1).replace("Display", "display"))));
-    lines.extend(["Close full screen", "", "Quit"].map(String::from));
+    lines.extend(["Close full screen", "Test: full screen without Edge, only Ship overview", "", "Quit"].map(String::from));
     match ui::menu(h, &lines) {
         0 => {}
         1 => ui::open(&t.url),
@@ -687,7 +716,16 @@ fn show_menu(h: HWND, t: &'static Tray) {
             let area = screens[n - 5].area;
             thread::spawn(move || panel::open(&t.url, area));
         }
-        n if n == 5 + screens.len() => panel::close_full(),
+        n if n == 5 + screens.len() => {
+            panel::close_full();
+            glass::close();
+        }
+        n if n == 6 + screens.len() => {
+            if let Some(s) = screens.iter().find(|s| s.primary) {
+                panel::close_full();
+                glass::open(s.area, Arc::new(Desk { settings: t.settings.clone(), link: t.link.clone(), url: t.url.clone() }));
+            }
+        }
         _ => unsafe { PostQuitMessage(0) },
     }
 }
