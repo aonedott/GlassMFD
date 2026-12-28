@@ -63,6 +63,9 @@ fn pairing() {
     assert!(get(HOME, "/ships.js", "").1.contains("anvl_hornet_f7c_mk2"), "ship outlines are served");
     assert!(get(HOME, "/guide.json", "").1.contains("\"RR_MIC_LEO\""), "the place guide is served");
     assert!(get(HOME, "/warnings.js", "").1.contains("'Missile warning'"), "warnings are served");
+    let font = get(HOME, "/fonts/vt323-400.woff2", "").1;
+    assert!(font.contains("font/woff2") && font.contains("\r\n\r\nwOF2"), "lettering is served");
+    assert!(get(HOME, "/fonts/OFL.txt", "").1.contains("SIL OPEN FONT LICENSE"), "and its license");
     assert!(get(HOME, "/custom.js", "").1.contains("const custom"), "the page editor is served");
     assert!(get(HOME, "/mining.js", "").1.contains("Quantainium"), "mining rocks are served");
     assert!(!dir.join("history").exists(), "the demo's trips never reach the real history");
