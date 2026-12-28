@@ -181,14 +181,14 @@ fn drawn(game: HWND, seen: &dyn Fn() -> Vec<i64>, link: Arc<GameLink>) {
     let start = seen();
     let asked = Arc::new(Asked { link, list: Mutex::default() });
     let said = |what: &str| asked.list.lock().unwrap().iter().any(|a| a == what);
-    let a = Area { x: 520, y: 20, w: 480, h: 640 };
+    let a = Area { x: 60, y: 20, w: 900, h: 700 };
     glass::open(a, asked.clone());
     check("the panel without Edge opens", soon(|| unsafe { IsWindowVisible(glass::window()) }.as_bool()) && bounds(glass::window()) == a);
     wait_ms(1500);
     check("it leaves the game in front", front() == game);
-    // The last row of keys on the Ship overview, above the bar at the foot. Which key is where depends on the size, so any will do.
-    for y in [545, 520, 495] {
-        [80, 240, 400].iter().for_each(|x| tap(a.x + x, a.y + y));
+    // The two rows of keys at the foot of the Ship overview. Some need holding, or aren't offered by the demo, so tap them all.
+    for y in [560, 607] {
+        [90, 235, 380, 520, 665, 810].iter().for_each(|x| tap(a.x + x, a.y + y));
     }
     check("a tap on a key reaches the game's actions", asked.list.lock().unwrap().iter().any(|a| a.starts_with("v_")));
     tap(a.x + a.w - 30, a.y + a.h - 25);
