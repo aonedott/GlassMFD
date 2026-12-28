@@ -241,8 +241,11 @@ const custom = (() => {
     let across = 4, count = ROWS, holding = false; // the cells drawn now, and whether one is being dragged
     const page = () => pages.get(id), editing = () => edit?.board === board, wide = n => (box.clientWidth + GAP) / n - GAP;
 
-    // Letters follow the size of a cell, so every label on a page has the same size.
-    const measure = () => { const h = (grid.clientHeight + GAP) / count - GAP; grid.style.setProperty('--unit', within(Math.min(wide(across) * .125, h * .25), 12, 20).toFixed(1) + 'px') };
+    // Letters follow the size of a cell, so every label on a page has the same size. On a big window everything may grow, up to three times.
+    const measure = () => {
+      const h = (grid.clientHeight + GAP) / count - GAP, grow = within(Math.min(m.view.clientWidth / 900, m.view.clientHeight / 640), 1, 3);
+      box.style.setProperty('--grow', grow.toFixed(2)); grid.style.setProperty('--unit', within(Math.min(wide(across) * .125, h * .25), 12, 20 * grow).toFixed(1) + 'px');
+    };
     // A page made for a wide screen gets fewer, wider columns on a narrow one, in reading order.
     const fit = n => { while (n > 2 && wide(n) < 58) n = Math.ceil(n / 2); return n };
 
