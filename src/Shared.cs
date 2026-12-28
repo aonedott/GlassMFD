@@ -23,6 +23,7 @@ class Request
     public Dictionary<string, string> Headers = new Dictionary<string, string>();
     public byte[] Body;
     public Stream Out;
+    public string Extra = ""; // header lines that go with a stream
 
     public string Route { get { return Method + " " + Path; } }
     public string Header(string name) { string v; return Headers.TryGetValue(name, out v) ? v : ""; }
@@ -40,7 +41,7 @@ class Request
     }
 
     // Pages opened on the same PC must use a loopback name, which stops DNS rebinding.
-    public bool LoopbackHost { get { string h = Header("host").Split(':')[0]; return h == "127.0.0.1" || h == "localhost"; } }
+    public bool LoopbackHost { get { string h = Header("host").Split(':')[0]; return h == "127.0.0.1" || h == "localhost" || h.StartsWith("127.0.1.", StringComparison.Ordinal); } }
     // Other websites cannot send this header, so they cannot press buttons.
     public bool FromOurPage { get { return Method != "POST" || Header("x-glasspit") != ""; } }
 
@@ -94,10 +95,10 @@ static class Web
     public static void ReplyJson(Stream s, object o, string extra = "") { Reply(s, "200 OK", "application/json; charset=utf-8", Encoding.UTF8.GetBytes(Json(o)), extra); }
     public static void Refuse(Stream s, string status, string why) { Reply(s, status, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(why)); }
 
-    public static void StartEvents(Stream s)
+    public static void StartEvents(Request r)
     {
-        byte[] h = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
-        s.Write(h, 0, h.Length); s.Flush();
+        byte[] h = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\n" + r.Extra + "Connection: close\r\n\r\n");
+        r.Out.Write(h, 0, h.Length); r.Out.Flush();
     }
 
     public static void Event(Stream s, string data)
@@ -211,6 +212,35 @@ static class Lan
     }
 }
 
+// A browser opens at most six connections to one address, and every panel window keeps two for good: the state and its touches.
+// The third window would leave none for anything else. So each window gets those two from an address of its own on this PC,
+// 127.0.1.1 and up. Nothing else is answered there, and only to the page on 127.0.0.1.
+static class Side
+{
+    static readonly Dictionary<int, Action<TcpClient>> serving = new Dictionary<int, Action<TcpClient>>();
+    static readonly Dictionary<string, TcpListener> open = new Dictionary<string, TcpListener>();
+
+    public static void Serves(int port, Action<TcpClient> serve) { lock (open) serving[port] = serve; }
+    public static bool Open(int port, int n)
+    {
+        lock (open)
+        {
+            Action<TcpClient> serve; string key = n + ":" + port;
+            if (open.ContainsKey(key)) return true;
+            if (n < 1 || n > 254 || !serving.TryGetValue(port, out serve)) return false;
+            try { open[key] = Lan.Listen(new IPAddress(new byte[] { 127, 0, 1, (byte)n }), port, true, serve); return true; } catch (SocketException) { return false; }
+        }
+    }
+
+    public static bool Is(TcpClient c) { byte[] b = ((IPEndPoint)c.Client.LocalEndPoint).Address.GetAddressBytes(); return b.Length == 4 && b[0] == 127 && b[1] == 0 && b[2] == 1; }
+    public static bool Allows(Request r, int port)
+    {
+        string page = "http://127.0.0.1:" + port;
+        if (r.Header("origin") != page || (r.Route != "GET /events" && r.Route != "GET /taps")) return false;
+        r.Extra = "Access-Control-Allow-Origin: " + page + "\r\n"; return true;
+    }
+}
+
 static class Secret
 {
     public const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0 or 1
@@ -307,7 +337,7 @@ static class LocalUi
         if (taps == null) { Web.Refuse(s, "404 Not Found", ""); return; }
         try
         {
-            Web.StartEvents(s);
+            Web.StartEvents(r);
             while (true) { string t; Web.Event(s, taps.TryTake(out t, 1000) ? t : null); }
         }
         finally { Panel.Unlisten(r.Query, taps); }

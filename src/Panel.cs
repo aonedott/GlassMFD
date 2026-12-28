@@ -107,10 +107,11 @@ static class Panel
         var p = new Pane(Secret.Hex(Secret.Random(4)), area, small);
         Showing(p, page);
         ui.Invoke((Action)p.Build);
-        lock (panes) panes.Add(p);
+        lock (panes) { p.Lane = 1; while (panes.Exists(delegate(Pane x) { return x.Lane == p.Lane; })) p.Lane++; panes.Add(p); }
+        string lane = Side.Open(new Uri(url).Port, p.Lane) ? "&lane=" + p.Lane : "";
         // Private window, sign-in off: a plain new profile makes Edge sign in with the Windows account and sync into it.
         // Touches passed on by the layer don't count as touches to Edge, so it has to be told that warnings may make a sound.
-        Process.Start(new ProcessStartInfo(edge, "--app=\"" + url + "?panel=" + p.Id + (small ? "&" + one : "") + "\" --user-data-dir=\"" + Path.Combine(Path.GetTempPath(), Profile) +
+        Process.Start(new ProcessStartInfo(edge, "--app=\"" + url + "?panel=" + p.Id + lane + (small ? "&" + one : "") + "\" --user-data-dir=\"" + Path.Combine(Path.GetTempPath(), Profile) +
             "\" --inprivate --disable-sync --allow-browser-signin=false --disable-features=msImplicitSignin --no-first-run --no-default-browser-check --autoplay-policy=no-user-gesture-required" + (small ? " --window-size=560,680" : "")) { UseShellExecute = false });
         // A new Edge window takes focus when it opens, and sometimes again a moment later. Return it to whatever had it.
         for (int i = 0, clear = 0; i < 400 && clear < 20; i++)
@@ -159,6 +160,7 @@ class Pane
     public volatile string Page = "SHIP"; // what a small window shows
     public readonly List<BlockingCollection<string>> Listeners = new List<BlockingCollection<string>>();
     public volatile bool Typing;
+    public int Lane; // which address of its own the window has, see Side
     public Rectangle Area; // where the page shows
     IntPtr window, before; Rectangle asked;
     int top, side, tries; bool away;

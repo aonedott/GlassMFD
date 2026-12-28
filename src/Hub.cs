@@ -174,7 +174,7 @@ class HubServer
         settings = s; link = l; this.port = port; this.only = only;
         certificate = new X509Certificate2(s.Certificate, "");
         fingerprint = Secret.Hash(certificate.RawData);
-        Lan.Listen(IPAddress.Loopback, port, true, Serve);
+        Lan.Listen(IPAddress.Loopback, port, true, Serve); Side.Serves(port, Serve);
         Refresh();
         NetworkChange.NetworkAddressChanged += delegate { ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(1500); Refresh(); }); };
     }
@@ -223,8 +223,8 @@ class HubServer
 
     void Serve(TcpClient c)
     {
-        // This PC always arrives through 127.0.0.1; every other address is the network side.
-        bool local = ((IPEndPoint)c.Client.LocalEndPoint).Address.Equals(IPAddress.Loopback);
+        // This PC always arrives through 127.0.0.1, or a panel window's own address; every other address is the network side.
+        bool side = Side.Is(c), local = side || ((IPEndPoint)c.Client.LocalEndPoint).Address.Equals(IPAddress.Loopback);
         if (!local && (!settings.Lan || !Lan.IsPrivate(((IPEndPoint)c.Client.RemoteEndPoint).Address))) return;
 
         // Encrypted and plain connections share the port; 0x16 opens a TLS handshake.
@@ -239,7 +239,7 @@ class HubServer
         }
         Request r = Request.Read(new BufferedStream(raw), local ? Pictures.Largest : 0);
         if (r == null) return;
-        if ((local && !r.LoopbackHost) || !r.FromOurPage) { Web.Refuse(r.Out, "403 Forbidden", "Not allowed"); return; }
+        if ((local && !r.LoopbackHost) || !r.FromOurPage || (side && !Side.Allows(r, port))) { Web.Refuse(r.Out, "403 Forbidden", "Not allowed"); return; }
         if (Web.Static(r)) return;
 
         Device device = local ? null : Find(r.Cookie("glasspit"));
@@ -254,7 +254,7 @@ class HubServer
         if (r.Route == "POST /api/pair" && !local) { Pair(r, tls); return; }
         if (!local && device == null) { Web.Refuse(r.Out, "401 Unauthorized", "Pair this device first"); return; }
 
-        if (r.Route == "GET /events") Events(r.Out, device);
+        if (r.Route == "GET /events") Events(r, device);
         else if (pictures.Read(r)) { }
         else if (r.Route == "GET /api/actions") Web.ReplyJson(r.Out, link.Actions());
         else if (r.Route == "POST /api/action")
@@ -361,12 +361,13 @@ class HubServer
         else Web.ReplyJson(r.Out, new Map { { "token", token }, { "proof", answer }, { "name", Environment.MachineName } });
     }
 
-    void Events(Stream s, Device d)
+    void Events(Request r, Device d)
     {
+        Stream s = r.Out;
         if (d != null) Interlocked.Increment(ref d.Online);
         try
         {
-            Web.StartEvents(s);
+            Web.StartEvents(r);
             string before = ""; int quiet = 0;
             // Removing a device, or closing the hub to the network, ends its stream at once.
             while (d == null || (settings.Lan && settings.Devices.Contains(d)))

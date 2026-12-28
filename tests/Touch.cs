@@ -116,6 +116,11 @@ static class Touch
             Tap(two.Area.Right - (int)(20 * zoom), two.Area.Y - (int)(20 * zoom));
             check("its cross closes it", Wait(delegate { return Panel.All().Length == 1 && !Win.IsWindow(two.Window); }) && Win.IsWindow(one)); Thread.Sleep(500);
             check("without handing focus to what is behind it", front());
+            // A browser has six connections for one address, so with a few windows open there must still be one left for the last of them.
+            foreach (string page in new[] { "PWR", "CHAR", "WPN" }) Panel.Window(url, page);
+            check("three more windows open", Wait(delegate { return Titled("Weapons") != IntPtr.Zero; }) && Panel.All().Length == 4); Thread.Sleep(1500);
+            var last = pane("Weapons"); Tap(last.Area.Right - (int)(30 * zoom), last.Area.Bottom - (int)(28 * zoom));
+            check("the last one still reaches the hub", Wait(delegate { return last.Page != "WPN"; })); check("and fits its frame", last.Covered); Shot("four");
             back.Invoke((Action)Panel.CloseAll); check("all windows close", Wait(delegate { return !Win.IsWindow(one); }));
 
             check("the game is still in front", front());

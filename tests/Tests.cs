@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Net.Sockets;
 using System.Web.Script.Serialization;
 using System.Text;
 using System.Threading;
@@ -299,6 +300,19 @@ static class Tests
         using (var a = r.GetResponse()) using (var s = new StreamReader(a.GetResponseStream())) { string line = s.ReadLine(); r.Abort(); return line ?? ""; }
     }
 
+    // The start of the answer to a page of this origin that asks another address of this PC.
+    static string Aside(string host, int port, string path, string origin)
+    {
+        using (var c = new TcpClient(host, port))
+        {
+            c.ReceiveTimeout = 5000; var s = c.GetStream();
+            byte[] q = Encoding.ASCII.GetBytes("GET " + path + " HTTP/1.1\r\nHost: " + host + ":" + port + "\r\n" + (origin == "" ? "" : "Origin: " + origin + "\r\n") + "\r\n"); s.Write(q, 0, q.Length);
+            string all = ""; var b = new byte[4096]; int n;
+            while (!all.Contains("\r\n\r\n") && (n = s.Read(b, 0, b.Length)) > 0) all += Encoding.UTF8.GetString(b, 0, n);
+            return all;
+        }
+    }
+
     static bool Refuses(Action a, string part) { try { a(); return false; } catch (Exception e) { return e.Message.Contains(part); } }
 
     // Hub, companion and web pairing. 127.0.0.2 plays the part of the home network.
@@ -325,6 +339,8 @@ static class Tests
 
             Check("the demo's trips never reach the real history", !Directory.Exists(Path.Combine(dir, "history")));
             string body0 = Http("GET", pc + "/api/me", null, null, out st);
+            Check("a panel window has an address of its own for its streams", Side.Open(P, 1) && Aside("127.0.1.1", P, "/events", pc).Contains("Access-Control-Allow-Origin: " + pc + "\r\n"));
+            Check("which answers nobody else, and nothing else", Aside("127.0.1.1", P, "/events", "http://evil.example").StartsWith("HTTP/1.1 403") && Aside("127.0.1.1", P, "/events", "").StartsWith("HTTP/1.1 403") && Aside("127.0.1.1", P, "/api/settings", pc).StartsWith("HTTP/1.1 403"));
             Check("the hub tells its version", body0.Contains("\"version\":\"" + Updater.Now + "\"") && body0.Contains("\"playing\":false"));
             string code = NewCode(P);
             var cs = CompanionSettings.Load(Path.Combine(dir, "companion.json"));
@@ -340,7 +356,7 @@ static class Tests
             Check("an unpaired browser doesn't", !Http("GET", lan + "/api/me", null, null, out st).Contains("version") && st == 200);
             Check("a code works once", Refuses(delegate { link.Pair("127.0.0.2", P, code); }, "wrong"));
 
-            Lan.Listen(IPAddress.Loopback, Q, true, link.Serve);
+            Lan.Listen(IPAddress.Loopback, Q, true, link.Serve); Side.Serves(Q, link.Serve);
             string via = "http://127.0.0.1:" + Q, body = "";
             for (int i = 0; i < 40 && !body.Contains("v_lights_off"); i++) { Thread.Sleep(100); body = Http("GET", via + "/api/actions", null, null, out st); }
             Check("actions arrive through the companion", body.Contains("v_lights_off"));
@@ -348,6 +364,7 @@ static class Tests
             Check("other websites can't press buttons", Http("POST", via + "/api/action", "{\"name\":\"v_lights_on\"}", null, out st, false) != null && st == 403);
             Http("GET", via + "/api/settings", null, null, out st);
             Check("hub settings stay on the PC", st == 404);
+            Check("a companion's windows have addresses of their own too", Side.Open(Q, 2) && Aside("127.0.1.2", Q, "/events", via).StartsWith("HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: " + via + "\r\n") && Aside("127.0.1.2", Q, "/events", pc).StartsWith("HTTP/1.1 403"));
 
             Check("trips arrive through the companion", Http("GET", via + "/api/history", null, null, out st).Contains("\"jobs\"") && Http("GET", via + "/api/history/demo0", null, null, out st).Contains("\"entries\"") && st == 200);
             Http("POST", via + "/api/forget", "{\"all\":true}", null, out st);

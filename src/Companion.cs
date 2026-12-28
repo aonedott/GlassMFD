@@ -197,7 +197,7 @@ class HubLink
     {
         Request r = Request.Read(new BufferedStream(c.GetStream()));
         if (r == null) return;
-        if (!r.LoopbackHost || !r.FromOurPage) { Web.Refuse(r.Out, "403 Forbidden", "Not allowed"); return; }
+        if (!r.LoopbackHost || !r.FromOurPage || (Side.Is(c) && !Side.Allows(r, ((IPEndPoint)c.Client.LocalEndPoint).Port))) { Web.Refuse(r.Out, "403 Forbidden", "Not allowed"); return; }
         if (Web.Static(r)) return;
         if (LocalUi.Handle(r, "http://" + r.Header("host") + "/", delegate { return settings.PanelPrefs; }, delegate(Map m) { settings.PanelPrefs = m; settings.Save(); })) return;
         if (r.Route == "GET /api/me")
@@ -212,8 +212,20 @@ class HubLink
         using (hub)
         {
             Write(hub, r.Method, r.Path, settings.Token, r.Body);
-            var b = new byte[16384]; int n;
-            while ((n = hub.Read(b, 0, b.Length)) > 0) { r.Out.Write(b, 0, n); r.Out.Flush(); }
+            var b = new byte[16384]; int n, from = 0;
+            while ((n = hub.Read(b, from, b.Length - from)) > 0)
+            {
+                n += from; from = 0;
+                if (r.Extra != "")
+                {
+                    // Our own header lines go after the first line of the hub's answer.
+                    int end = Array.IndexOf(b, (byte)'\n', 0, n) + 1; if (end == 0) { from = n; continue; }
+                    byte[] extra = Encoding.ASCII.GetBytes(r.Extra); r.Extra = "";
+                    r.Out.Write(b, 0, end); r.Out.Write(extra, 0, extra.Length); r.Out.Write(b, end, n - end);
+                }
+                else r.Out.Write(b, 0, n);
+                r.Out.Flush();
+            }
         }
     }
 }
@@ -385,7 +397,7 @@ static class CompanionProgram
         var settings = CompanionSettings.Load(Path.Combine(dir, "companion.json"));
         // --ask=address:port looks for the hub there instead of across the network.
         var link = ask == null ? new HubLink(settings, null, 8950) : new HubLink(settings, IPAddress.Parse(ask.Split(':')[0]), int.Parse(ask.Split(':')[1]));
-        try { Lan.Listen(IPAddress.Loopback, port, true, link.Serve); }
+        try { Lan.Listen(IPAddress.Loopback, port, true, link.Serve); Side.Serves(port, link.Serve); }
         catch (SocketException)
         {
             if (!headless && !updated) MessageBox.Show("Glasspit Companion is already running.", "Glasspit Companion");
