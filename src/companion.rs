@@ -244,8 +244,8 @@ impl HubLink {
             return reply_json(out, &json!({ "role": "companion", "hub": hub, "paired": paired && self.check() != Some(false) }));
         }
         let passed = match r.method.as_str() {
-            "GET" => ["/events", "/api/actions", "/api/pictures", "/api/pages", "/api/history"].contains(&&*r.path) || ["/api/picture/", "/api/history/"].iter().any(|p| r.path.starts_with(p)),
-            "POST" => ["/api/action", "/api/view", "/api/page", "/api/history"].contains(&&*r.path),
+            "GET" => ["/events", "/api/actions", "/api/pictures", "/api/loadouts", "/api/pages", "/api/history"].contains(&&*r.path) || ["/api/picture/", "/api/history/"].iter().any(|p| r.path.starts_with(p)),
+            "POST" => ["/api/action", "/api/view", "/api/loadout", "/api/page", "/api/history"].contains(&&*r.path),
             _ => false,
         };
         if !passed {

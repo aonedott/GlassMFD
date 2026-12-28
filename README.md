@@ -156,7 +156,8 @@ Greyed-out buttons are ones the game doesn't offer in your current situation or 
 The PWR page follows the layout of the game's Power Management screen, with the columns in the game's order. A tall block is the least a part runs on,
 and an open bracket is a pip with nothing to feed. Shields only take power in SCM and the quantum drive only in NAV.
 
-- **From the ship's stock parts:** power plants and their output, pips for each system, and the highest IR, EM and cross-section. These come from the game files of the version named in `src/power.js`, for 333 ships and vehicles. Parts you have swapped aren't seen.
+- **From the ship's parts:** power plants and their output, pips for each system, and the highest IR, EM and cross-section. These come from the game files of the version named in `src/power.js`, for 333 ships and vehicles.
+- **What you have fitted:** each ship starts with its stock parts. The game names your guns, so those are taken from there. It doesn't send the other parts, so if you have swapped one, open the drop-down under its column, or under **Output** for power plants, and pick the new one from the parts that fit. Pick for all of a kind at once or one by one. This changes only the figures on the page, never the ship. The hub remembers it for each kind of ship and shows it on every device, and **Undo** in the same list goes back to stock.
 - **Live from the game:** which systems are on or off, and SCM or NAV.
 - **An estimate:** which pips are lit. The game doesn't send its split, so the page starts from one of its own: the least each part needs, enough cooling, then the rest shared between weapons, shields, thrusters and radar. Your moves are added to it. The real split is on the ship's own screen.
 

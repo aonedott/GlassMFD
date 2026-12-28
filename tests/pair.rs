@@ -163,6 +163,21 @@ fn pairing() {
     post(VIA, "/api/page", json!({ "id": "OWN123456", "remove": true }), "");
     assert!(pages().len() == 19 && !get(HOME, "/api/pages", "").1.contains("OWN123456"), "a page can be deleted");
 
+    // What a ship has fitted, picked on any device and shown on all of them.
+    let fitted = json!({ "ship": "RSI_Zeus_CL", "fit": { "shields0": "SHLD_GODI_S02_FR76", "cooler1": "", "<b>": "x", "radar0": "<b>", "plant0": 7 } });
+    let fits = || s.lock().loadouts.clone();
+    assert!(post(LAN, "/api/loadout", fitted.clone(), "").0 == 401 && get(LAN, "/api/loadouts", "").0 == 401 && fits().is_empty(), "an unpaired browser can't see or change loadouts");
+    assert_eq!(post(VIA, "/api/loadout", fitted, "").0, 200);
+    let version = s.lock().loadout_version;
+    assert!(get(LAN, "/api/loadouts", cookie).1.contains("\"shields0\":\"SHLD_GODI_S02_FR76\""), "a part picked on one device reaches the others");
+    assert!(first_event(VIA, "").contains(&format!("\"loadouts\":{version},")));
+    assert_eq!(fits()["RSI_Zeus_CL"], json!({ "shields0": "SHLD_GODI_S02_FR76", "cooler1": "" }), "only slots and parts are kept");
+    assert!(post(HOME, "/api/loadout", json!({ "ship": "<b>", "fit": {} }), "").0 == 404 && fits().len() == 1, "a loadout needs a ship");
+    let again = Settings::load(dir.join("settings.json"));
+    assert!(again.lock().loadouts == fits() && again.lock().loadout_version == version, "loadouts survive a restart");
+    assert_eq!(post(LAN, "/api/loadout", json!({ "ship": "RSI_Zeus_CL", "fit": {} }), cookie).0, 200);
+    assert!(fits().is_empty() && s.lock().loadout_version > version, "back to stock forgets the ship");
+
     let code = new_code(HOME);
     for _ in 0..6 {
         post(LAN, "/api/pair", json!({ "code": "WRONGWRG" }), "");

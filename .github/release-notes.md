@@ -1,4 +1,8 @@
 **New in this version**
+- Power has a drop-down under each heading, and under Output for the power plants, to pick the parts you have really fitted. Pips, output, IR and EM then follow your loadout. It lists the parts that fit your ship, about 500 in all, remembers your picks for each ship and shows them on every device. Guns are read from the game when it names them. It changes only what the page shows, not your ship. See [Power management](https://github.com/aonedott/GlassMFD#power-management).
+- Fixed: the IR and EM maximums for NAV counted the quantum drive twice, and the shields, which are off in NAV.
+
+**From v0.7.0**
 - Power (PWR) is laid out like the game's own Power Management screen, with columns for the quantum drive, radar, life support, coolers and gear beside weapons, thrusters and shields. It shows your ship's power plants, their output and the pips each system takes, for 333 ships and vehicles with stock parts. The lit pips are an estimate, because the game doesn't send the real split. See [Power management](https://github.com/aonedott/GlassMFD#power-management).
 - The star map (MAP) is redrawn to look and move like the game's own: one blue 3D hologram from the whole system down to the places on a planet, with the game's orbit rings, slanted names, icons, orange route line, position readout, Step back and My location. Pyro IV now circles Pyro V, as in the game. See [Star map](https://github.com/aonedott/GlassMFD#star-map).
 - Planets and moons have much richer colors, measured from the game's star map.

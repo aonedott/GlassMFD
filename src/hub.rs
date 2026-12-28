@@ -48,6 +48,8 @@ pub struct Data {
     pub devices: Vec<Device>,
     pub own_pages: Vec<Value>, // the pages the player put together, the same for every device
     pub own_version: i64,      // changes with them, so the devices know to fetch them again
+    pub loadouts: Map<String, Value>, // the parts the player says each ship has: ship to slot to part, the same for every device
+    pub loadout_version: i64,
 }
 
 pub struct Settings {
@@ -100,6 +102,20 @@ fn clean_page(m: &Value) -> Option<Value> {
     Some(json!({ "id": id, "name": or(text(m, "name", 24), "My page"), "tag": or(text(m, "tag", 4), "PAGE"), "cols": cols, "items": items }))
 }
 
+fn is_ship(name: &str) -> bool {
+    (1..=80).contains(&name.len()) && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+}
+
+/// The parts of one ship. An empty part means that nothing is fitted there. The page knows which parts fit where.
+fn clean_fit(m: &Map<String, Value>) -> Map<String, Value> {
+    let slot = |s: &str| {
+        let kind = s.trim_end_matches(|c: char| c.is_ascii_digit());
+        (1..=10).contains(&kind.len()) && kind.bytes().all(|c| c.is_ascii_lowercase()) && (1..=3).contains(&(s.len() - kind.len()))
+    };
+    let kept = m.iter().filter(|(s, part)| slot(s) && part.as_str().is_some_and(|p| p.is_empty() || is_ship(p)));
+    kept.take(100).map(|(s, part)| (s.clone(), part.clone())).collect()
+}
+
 fn short(name: &str) -> String {
     name.trim().chars().take(40).collect()
 }
@@ -119,6 +135,10 @@ impl Settings {
                 online: Arc::default(),
             })
         };
+        let fit = |(ship, fit): (&String, &Value)| {
+            let fit = clean_fit(fit.as_object()?);
+            (is_ship(ship) && !fit.is_empty()).then(|| (ship.clone(), fit.into()))
+        };
         let data = Data {
             passphrase: String::from_utf8(secret::unprotect(f.text("passphrase"))).unwrap_or_default(),
             demo: f.flag("demo"),
@@ -133,6 +153,8 @@ impl Settings {
             devices: f.list("devices").iter().filter_map(device).collect(),
             own_pages: f.list("own_pages").iter().filter_map(clean_page).collect(),
             own_version: f.number("own_version").unwrap_or(0),
+            loadouts: f.map("loadouts").iter().filter_map(fit).collect(),
+            loadout_version: f.number("loadout_version").unwrap_or(0),
         };
         let mut certificate = secret::unprotect(f.text("certificate"));
         if certificate.is_empty() {
@@ -151,7 +173,7 @@ impl Settings {
         let device = |d: &Device| json!({ "id": d.id, "name": d.name, "kind": d.kind, "token_hash": d.token_hash, "view": d.view, "view_version": d.view_version });
         let all = json!({ "passphrase": secret::protect(d.passphrase.as_bytes()), "certificate": secret::protect(&self.certificate), "demo": d.demo, "lan": d.lan,
             "power_keys": d.power_keys, "locate": d.locate, "read_screen": d.read_screen, "history": d.history, "game_port": d.game_port, "panel": d.panel, "window": d.window,
-            "own_pages": d.own_pages, "own_version": d.own_version,
+            "own_pages": d.own_pages, "own_version": d.own_version, "loadouts": d.loadouts, "loadout_version": d.loadout_version,
             "devices": d.devices.iter().map(device).collect::<Vec<_>>() });
         let _ = Store::save(&self.file, &all);
     }
@@ -327,6 +349,14 @@ impl HubServer {
                 return reply_json(out, &all);
             }
             ("POST", "/api/page", _) => return reply_json(out, &self.save_page(&r.json()?)),
+            ("GET", "/api/loadouts", _) => {
+                let all = {
+                    let s = self.settings.lock();
+                    json!({ "version": s.loadout_version, "ships": s.loadouts })
+                };
+                return reply_json(out, &all);
+            }
+            ("POST", "/api/loadout", _) => return reply_or_none(out, self.save_loadout(&r.json()?)),
             ("GET", "/api/history", _) => return reply_json(out, &self.link.log().list()),
             ("POST", "/api/history", _) => {
                 let b = r.json()?;
@@ -379,6 +409,23 @@ impl HubServer {
         })
     }
 
+    /// Keeps the parts the player says a ship has. None at all means the stock ship.
+    fn save_loadout(&self, m: &Value) -> Option<Value> {
+        let ship = m["ship"].as_str().filter(|s| is_ship(s))?;
+        let fit = clean_fit(m["fit"].as_object()?);
+        self.settings.change(|s| {
+            if fit.is_empty() {
+                s.loadouts.remove(ship);
+            } else if s.loadouts.len() < 200 || s.loadouts.contains_key(ship) {
+                s.loadouts.insert(ship.into(), fit.into());
+            } else {
+                return None;
+            }
+            s.loadout_version = next(s.loadout_version);
+            Some(json!({ "version": s.loadout_version }))
+        })
+    }
+
     fn pair(&self, r: &Request, out: Out, tls: bool) -> io::Result<()> {
         let b = r.json()?;
         let text = |k: &str| b[k].as_str().unwrap_or("");
@@ -424,7 +471,7 @@ impl HubServer {
         online.0.iter().for_each(|o| _ = o.fetch_add(1, SeqCst));
 
         web::start_events(out)?;
-        let (mut before, mut picked, mut quiet) = (Arc::<str>::from(""), (0, 0, 0), 0);
+        let (mut before, mut picked, mut quiet) = (Arc::<str>::from(""), (0, 0, 0, 0), 0);
         loop {
             let (mut view, s) = (None, self.settings.lock());
             if let Some(d) = &device {
@@ -432,13 +479,13 @@ impl HubServer {
                 let Some(d) = s.devices.iter().find(|x| s.lan && x.id == d.id) else { return Ok(()) };
                 view = Some(d).filter(|d| d.view_version != 0).map(|d| (d.view_version, d.view.clone()));
             }
-            let version = (view.as_ref().map_or(0, |v| v.0), self.pictures.version(), s.own_version);
+            let version = (view.as_ref().map_or(0, |v| v.0), self.pictures.version(), s.own_version, s.loadout_version);
             drop(s);
             let now = self.link.text();
             quiet += 1;
             if *now != *before || version != picked || quiet >= 10 {
                 // The hub's own part, some of it only for this device, goes in front of what the game sent.
-                let mut own = format!("{{\"own_pages\":{},", version.2);
+                let mut own = format!("{{\"own_pages\":{},\"loadouts\":{},", version.2, version.3);
                 if let Some((version, mut view)) = view {
                     view["version"] = version.into();
                     own += &format!("\"view\":{view},");
