@@ -14,6 +14,19 @@ function Cpu($ids) { $t = 0; foreach ($i in $ids) { $p = Get-Process -Id $i -Err
 function Memory($ids) { $t = 0; Get-CimInstance Win32_PerfRawData_PerfProc_Process | Where-Object { $ids -contains [int]$_.IDProcess } | ForEach-Object { $t += $_.WorkingSetPrivate }; [math]::Round($t / 1MB, 1) }
 function Commit($ids) { $t = 0; foreach ($i in $ids) { $p = Get-Process -Id $i -ErrorAction SilentlyContinue; if ($p) { $t += $p.PrivateMemorySize64 } }; [math]::Round($t / 1MB, 1) }
 
+function Updates { # how many times a second a screen gets new data, and how large it is
+    $c = [Net.Sockets.TcpClient]::new('127.0.0.1', 18950); $s = $c.GetStream(); $s.ReadTimeout = 3000
+    $ask = [Text.Encoding]::ASCII.GetBytes("GET /events HTTP/1.1`r`nHost: 127.0.0.1:18950`r`n`r`n"); $s.Write($ask, 0, $ask.Length)
+    $b = [byte[]]::new(65536); $clock = [Diagnostics.Stopwatch]::StartNew(); $n = 0; $size = 0
+    while ($clock.ElapsedMilliseconds -lt 5000) { $got = $s.Read($b, 0, $b.Length); $size += $got; for ($i = 0; $i -lt $got; $i++) { if ($b[$i] -eq 10) { $n++ } } }
+    $c.Close(); '{0:n1} x {1:n1} KB' -f ($n / 2 / 5), ($size / 1KB / ($n / 2))
+}
+function Kinds($ids) { # processor time per kind of Edge process
+    $t = [ordered]@{}; Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $ids -contains [int]$_.ProcessId } | ForEach-Object {
+        $kind = if ($_.CommandLine -match '--type=([a-z]+)') { $Matches[1] } else { 'main' }; $t[$kind] += ($_.UserModeTime + $_.KernelModeTime) / 1e4 }
+    $t
+}
+
 $rows = foreach ($round in 1..$Rounds) { foreach ($name in $Builds.Keys) {
     $dir = Join-Path $env:TEMP ('measure-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $dir | Out-Null
     Set-Content "$dir\settings.json" ('{"demo":' + $(if ($Scene -eq 'waiting') { 'false' } else { 'true' }) + '}')
@@ -21,11 +34,12 @@ $rows = foreach ($round in 1..$Rounds) { foreach ($name in $Builds.Keys) {
     Start-Sleep 12
     if ($Scene -ne 'panel') { Edges | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Sleep 5 }
     $edge = if ($Scene -eq 'panel') { Family } else { @() }
-    $h0 = Cpu $hub.Id; $e0 = Cpu $edge; $clock = [Diagnostics.Stopwatch]::StartNew()
+    $k0 = Kinds $edge; $h0 = Cpu $hub.Id; $e0 = Cpu $edge; $clock = [Diagnostics.Stopwatch]::StartNew()
     Start-Sleep $Seconds
-    $ms = $clock.ElapsedMilliseconds; $h1 = Cpu $hub.Id; $e1 = Cpu $edge
+    $ms = $clock.ElapsedMilliseconds; $h1 = Cpu $hub.Id; $e1 = Cpu $edge; $k1 = Kinds $edge
     [pscustomobject]@{ Scene = $Scene; Build = $name; 'Hub MB' = Memory @($hub.Id); 'Hub commit MB' = Commit @($hub.Id); 'Hub threads' = (Get-Process -Id $hub.Id).Threads.Count
-        'Hub % of a core' = [math]::Round(100 * ($h1 - $h0) / $ms, 2); 'Edge processes' = $edge.Count; 'Edge MB' = Memory $edge; 'Edge % of a core' = [math]::Round(100 * ($e1 - $e0) / $ms, 1) }
+        'Hub % of a core' = [math]::Round(100 * ($h1 - $h0) / $ms, 2); 'Edge processes' = $edge.Count; 'Edge MB' = Memory $edge; 'Edge % of a core' = [math]::Round(100 * ($e1 - $e0) / $ms, 1)
+        'Edge split' = ($k1.Keys | ForEach-Object { '{0} {1:n1}' -f $_, (100 * ($k1[$_] - $k0[$_]) / $ms) }) -join ', '; Updates = $(if ($Scene -ne 'waiting') { Updates }) }
     if ($Scene -eq 'panel' -and $env:SHOTS) {
         Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
         $shot = [System.Drawing.Bitmap]::new($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($shot); $g.CopyFromScreen($b.X, $b.Y, 0, 0, $shot.Size); $shot.Save((Join-Path $env:SHOTS ("$name-$round.png" -replace '#', 's')))
@@ -33,5 +47,5 @@ $rows = foreach ($round in 1..$Rounds) { foreach ($name in $Builds.Keys) {
     Stop-Process -Id $hub.Id -Force; Family | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Sleep 2
     Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
 } }
-$rows | Format-Table -AutoSize | Out-String -Width 200
+$rows | Format-Table -AutoSize | Out-String -Width 260
 if ($env:GITHUB_STEP_SUMMARY) { $rows | ConvertTo-Json | Add-Content $env:GITHUB_STEP_SUMMARY }
