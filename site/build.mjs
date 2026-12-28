@@ -8,6 +8,7 @@ cpSync(new URL('site/img', root), out + '/img', { recursive: true });
 cpSync(new URL('site/demo.js', root), out + '/demo/demo.js');
 cpSync(new URL('src/ships.js', root), out + '/demo/ships.js');
 cpSync(new URL('src/map.json', root), out + '/demo/map.json');
+cpSync(new URL('src/demo-trips.json', root), out + '/demo/demo-trips.json');
 cpSync(new URL('src/planets', root), out + '/demo/planets', { recursive: true });
 let page = readFileSync(new URL('src/index.html', root), 'utf8');
 page = swap(page, '<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">', '<link rel="icon" href="../img/icon.svg"><meta name="robots" content="noindex">');
