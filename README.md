@@ -92,8 +92,16 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 Main power off, opening or unlocking doors, and jettisoning cargo need a press and hold.
 Eject, emergency exit and self-destruct are deliberately left out.
 
-The default style is modelled on the F7 Hornet Mk II's in-game screens as of Alpha 4.7: warning lamps above each
-display, page keys on the bezel, arrows either side of the page title. Pick **Plain** in Settings for the simpler one.
+## Styles
+
+Pick one under **Style** in Settings. It shows at once, and each device keeps its own.
+
+- **Anvil, F7 Hornet Mk II** is the default, modelled on that ship's in-game screens as of Alpha 4.7: warning lamps above each display, page keys on the bezel, arrows either side of the page title.
+- **Aegis, Argo, Crusader, Drake, Esperia and Vanduul, MISC and Mirai, Origin, RSI, Xi'an and Banu** keep that layout with their own colors and shapes. They are our own drawings after each maker's cockpits, not copies of the game's screens, and use no game artwork or logos.
+- **Plain** is the simplest.
+- **Match the ship I fly** changes the style when you board a ship from another maker. Smaller makers use the closest style: Tumbril uses Anvil's, Greycat uses Argo's, Consolidated Outland uses MISC's and Kruger uses RSI's. On foot, or in a ship it doesn't know, the last style stays.
+
+**Color** replaces a style's main color. **Automatic** gives it back.
 
 ## Limits set by the game's API
 
