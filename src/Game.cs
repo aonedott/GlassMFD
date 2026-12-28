@@ -29,10 +29,13 @@ class GameLink
     MockGame mock;
     static readonly Atlas atlas = new Atlas();
     readonly Locator locator = new Locator(atlas); Spotter spotter;
+    readonly Journal journal; Journal pretend; // the demo has its own, so nothing made up gets into the real one
 
-    public GameLink(Settings s)
+    public GameLink(Settings s, string history = null)
     {
         settings = s;
+        journal = new Journal(history, delegate { return settings.History; }, DateTime.UtcNow);
+        if (history != null) journal.Watch();
         var t = new Thread(Run); t.IsBackground = true; t.Start();
     }
 
@@ -44,6 +47,10 @@ class GameLink
         generation++;
         var c = client; if (c != null) c.Dispose();
     }
+
+    Journal Demo() { lock (gate) return pretend ?? (pretend = Journal.Pretend(DateTime.UtcNow)); }
+    public Journal Log { get { return settings.Demo ? Demo() : journal; } }
+    public void Quit() { journal.Save(DateTime.UtcNow); }
 
     void Set(string s, string m) { lock (gate) { status = s; message = m; } }
 
@@ -92,7 +99,8 @@ class GameLink
         {
             client = c;
             if (gen != generation) return false;
-            var stream = c.Start(Service + "TelemetryStream", new byte[0], OnFrame);
+            var log = demo ? Demo() : journal;
+            var stream = c.Start(Service + "TelemetryStream", new byte[0], delegate(byte[] raw) { OnFrame(raw, log); });
             DateTime nextList = DateTime.MinValue;
             while (!stream.Done.WaitOne(200) && gen == generation)
             {
@@ -135,9 +143,10 @@ class GameLink
         }
     }
 
-    void OnFrame(byte[] raw)
+    void OnFrame(byte[] raw, Journal log)
     {
         Map f = Schema.Decode("Frame", raw);
+        log.Frame(f, DateTime.UtcNow);
         lock (gate)
         {
             status = "live"; message = "";
@@ -177,6 +186,7 @@ class GameLink
                 if ((DateTime.UtcNow - seen[kv.Key]).TotalSeconds < 3) o[kv.Key] = kv.Value;
             o["power_moves"] = new Map(moves);
             o["silenced"] = silenced;
+            o["log"] = Log.State();
             Map position = status == "live" ? locator.State(DateTime.UtcNow) : null;
             if (position != null) { position["screen"] = spotter == null ? "off" : spotter.Screen; o["position"] = position; }
             o["link"] = new Map { { "status", status }, { "message", message }, { "demo", settings.Demo }, { "actions", actionsVersion } };
@@ -330,7 +340,7 @@ class MockGame
     readonly DateTime start = DateTime.UtcNow;
     readonly Dictionary<string, bool> on = new Dictionary<string, bool>();
     readonly Dictionary<string, DateTime> moving = new Dictionary<string, DateTime>();
-    double speed = 180, heading = 40, quantum = -1; int mode = 2, operatorMode = 3, stop;
+    double speed = 180, heading = 40, quantum = -1, arrived = double.MaxValue; long balance = 1284500; int mode = 2, operatorMode = 3, stop;
     static readonly string[][] Stops = { new[] { "microTech", "Port Tressler" }, new[] { "Hurston", "Everus Harbor" } }; // the demo flies back and forth
     DateTime last = DateTime.UtcNow;
     long sequence;
@@ -449,7 +459,8 @@ class MockGame
             double dt = (now - last).TotalSeconds, t = (now - start).TotalSeconds;
             last = now;
             bool power = on["power"], thr = power && on["thrusters"];
-            if (quantum >= 0) { if (quantum <= 28 && quantum + dt > 28) stop = 1 - stop; quantum += dt; if (quantum > 34) quantum = -1; }
+            if (quantum >= 0) { if (quantum <= 28 && quantum + dt > 28) { stop = 1 - stop; arrived = t; } quantum += dt; if (quantum > 34) quantum = -1; }
+            if (t > arrived + 6) { balance += 24500; arrived = double.MaxValue; } // each arrival pays
             bool travelling = quantum > 8 && quantum <= 28;
             double target = travelling ? 82000000 : !thr ? 0 : on["limiter"] ? 60 : (mode == 1 ? 820 : 190) + 25 * Math.Sin(t / 5);
             speed += (target - speed) * Math.Min(1, dt * 1.2);
@@ -505,7 +516,7 @@ class MockGame
                     { "vitals", new Map { { "health", Pair("current", 100, "max", 100) }, { "oxygen", Pair("current", 96, "max", 100) }, { "hunger", Pair("current", 68, "max", 100) },
                         { "thirst", Pair("current", 41, "max", 100) }, { "body_temperature", Pair("current", 36.8, "max", 45) }, { "heart_rate", 74 + 8 * Math.Sin(t / 8) }, { "gravity", 1 } } },
                     { "environment", new Map { { "external_temperature", 21 }, { "breathable_atmosphere", true } } },
-                    { "state", new Map { { "locomotion", 3 }, { "crew_role", 1 }, { "seat_name", "Pilot" }, { "uec_balance", 1284500 }, { "operator_mode", operatorMode }, { "player_name", "DemoPilot" },
+                    { "state", new Map { { "locomotion", 3 }, { "crew_role", 1 }, { "seat_name", "Pilot" }, { "uec_balance", balance }, { "operator_mode", operatorMode }, { "player_name", "DemoPilot" },
                         { "location", new Map { { "hierarchy", new List<object> { Place("Stanton"), Place(Stops[stop][0]), Place(Stops[stop][1]) } }, { "jurisdiction", Place(Stops[stop][0]) } } },
                         { "tracked_contract", new Map { { "revision", 1 }, { "details", new Map { { "title", "Local Delivery Run" }, { "giver_name", "Demo Logistics" }, { "objectives_completed", 1 }, { "objectives_total", 3 },
                             { "current_objective", new Map { { "text", "Deliver 2/5 boxes to Port Tressler" } } } } } } } } } } },

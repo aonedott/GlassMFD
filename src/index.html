@@ -149,6 +149,13 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .target{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap} .target:empty{display:none} .target b{display:block;font-size:18px;font-weight:600} .target span{color:var(--dim);font-size:14px} .target .act{margin-left:auto}
 .near .row{width:100%;min-height:44px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;text-align:left} .near .row span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis} .map h2:empty{display:none}
 
+.log{display:grid;gap:14px;container-type:inline-size} .log .stack{min-width:0} .log .pairs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))} .log .rows{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))} .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} .seg .act{min-height:46px;padding:0 4px} .seg .act[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.take{color:var(--dim)} .take b{font-size:clamp(28px,11cqi,54px);line-height:1.1;font-weight:600;color:var(--accent);margin-right:4px} .date{color:var(--text)}
+.entry{width:100%;align-items:center;justify-content:flex-start;text-align:left} button.entry{background:none;border-width:0 0 1px;border-style:solid;min-height:48px}
+.entry :is(i,em){font-style:normal} .entry i{flex:none;min-width:44px;color:var(--dim)} .entry em{flex:1;min-width:0;overflow-wrap:anywhere} .entry b{font-weight:500;text-align:right;white-space:nowrap} .entry small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.entry.in b{color:var(--accent)} .entry.skip b{color:var(--dim);text-decoration:line-through} .entry.past b{font-size:18px}
+.profits{position:relative;display:flex;height:132px;margin-top:8px} .profits button{position:relative;flex:1;min-width:0;border:0;padding:0;background:none} .profits i{position:absolute;left:50%;translate:-50%;width:min(24px,100% - 2px);min-height:2px;background:var(--accent);border-radius:3px 3px 0 0} .profits i.loss{background:var(--dim);border-radius:0 0 3px 3px}
+.profits u{position:absolute;left:0;right:0;height:1px;background:var(--edge)} .profits>span{position:absolute;left:0;top:-4px;font-size:13px;color:var(--dim);pointer-events:none;z-index:1} .profits .low{top:auto;bottom:-4px} .profits .pick{background:var(--key)} .ends2{display:flex;justify-content:space-between;margin-top:6px}
 .mine{display:grid;gap:14px} .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .modes .key{min-height:52px;padding:4px 2px}
 .mine h2{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px} .mine h2 .act{min-height:44px;font-size:15px;font-weight:400;color:var(--text)}
 .rocks{display:grid} .hint+.list{margin-top:8px} button.row{width:100%;min-height:48px;align-items:center;background:none;border-width:0 0 1px;border-style:solid;border-color:var(--key);text-align:left} button.row small{display:block;color:var(--dim);font-size:14px}
@@ -204,6 +211,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 [data-skin=hornet] .bar{grid-template-columns:104px 1fr 56px}
 [data-skin=hornet] .bar u{height:18px;border-radius:0;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 3px),#0000 calc(5% - 3px) 5%);mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 3px),#0000 calc(5% - 3px) 5%)}
 [data-skin=hornet] .row{align-items:center;padding:9px 10px;margin-bottom:4px;border:0;border-left:3px solid var(--led);background:var(--row)}
+[data-skin=hornet] .entry.in{border-left-color:var(--accent)}
 [data-skin=hornet] .row.up{border-left-color:var(--accent)}
 [data-skin=hornet] .row.up span:last-child{background:var(--accent);color:var(--ink);padding:0 8px}
 [data-skin=hornet] .arc{stroke-dasharray:13 3}
@@ -357,7 +365,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
     <li>Set <b>Game Telemetry</b> and <b>Game Telemetry Actions</b> to <b>Yes</b>.</li>
     <li>Copy the <b>Game Telemetry Passphrase</b> and paste it here.</li>
   </ol>
-  <div class="acts" id="gateActs"><button class="act main" id="gatePass">Enter passphrase</button><button class="act" id="gateDemo">Try the demo</button></div>
+  <div class="acts" id="gateActs"><button class="act main" id="gatePass">Enter passphrase</button><button class="act" id="gateDemo">Try the demo</button><button class="act" id="gateTrips">Trip history</button></div>
 </div></section>
 
 <dialog id="dlg"><form method="dialog">
@@ -369,6 +377,8 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
     <label class="check"><input type="checkbox" id="powerKeys"><span>Power priority keys<br><small>Lets the Power page press F5 to F8 in the game, the default power keys. Works only while the game is the active window.</small></span></label>
     <label class="check"><input type="checkbox" id="locate"><span>Location button<br><small>One tap on the Star map types /showlocation into the game's chat and reads the coordinates the game copies. That replaces what you last copied. Not part of the game's official app support, so using it is your choice.</small></span></label>
     <label class="check"><input type="checkbox" id="readScreen"><span>Read my position from the screen<br><small>Reads the text of the game's r_DisplayInfo 2 view, top right, every two seconds. Pictures are never saved or sent. Needs borderless window mode. Also not official.</small></span></label>
+    <label class="check"><input type="checkbox" id="keepTrips"><span>Keep a trip history<br><small>Saves the time, money, ships and places of each trip in the history folder beside the hub. It stays on this PC, and your paired devices can look at it.</small></span></label>
+    <button class="act" type="button" id="forget">Delete all trips</button>
     <div><h2>Paired devices</h2><div id="devices"></div></div>
     <button class="act" type="button" id="addOpen">Add a device</button>
   </div>
@@ -385,6 +395,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
   <div><h2>More</h2><div class="pick" id="extra"></div></div>
   <div class="acts"><button class="act" id="menuClose">Close</button><button class="act" id="menuSettings">Settings</button><button class="act" id="menuWindow">Open in its own window</button></div>
 </div></dialog>
+<dialog id="trips"><div class="stack"><h1>Trip history</h1><div id="tripsBody"></div><div class="acts"><button class="act" id="tripsClose">Close</button></div></div></dialog>
 <dialog id="add"><div class="stack">
   <h1>Add a device</h1>
   <div id="addBody" class="stack">
@@ -622,28 +633,125 @@ function perfPage() {
     (n ? '<h2>Connection</h2>' + pairs({ Ping: num(n.ping_ms) + ' ms', 'Packet loss': num(n.packet_loss_percent, 1) + '%', Down: rate(n.bits_per_second_in), Up: rate(n.bits_per_second_out) }) : '');
 }
 
-/* ---------- trip log, kept while this page is open ---------- */
-const trip = { start: Date.now(), far: 0, top: 0, jumps: 0, list: [] };
-function record() {
-  if (S.link?.status !== 'live') { trip.at = 0; return }
-  const now = Date.now(), dt = trip.at ? Math.min(2, (now - trip.at) / 1000) : 0, a = S.actor?.state, v = V(), speed = I()?.speed || 0, was = trip.was || {}, places = a?.location?.hierarchy || [];
-  trip.at = now; trip.far += speed * dt;
-  const q = v?.quantum_travel?.state === 4; if (!q) trip.top = Math.max(trip.top, speed);
-  const say = t => { trip.list.unshift([new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), t]); trip.list.length = Math.min(trip.list.length, 40) };
-  const is = { place: places[places.length - 1]?.display_name, ship: v?.name, q, dest: v?.quantum_travel?.destination?.display_name || (q ? was.dest : null), money: a?.uec_balance, crime: a?.crime_stat };
-  if (is.ship && is.ship !== was.ship) say('Boarded ' + is.ship);
-  if (is.place && is.place !== was.place) say('At ' + is.place);
-  if (q && !was.q) { trip.jumps++; say('Quantum travel to ' + (is.dest || 'an unknown point')) }
-  if (a) { if (trip.money == null) trip.money = is.money; else if (was.money != null && is.money !== was.money) say((is.money > was.money ? 'Received ' : 'Paid ') + num(Math.abs(is.money - was.money)) + ' aUEC');
-    if (was.crime != null && is.crime !== was.crime) say('CrimeStat is now ' + is.crime) }
-  trip.was = { ...is, place: is.place || was.place, ship: is.ship || was.ship, money: is.money ?? was.money, crime: is.crime ?? was.crime };
+/* ---------- trip log and history ---------- */
+// The hub keeps the log, so every screen shows the same trips and they outlive this page. S.log holds the trip so far and a
+// number that changes when a past trip does; everything else is fetched when a page needs it.
+const span = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : num(Math.floor(m / 60)) + ' h ' + m % 60 + ' min' };
+const plus = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + num(Math.abs(n));
+const short = n => { const a = Math.abs(n); return (n < 0 ? '\u2212' : '') + (a >= 1e6 ? num(a / 1e6, a < 1e7 ? 1 : 0) + 'M' : a >= 1e4 ? num(a / 1e3) + 'K' : num(a)) };
+const day = (at, more) => new Date(at * 1000).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', ...more });
+const hour = at => new Date(at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const profit = t => t.earned - t.spent;
+const rate = t => t.seconds < 600 ? null : plus(Math.round(profit(t) / t.seconds * 3600)); // a few minutes say nothing about an hour
+const book = { key: '', trips: null, full: new Map(), busy: new Set() };
+// Answers from what is already here, and fetches it when it isn't or has changed.
+function ask(path, key, have, keep, done) {
+  if (have || book.busy.has(path + key)) return;
+  book.busy.add(path + key);
+  api(path).then(r => { keep(r); done() }).catch(() => {}).finally(() => setTimeout(() => book.busy.delete(path + key), 1000));
 }
-function logPage() {
-  const a = S.actor?.state, c = a?.tracked_contract?.details, mins = Math.floor((Date.now() - trip.start) / 60000), net = S.game?.debug, left = c?.ends_at_unix_ms && S.header?.game_time_unix_ms ? (c.ends_at_unix_ms - S.header.game_time_unix_ms) / 1000 : null, gain = trip.money == null || a?.uec_balance == null ? null : a.uec_balance - trip.money;
-  return pairs({ 'Time logged': Math.floor(mins / 60) + ' h ' + mins % 60 + ' min', Traveled: dist(trip.far), 'Quantum trips': trip.jumps, 'Top speed': fast(trip.top).join(' '), Profit: gain == null ? null : (gain > 0 ? '+' : '') + num(gain), Ping: net?.network?.ping_ms ? num(net.network.ping_ms) + ' ms' : null, 'Server rate': net?.server?.fps ? num(net.server.fps) + ' fps' : null }) +
-    (c ? `<div><h2>Contract${c.giver_name ? ' from ' + esc(c.giver_name) : ''}</h2><p>${esc(c.title)}, ${c.objectives_completed} of ${c.objectives_total} done${left > 0 ? ', ' + (left >= 3600 ? Math.floor(left / 3600) + ' h ' + Math.floor(left % 3600 / 60) + ' min' : clock(left)) + ' left' : ''}</p><p class="hint">${esc(c.current_objective?.text)}</p></div>` : '') +
-    `<div>${trip.list.length ? trip.list.map(([t, w]) => `<div class="row"><span>${esc(w)}</span><span>${t}</span></div>`).join('') : '<p class="empty">Arrivals, quantum trips and payments show here while this page is open.</p>'}</div>`;
+const which = () => (S.link?.demo ? 'demo' : 'real') + S.log.version;
+function pastTrips(done) { const k = which(); ask('history', k, book.key === k, r => { book.key = k; book.trips = r.trips }, done); return book.key.slice(0, 4) === k.slice(0, 4) ? book.trips : null }
+function fullTrip(t, done) { const k = t.id, had = book.full.get(k); ask('history/' + k, t.version, had?.version === t.version, r => book.full.set(k, r), done); return had }
+
+function figures(t, more) {
+  const sum = profit(t);
+  return `<div class="take"><b>${plus(sum)}</b> aUEC ${sum < 0 ? 'loss' : 'profit'}</div>` + pairs({ 'Per hour': rate(t) ?? 'After 10 min', Played: span(t.seconds), Trips: t.trips, Earned: num(t.earned), Spent: num(t.spent), Traveled: dist(t.far), 'Quantum trips': t.jumps, 'Top speed': t.top ? fast(t.top).join(' ') : null, Deaths: t.deaths || null, ...more });
 }
+function contractNow() {
+  const c = S.actor?.state?.tracked_contract?.details, left = c?.ends_at_unix_ms && S.header?.game_time_unix_ms ? (c.ends_at_unix_ms - S.header.game_time_unix_ms) / 1000 : null;
+  return c ? `<div><h2>Contract${c.giver_name ? ' from ' + esc(c.giver_name) : ''}</h2><p>${esc(c.title)}, ${c.objectives_completed} of ${c.objectives_total} done${left > 0 ? ', ' + (left >= 3600 ? Math.floor(left / 3600) + ' h ' + Math.floor(left % 3600 / 60) + ' min' : clock(left)) + ' left' : ''}</p><p class="hint">${esc(c.current_objective?.text)}</p></div>` : '';
+}
+function entry(e) {
+  const small = t => t ? `<small>${t}</small>` : '';
+  if (e.kind === 'money') return `<button class="row entry${e.skip ? ' skip' : e.amount > 0 ? ' in' : ''}" data-count="${e.n}" aria-pressed="${!e.skip}"><i>${hour(e.at)}</i><em>${e.amount > 0 ? 'Received' : 'Paid'}${small([e.text && 'Likely for ' + esc(e.text), e.place && 'At ' + esc(e.place), e.skip && 'Not counted'].filter(Boolean).join('. '))}</em><b>${plus(e.amount)}</b></button>`;
+  const say = { ship: () => 'Boarded ' + esc(e.text), place: () => 'At ' + esc(e.text), jump: () => 'Quantum travel to ' + (esc(e.text) || 'an unknown point'), crime: () => 'CrimeStat is now ' + e.amount, death: () => 'Died' + small(e.place && 'Near ' + esc(e.place)) }[e.kind];
+  return say ? `<div class="row entry"><i>${hour(e.at)}</i><em>${say()}</em></div>` : '';
+}
+const tripRow = t => `<button class="row entry past" data-trip="${esc(t.id)}"><em>${day(t.start)}<small>${hour(t.start)}, ${span(t.seconds)}</small></em><b>${plus(profit(t))}${rate(t) ? `<small>${rate(t)} an hour</small>` : ''}</b></button>`;
+
+// Adds trips up, and puts them in days, weeks or months to draw.
+function totals(trips, days) {
+  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+  const back = n => { const d = new Date(midnight); d.setDate(d.getDate() - n); return d }, from = days ? back(days - 1) : null;
+  const list = trips.filter(t => !from || t.start * 1000 >= from), sum = { trips: list.length, seconds: 0, earned: 0, spent: 0, far: 0, top: 0, jumps: 0, deaths: 0 }, jobs = {}, ships = {};
+  for (const t of list) {
+    for (const k of ['seconds', 'earned', 'spent', 'far', 'jumps', 'deaths']) sum[k] += t[k];
+    sum.top = Math.max(sum.top, t.top);
+    for (const [n, [times, paid]] of Object.entries(t.jobs)) { const j = jobs[n] ||= [0, 0]; j[0] += times; j[1] += paid }
+    for (const [n, s] of Object.entries(t.ships)) ships[n] = (ships[n] || 0) + s;
+  }
+  const first = Math.min(...list.map(t => t.start)) * 1000, weeks = Math.ceil((midnight - first) / 6048e5) + 1, bars = [];
+  const add = (a, b, name) => { const l = list.filter(t => t.start * 1000 >= a && t.start * 1000 < b); bars.push({ name, trips: l.length, sum: l.reduce((n, t) => n + profit(t), 0), seconds: l.reduce((n, t) => n + t.seconds, 0) }) };
+  if (days) for (let n = days - 1; n >= 0; n--) add(back(n), back(n - 1), day(back(n) / 1000));
+  else if (weeks <= 26) for (let n = Math.max(weeks, 4) - 1; n >= 0; n--) add(back(n * 7 + 6), back(n * 7 - 1), 'Week to ' + day(back(n * 7) / 1000, { weekday: undefined }));
+  else for (let n = Math.min(24, Math.ceil(weeks / 4.3) + 1) - 1; n >= 0; n--) { const m = k => new Date(midnight.getFullYear(), midnight.getMonth() - k, 1); add(m(n), m(n - 1), m(n).toLocaleDateString([], { month: 'short', year: 'numeric' })) }
+  return { sum, bars, jobs: Object.entries(jobs).sort((a, b) => b[1][1] - a[1][1]), ships: Object.entries(ships).sort((a, b) => b[1] - a[1]) };
+}
+function chartOf(bars, unit) {
+  const top = Math.max(0, ...bars.map(b => b.sum)), low = Math.min(0, ...bars.map(b => b.sum)), all = top - low || 1, at = v => (top - v) / all * 100;
+  return `<div><h2>Profit by ${unit}</h2><div class="profits"><u style="top:${at(0)}%"></u>${top ? `<span>${short(top)}</span>` : ''}${low ? `<span class="low">${short(low)}</span>` : ''}${bars.map((b, i) => `<button data-bar="${i}" aria-label="${esc(barSays(b))}">${b.sum ? `<i class="${b.sum < 0 ? 'loss' : ''}" style="top:${at(Math.max(0, b.sum))}%;height:${Math.abs(b.sum) / all * 100}%"></i>` : ''}</button>`).join('')}</div><p class="hint ends2"><span>${esc(bars[0].name)}</span><span>${esc(bars[bars.length - 1].name)}</span></p></div>`;
+}
+const barSays = b => b.name + ': ' + (b.trips ? plus(b.sum) + ' aUEC in ' + span(b.seconds) : 'no trips');
+
+function mountLog(m, first = 'now') {
+  const box = document.createElement('div'); box.className = 'log';
+  box.innerHTML = '<div class="seg">' + [['now', 'This trip'], ['past', 'Past trips'], ['sums', 'Totals']].map(([v, t]) => `<button class="act" data-view="${v}">${t}</button>`).join('') + '</div><div class="stack"></div><div class="stack"></div><p class="hint" role="status"></p><div class="stack"></div>';
+  // Numbers that change all the time are apart from what can be tapped, so a tap never lands on something just replaced.
+  const [tabs, head, chart, says, list] = box.children, html = new Map(); let view = first, days = 30, bar = null, shown = 20, sure = false;
+  const put = (el, h) => { if (html.get(el) !== h) { html.set(el, h); el.innerHTML = h; el.hidden = !h } };
+  const turnTo = v => { view = v; bar = null; shown = 20; sure = false; const up = box.closest('dialog,.view'); if (up) up.scrollTop = 0; tick() };
+  const empty = t => `<p class="empty">${t}</p>`, entries = f => { const l = f.entries.slice().reverse(); return (l.some(e => e.kind === 'money') ? '<p class="hint">Tap a payment to leave it out of the profit, such as a new ship.</p>' : '') + '<div>' + l.slice(0, shown).map(entry).join('') + '</div>' + more(l.length) };
+  const more = n => n > shown ? `<button class="act" data-more>Show ${Math.min(50, n - shown)} more</button>` : '';
+  function tick() {
+    const l = S.log, now = l?.now; if (!box.isConnected) return;
+    for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.view === (['now', 'past', 'sums'].includes(view) ? view : 'past'));
+    const note_ = { off: 'Trip history is turned off in the hub\u2019s settings, so new trips aren\u2019t kept.', failed: 'The hub can\u2019t save the trip history. Check that it may write to its own folder.' }[l?.saving] || '';
+    let a = '', b = '', c = '', t = '';
+    if (!l) a = S.link ? empty('Glasspit Hub on the gaming PC is an older version. Update it to see your trips.') : empty('Loading');
+    else if (view === 'now') {
+      if (!now) a = empty('A trip starts once you spawn. Payments, arrivals and quantum trips then show up here by themselves.');
+      else { const net = S.link.status === 'live' && S.game?.debug, f = fullTrip(now, tick); a = figures(now, { Ping: net?.network?.ping_ms ? num(net.network.ping_ms) + ' ms' : null, 'Server rate': net?.server?.fps ? num(net.server.fps) + ' fps' : null }) + (S.link.status === 'live' ? contractNow() : ''); c = f ? entries(f) : '' }
+      t = note_;
+    } else {
+      const trips = pastTrips(tick), one = trips?.find(t => t.id === view);
+      if (!trips) a = empty('Loading');
+      else if (view === 'past' || view !== 'sums' && !one) { a = trips.length ? '' : empty('Finished trips are kept here. A trip ends once you have been out of the game for half an hour.'); c = trips.length ? '<div>' + trips.slice(0, shown).map(tripRow).join('') + '</div>' + more(trips.length) : ''; t = note_ }
+      else if (one) {
+        const f = fullTrip(one, tick), ships = Object.entries(one.ships).sort((a, b) => b[1] - a[1]).filter(s => s[1] >= 60);
+        a = `<button class="act" data-view="past">Back to past trips</button><h2 class="date">${day(one.start, { year: 'numeric' })}, ${hour(one.start)} to ${hour(one.end)}</h2>` + figures(one) + (ships.length ? '<div class="rows">' + rows(ships.map(([n, s]) => [n, span(s)])) + '</div>' : '');
+        c = (f ? entries(f) : '') + (role === 'pc' ? `<button class="act" data-forget>${sure ? 'Tap again to delete it for good' : 'Delete this trip'}</button>` : '');
+      } else {
+        const T = totals(now ? [now, ...trips] : trips, days);
+        a = '<div class="seg">' + [[7, '7 days'], [30, '30 days'], [0, 'All']].map(([n, t]) => `<button class="act" data-days="${n}" aria-pressed="${n === days}">${t}</button>`).join('') + '</div>';
+        const some = T.sum.trips; b = some ? figures(T.sum) + chartOf(T.bars, days ? 'day' : T.bars[0].name.startsWith('Week') ? 'week' : 'month') : empty('No trips in this time.');
+        const best = T.bars.reduce((a, b) => b.sum > a.sum ? b : a); if (some) t = bar != null && T.bars[bar] ? barSays(T.bars[bar]) : best.sum > 0 ? 'Best: ' + barSays(best) : '';
+        if (T.jobs.length) c += '<div><h2>Contracts that likely paid</h2><div class="rows">' + rows(T.jobs.slice(0, 8).map(([n, [k, v]]) => [n + (k > 1 ? ' \u00d7' + k : ''), plus(v)])) + '</div></div>';
+        if (T.ships.length) c += '<div><h2>Ships flown</h2><div class="rows">' + rows(T.ships.slice(0, 8).map(([n, s]) => [n, span(s)])) + '</div></div>';
+      }
+    }
+    put(head, a); put(chart, b); put(list, c); if (says.textContent !== t) says.textContent = t; says.hidden = !t;
+    for (const el of chart.querySelectorAll('[data-bar]')) el.classList.toggle('pick', +el.dataset.bar === bar);
+  }
+  box.addEventListener('pointerover', e => { const b = e.target.closest('[data-bar]'); if (b && e.pointerType === 'mouse') { bar = +b.dataset.bar; tick() } });
+  box.addEventListener('focusin', e => { const b = e.target.closest('[data-bar]'); if (b) { bar = +b.dataset.bar; tick() } });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'), d = b?.dataset; if (!d) return;
+    if (d.view) turnTo(d.view); else if (d.trip) turnTo(d.trip); else if (d.days) { days = +d.days; bar = null; tick() }
+    else if (d.bar) { bar = +d.bar; tick() } else if ('more' in d) { shown += 50; tick() }
+    else if (d.count) {
+      const id = view === 'now' ? S.log?.now?.id : view, counts = b.getAttribute('aria-pressed') !== 'true';
+      api('history', { id, n: +d.count, counts }).then(r => { book.full.set(id, r); note(counts ? 'Counted in the profit again.' : 'Left out of the profit. Tap it again to count it.'); tick() }).catch(() => note("Couldn't change that."));
+    } else if ('forget' in d) {
+      if (!sure) { sure = true; tick(); setTimeout(() => { sure = false; tick() }, 4000) }
+      else api('forget', { id: view }).then(() => turnTo('past')).catch(() => note("Couldn't delete it."));
+    }
+  });
+  m.view.append(box); m.keys.push({ update: tick }); tick();
+}
+// The history is also there while the game isn't, over the waiting screen.
+let shelf;
+function openTrips() { shelf = { view: $('tripsBody'), keys: [] }; shelf.view.replaceChildren(); $('trips').showModal(); mountLog(shelf, S.log?.count ? 'past' : 'now') }
 
 /* ---------- 3D planets ---------- */
 // Draws one lit ball with its relief map into a hidden WebGL canvas, for the star map to copy from. The maps are our own,
@@ -1093,7 +1201,7 @@ const PAGES = {
   PERF: { read: perfPage, keys: [] },
   MAP: { mount: mountMap, keys: [go('Game star map', 'v_starmap'), go('Engage / stop jump', 'v_toggle_qdrive_engagement'), NAV] },
   WARN: { mount: m => warnings.page(m), keys: [] },
-  LOG: { read: logPage, keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')] },
+  LOG: { mount: mountLog, keys: [go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')] },
   ALL: { read: null, keys: [] }
 };
 
@@ -1277,7 +1385,7 @@ function gate(lost) {
   $('gateTitle').textContent = { setup: 'Connect to Star Citizen', denied: 'Passphrase refused', offline: 'Waiting for Star Citizen', lost: 'Lost contact with the PC' }[l.status] || 'Connecting';
   $('gateText').textContent = lost ? 'Check that Glasspit Hub is still running and both devices are on the same network. This page reconnects by itself.' : l.message || '';
   $('gateSteps').hidden = lost || !['setup', 'denied', 'offline'].includes(l.status);
-  $('gateActs').hidden = lost || role !== 'pc';
+  $('gateActs').hidden = lost; $('gatePass').hidden = $('gateDemo').hidden = role !== 'pc'; $('gateTrips').hidden = !S.log?.count && !S.log?.now;
 }
 
 /* ---------- live data ---------- */
@@ -1291,7 +1399,7 @@ function listen() {
       actionsVersion = S.link.actions;
       api('actions').then(r => { actions = new Map(r.actions.map(a => [a.action_name, a])); for (const m of mfds) if (m.page === 'ALL' || PAGES[m.page].more) openPage(m, m.page) }).catch(() => { actionsVersion = -1 });
     }
-    follow(S.view); gate(false); header(); record(); sample(); warnings.update(S); mfds.forEach(paint);
+    follow(S.view); gate(false); header(); sample(); warnings.update(S); mfds.forEach(paint); if ($('trips').open) shelf.keys.forEach(k => k.update());
   };
 }
 setInterval(() => { if (source && Date.now() - lastSeen > 4000) { gate(true); if (role !== 'pc') stillPaired(); if (source?.readyState === 2 || Date.now() - lastSeen > 12000) { lastSeen = Date.now() - 4001; listen() } } }, 1500);
@@ -1334,7 +1442,7 @@ async function openSettings() {
     try {
       const s = await api('settings');
       $('pass').value = ''; $('passHint').textContent = s.has_passphrase ? 'Saved. Leave empty to keep it.' : 'Copy it from the game under Options, Comms, FOIP, VR & Head Tracking.';
-      $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; $('locate').checked = s.locate; $('readScreen').checked = s.read_screen; showDevices(s.devices);
+      $('demo').checked = s.demo; $('lan').checked = s.lan; $('powerKeys').checked = s.power_keys; $('locate').checked = s.locate; $('readScreen').checked = s.read_screen; $('keepTrips').checked = s.history; $('forget').hidden = s.demo; showDevices(s.devices);
     } catch { return note('Lost contact with the hub.') }
   }
   $('countBox').hidden = lone; $('count').value = store.get('count', 0); $('theme').value = store.get('theme', ''); $('skin').value = store.get('skin', 'hornet');
@@ -1354,12 +1462,19 @@ $('dlg').addEventListener('close', async () => {
     if ($('powerKeys').checked !== old.power_keys) change.power_keys = $('powerKeys').checked;
     if ($('locate').checked !== old.locate) change.locate = $('locate').checked;
     if ($('readScreen').checked !== old.read_screen) change.read_screen = $('readScreen').checked;
+    if ($('keepTrips').checked !== old.history) change.history = $('keepTrips').checked;
     if (!Object.keys(change).length) return;
     await api('settings', change);
   } catch { note("Couldn't save. Check the passphrase and try again.") }
 });
 $('gear').onclick = $('gatePass').onclick = openSettings;
 $('gateDemo').onclick = () => api('settings', { demo: true }).catch(() => note("Couldn't start the demo."));
+$('gateTrips').onclick = openTrips; $('tripsClose').onclick = () => $('trips').close();
+let forgetSure; const FORGET = $('forget').textContent;
+$('forget').onclick = () => {
+  clearTimeout(forgetSure); const again = $('forget').textContent === FORGET; $('forget').textContent = again ? 'Tap again to delete them for good' : FORGET;
+  if (again) forgetSure = setTimeout(() => { $('forget').textContent = FORGET }, 4000); else api('forget', { all: true }).then(() => note('All trips deleted.')).catch(() => note("Couldn't delete them."));
+};
 $('menuClose').onclick = () => $('menu').close();
 $('menuSettings').onclick = () => { $('menu').close(); openSettings() };
 $('menuWindow').onclick = () => { $('menu').close(); open('?single=' + menuFor.page, '_blank', 'popup,noopener,width=560,height=680') };
