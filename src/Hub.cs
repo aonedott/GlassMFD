@@ -36,6 +36,8 @@ class Settings
     public List<Device> Devices = new List<Device>();
     public List<Map> OwnPages = new List<Map>(); // the pages the player put together, the same for every device
     public int OwnVersion; // changes with them, so the devices know to fetch them again
+    public Map Loadouts = new Map(); // the parts the player says each ship has: ship to slot to part, the same for every device
+    public int LoadoutVersion;
     public byte[] Certificate = new byte[0];
     string file;
 
@@ -54,6 +56,8 @@ class Settings
         }
         foreach (object o in f.Get("own_pages", new ArrayList())) { var p = CleanPage(o as Map ?? new Map()); if (p != null) s.OwnPages.Add(p); }
         s.OwnVersion = f.Get("own_version", 0);
+        foreach (var pair in f.Get("loadouts", new Map())) { var fit = CleanFit(pair.Value as Map); if (IsShip(pair.Key) && fit.Count > 0) s.Loadouts[pair.Key] = fit; }
+        s.LoadoutVersion = f.Get("loadout_version", 0);
         if (s.Certificate.Length == 0) s.Certificate = NewCertificate();
         return s;
     }
@@ -90,6 +94,15 @@ class Settings
             }
         return new Map { { "id", id }, { "name", name == "" ? "My page" : name }, { "tag", tag == "" ? "PAGE" : tag }, { "cols", cols }, { "items", items } };
     }
+    public static bool IsShip(string name) { return Regex.IsMatch(name, "^[A-Za-z0-9_]{1,80}$"); }
+    // The parts of one ship. An empty part means that nothing is fitted there. The page knows which parts fit where.
+    public static Map CleanFit(Map m)
+    {
+        var fit = new Map();
+        if (m != null) foreach (var p in m)
+            if (fit.Count < 100 && Regex.IsMatch(p.Key, "^[a-z]{1,10}[0-9]{1,3}$") && p.Value is string && Regex.IsMatch((string)p.Value, "^[A-Za-z0-9_]{0,80}$")) fit[p.Key] = p.Value;
+        return fit;
+    }
     static string Text(Map m, string key, int most)
     {
         object v; string s = m.TryGetValue(key, out v) && v is string ? Regex.Replace((string)v, @"\p{Cc}", "").Trim() : "";
@@ -113,7 +126,8 @@ class Settings
         var devices = new List<object>();
         foreach (var d in Devices) devices.Add(new Map { { "id", d.Id }, { "name", d.Name }, { "kind", d.Kind }, { "token_hash", d.TokenHash }, { "view", d.View }, { "view_version", d.ViewVersion } });
         Store.Save(file, new Map { { "passphrase", Secret.Protect(Encoding.UTF8.GetBytes(Passphrase)) }, { "certificate", Secret.Protect(Certificate) },
-            { "demo", Demo }, { "lan", Lan }, { "power_keys", PowerKeys }, { "locate", Locate }, { "read_screen", ReadScreen }, { "history", History }, { "game_port", GamePort }, { "panel", PanelPrefs }, { "window", WindowAt }, { "own_pages", OwnPages }, { "own_version", OwnVersion }, { "devices", devices } });
+            { "demo", Demo }, { "lan", Lan }, { "power_keys", PowerKeys }, { "locate", Locate }, { "read_screen", ReadScreen }, { "history", History }, { "game_port", GamePort }, { "panel", PanelPrefs }, { "window", WindowAt }, { "own_pages", OwnPages }, { "own_version", OwnVersion },
+            { "loadouts", Loadouts }, { "loadout_version", LoadoutVersion }, { "devices", devices } });
     }
 }
 
@@ -256,6 +270,8 @@ class HubServer
         else if (r.Route == "POST /api/view" && device != null) { Report(device, r.Json()); Web.ReplyJson(r.Out, new Map()); }
         else if (r.Route == "GET /api/pages") { Map all; lock (settings) all = new Map { { "version", settings.OwnVersion }, { "pages", settings.OwnPages.ToArray() } }; Web.ReplyJson(r.Out, all); }
         else if (r.Route == "POST /api/page") Web.ReplyJson(r.Out, SavePage(r.Json()));
+        else if (r.Route == "GET /api/loadouts") { Map all; lock (settings) all = new Map { { "version", settings.LoadoutVersion }, { "ships", new Map(settings.Loadouts) } }; Web.ReplyJson(r.Out, all); }
+        else if (r.Route == "POST /api/loadout") Reply(r, SaveLoadout(r.Json()));
         else if (local && (Manage(r) || pictures.Write(r))) { }
         else if (local && LocalUi.Handle(r, "http://127.0.0.1:" + port + "/", delegate { return settings.PanelPrefs; }, delegate(Map m) { lock (settings) { settings.PanelPrefs = m; settings.Save(); } })) { }
         else Web.Refuse(r.Out, "404 Not Found", "");
@@ -298,6 +314,22 @@ class HubServer
         }
     }
 
+    // Keeps the parts the player says a ship has. None at all means the stock ship.
+    Map SaveLoadout(Map m)
+    {
+        object ship, fit; m.TryGetValue("ship", out ship); m.TryGetValue("fit", out fit);
+        if (!(ship is string) || !Settings.IsShip((string)ship) || !(fit is Map)) return null;
+        lock (settings)
+        {
+            var clean = Settings.CleanFit((Map)fit);
+            if (clean.Count == 0) settings.Loadouts.Remove((string)ship);
+            else if (settings.Loadouts.Count < 200 || settings.Loadouts.ContainsKey((string)ship)) settings.Loadouts[(string)ship] = clean;
+            else return null;
+            settings.LoadoutVersion = Settings.Next(settings.LoadoutVersion); settings.Save();
+            return new Map { { "version", settings.LoadoutVersion } };
+        }
+    }
+
     void Pair(Request r, bool tls)
     {
         var b = r.Json(); object v;
@@ -335,7 +367,7 @@ class HubServer
             // Removing a device, or closing the hub to the network, ends its stream at once.
             while (d == null || (settings.Lan && settings.Devices.Contains(d)))
             {
-                var state = link.Snapshot(); state["own_pages"] = settings.OwnVersion;
+                var state = link.Snapshot(); state["own_pages"] = settings.OwnVersion; state["loadouts"] = settings.LoadoutVersion;
                 if (d != null) lock (settings) if (d.ViewVersion != 0) state["view"] = new Map(d.View) { { "version", d.ViewVersion } };
                 if (pictures.Version != 0) state["pictures"] = pictures.Version;
                 string now = Web.Json(state);

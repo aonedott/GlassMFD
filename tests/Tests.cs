@@ -399,6 +399,20 @@ static class Tests
             Http("POST", via + "/api/page", "{\"id\":\"OWN123456\",\"remove\":true}", null, out st);
             Check("a page can be deleted", s.OwnPages.Count == 19 && !Http("GET", pc + "/api/pages", null, null, out st).Contains("OWN123456"));
 
+            // What a ship has fitted, picked on any device and shown on all of them.
+            string fitted = "{\"ship\":\"RSI_Zeus_CL\",\"fit\":{\"shields0\":\"SHLD_GODI_S02_FR76\",\"cooler1\":\"\",\"<b>\":\"x\",\"radar0\":\"<b>\",\"plant0\":7}}";
+            Http("POST", lan + "/api/loadout", fitted, null, out st); shut = st == 401; Http("GET", lan + "/api/loadouts", null, null, out st);
+            Check("an unpaired browser can't see or change loadouts", shut && st == 401 && s.Loadouts.Count == 0);
+            Http("POST", via + "/api/loadout", fitted, null, out st); body = Http("GET", lan + "/api/loadouts", null, cookie, out st);
+            Check("a part picked on one device reaches the others", st == 200 && body.Contains("\"shields0\":\"SHLD_GODI_S02_FR76\"") && FirstEvent(via, null).Contains("\"loadouts\":" + s.LoadoutVersion));
+            Check("only slots and parts are kept", ((Map)s.Loadouts["RSI_Zeus_CL"]).Count == 2 && (string)((Map)s.Loadouts["RSI_Zeus_CL"])["cooler1"] == "");
+            Http("POST", pc + "/api/loadout", "{\"ship\":\"<b>\",\"fit\":{}}", null, out st);
+            Check("a loadout needs a ship", st == 404 && s.Loadouts.Count == 1);
+            again = Settings.Load(Path.Combine(dir, "settings.json"));
+            Check("loadouts survive a restart", again.LoadoutVersion == s.LoadoutVersion && ((Map)again.Loadouts["RSI_Zeus_CL"]).Count == 2);
+            before = s.LoadoutVersion; Http("POST", lan + "/api/loadout", "{\"ship\":\"RSI_Zeus_CL\",\"fit\":{}}", cookie, out st);
+            Check("back to stock forgets the ship", st == 200 && s.Loadouts.Count == 0 && s.LoadoutVersion > before);
+
             code = NewCode(P);
             for (int i = 0; i < 6; i++) Http("POST", lan + "/api/pair", "{\"code\":\"WRONGWRG\"}", null, out st);
             Http("POST", lan + "/api/pair", "{\"code\":\"" + code + "\"}", null, out st);
