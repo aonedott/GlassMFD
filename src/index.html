@@ -153,16 +153,32 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 
 .graph{display:block;width:100%;height:80px;border-bottom:1px solid var(--edge)} .graph path{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
 .stack[hidden],.power[hidden]{display:none} .read:empty{display:none}
-.power{display:grid;gap:10px} .power>.key{min-height:46px}
-.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px} .col{display:grid;gap:8px;min-width:0}
-.head b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .head span{font-size:20px;color:var(--accent);white-space:nowrap}
-.track{position:relative;height:clamp(168px,30vh,264px);display:grid;gap:3px;touch-action:none;cursor:ns-resize}
-.track i{background:var(--key)} .track i.lit{background:var(--accent)} .track i:nth-child(6){margin-bottom:3px}
-.track u{position:absolute;left:-4px;right:-4px;height:4px;margin-top:-2px;background:var(--text);box-shadow:0 0 0 2px var(--glass)} .track.held u{height:8px;margin-top:-4px}
-.col.off .track,.col.off .head{opacity:.45} .track[aria-disabled=true]{cursor:default}
-.ends{display:grid;grid-template-columns:1fr 1fr;gap:6px} .ends .key{min-width:0;min-height:46px;padding:0 2px} .ends small,.power>.key small{display:none}
-.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px} .cells div{padding:7px 9px;background:var(--key);border-left:3px solid var(--edge);min-width:0} .cells div.on{border-color:var(--accent)}
-.cells span{display:block;font-size:13px;color:var(--dim);line-height:1.15} .cells b{font-weight:500} .cells .on b{color:var(--accent)}
+.keys:empty{display:none}
+/* power: laid out like the game's Power Management screen. Sizes follow the room there is, in em */
+.power{flex:1 0 auto;height:0;min-height:max(100%,470px);container-type:size}
+.pw{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto auto auto/minmax(8.5em,15%) minmax(0,1fr);grid-template-areas:"signs signs" "plant cols" "plant pan" "tell tell" "keys keys";gap:.6em 1.2em;font-size:clamp(14px,min(1.55cqw,2.5cqh),46px)}
+.pw svg{width:1.5em;height:1.5em;flex:none} .pw small{font-size:.78em;color:var(--dim)}
+.signs{grid-area:signs;display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--edge);padding-bottom:.5em} .signs:empty{display:none} .signs div{display:flex;align-items:center;justify-content:center;gap:.5em;white-space:nowrap} .signs b{font-size:1.25em;font-weight:600;color:var(--accent)}
+.plant{grid-area:plant;display:flex;flex-direction:column;justify-content:center;gap:.8em;min-width:0} .plant h2{display:flex;align-items:center;gap:.4em;font-size:1em;text-transform:var(--case,none);border-top:1px solid var(--edge);padding-top:.7em} .plant p{margin:0}
+.out{font-size:1.5em;white-space:nowrap} .out b{font-size:1.5em;line-height:1;font-weight:600;color:var(--accent)} .out small{display:block;font-size:.52em} .gives{border-top:1px solid var(--edge);padding-top:.7em} .gives span,.gives small{display:block;overflow-wrap:anywhere}
+.strip2{grid-area:cols;min-height:0;overflow:auto hidden;scrollbar-width:none} .cols{height:100%;min-width:100%;width:max-content;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max(4.7em,68px),1fr);gap:.7em}
+.col{display:grid;grid-template-rows:minmax(0,1fr) auto 2.7em;gap:.45em;min-width:0}
+.track{position:relative;container-type:size;display:flex;flex-direction:column;justify-content:flex-end;touch-action:pan-x} .track[data-drag]{cursor:ns-resize} .track[aria-disabled=true]{cursor:default}
+.track>*{--u:min(2.6em,100cqh/var(--n))}
+.track i{height:calc(var(--u)*var(--p));flex:none;width:min(82%,8em);margin:0 auto;border:solid transparent;border-width:max(1px,var(--u)*.08) 0;background:var(--key) padding-box;border-radius:.3em;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+.track i::before{content:"";position:absolute;inset:0;border:1px solid var(--edge);border-radius:.2em} .track s{width:34%;height:2px;background:var(--edge)}
+.track i.lit{background-color:var(--accent)} .track i.lit::before{border-color:var(--accent)} .track i.lit s{background:var(--ink)}
+.track i.spare{background:none} .track i.spare::before{border-width:0 1px;background:linear-gradient(90deg,var(--edge) 24%,transparent 24% 76%,var(--edge) 76%) 0 0/100% 1px no-repeat,linear-gradient(90deg,var(--edge) 24%,transparent 24% 76%,var(--edge) 76%) 0 100%/100% 1px no-repeat}
+.track u{position:absolute;left:max(0px,50% - min(41%,4em) - .6em);bottom:calc(max(0,var(--at,0) - .5)*var(--u) - .35em);border:.35em solid transparent;border-left:.5em solid var(--text);border-right:0} .track:not([data-drag]) u,.shut .track u{display:none} .track.held u{border-left-color:var(--caution)}
+.shut .track i{opacity:.4} .lock{display:none} .locked .track i{display:none} .locked .lock{position:absolute;inset:auto 0 0;height:min(100%,14em);width:min(82%,8em);margin:0 auto;display:grid;place-items:center;background:var(--key);border:1px solid var(--edge);border-radius:.3em} .lock svg{width:min(60%,3.4em);height:auto} .lock path{fill:var(--dim);fill-rule:evenodd}
+[data-skin] .pw .key{font-size:1em;letter-spacing:.01em} [data-skin] .pw .key small{font-size:.78em} [data-skin] .pw .key.face,.pw .face{height:4.2em;min-height:0;min-width:0;padding:.3em .2em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;border:1px solid var(--edge);border-radius:min(var(--r,8px),8px);background:none;color:var(--dim);line-height:1.1;text-align:center} .pw .face span{font-size:.8em;max-width:100%;overflow:hidden;text-overflow:ellipsis} .pw .key.face small{display:none} .pw .face>span{letter-spacing:.02em;text-transform:var(--case,none)}
+.pw .key.face.on,.col:not(.shut) div.face{border-color:var(--accent);color:var(--accent);background:none} .pw div.face{border-style:solid} .pw .state{align-self:start;text-align:center;white-space:nowrap}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:.3em} [data-skin] .pw .ends .key{min-width:0;min-height:0;padding:0;font-size:.9em} .ends small{display:none}
+.pan{grid-area:pan;position:relative;height:4px;background:var(--key);display:none} .pan.on{display:block} .pan b{position:absolute;top:0;bottom:0;background:var(--text)}
+.tell{grid-area:tell;display:flex;align-items:center;gap:.8em} .tell .hint{flex:1;font-size:max(.78em,12px);line-height:1.25} .tell .act{flex:none;min-height:2.8em}
+.pw .keys{grid-area:keys;grid-template-columns:repeat(auto-fit,minmax(5.8em,1fr));gap:.45em} .pw .keys .key{min-height:3.5em;padding:.2em .3em}
+@container (max-width:620px){.pw{font-size:15px;grid-template:auto auto minmax(0,1fr) auto auto auto/minmax(0,1fr);grid-template-areas:"signs" "plant" "cols" "pan" "tell" "keys";gap:.6em} .signs svg{display:none} .signs div{gap:.3em} .signs b{font-size:1.1em} .signs small{font-size:11px;letter-spacing:0} .plant{flex-direction:row;align-items:center;justify-content:space-between} .plant h2,.gives{border:0;padding:0} .gives{text-align:right} .pw .keys{grid-template-columns:repeat(auto-fit,minmax(5.6em,1fr))} .pw .keys .key{min-height:48px;padding:2px}}
+@media (max-width:620px){.power{min-height:max(100%,640px)} [data-single][data-skin] .foot .title{letter-spacing:.03em;font-size:16px}}
 .hull{fill:var(--accent);fill-opacity:.12;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;fill-rule:evenodd} .hull .in{stroke-opacity:.5;stroke-width:1}
 
 .map{display:grid;gap:10px} .fix{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;min-height:26px} .fix b{font-size:20px;font-weight:600} .fix span{color:var(--dim)}
@@ -233,7 +249,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .own .cells{height:100%;grid-template-columns:repeat(auto-fit,minmax(max(23%,80px),1fr))} .own .cells div{padding:2px 8px;display:flex;flex-direction:column;justify-content:center;overflow:hidden} .own .cells span{font-size:calc(var(--unit)*.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lines{height:100%;overflow:auto;scrollbar-width:none;font-size:var(--unit)} .own .lines .row{padding-block:.35em} .lines .row span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .job{display:grid;gap:2px;font-size:var(--unit);line-height:1.25} .job b{font-weight:600} .job span{color:var(--dim)}
-.panel,.panel>*{height:100%} .panel :is(.over,.around,.mid){display:block;height:100%} .panel .over :is(.states,.systems,.keys,.left,.right,.mid>:not(.scene)){display:none} .panel .scene{height:100%;max-height:none} .panel>.power{display:flex;flex-direction:column} .panel .cols{flex:1;min-height:0} .panel .col{grid-template-rows:auto minmax(0,1fr) auto;min-height:0} .panel .track{height:auto;min-height:0} .panel .head{font-size:min(16px*var(--grow),5.4cqi);letter-spacing:0} .own .panel .ends .key{font-size:min(14px*var(--grow),5cqi);letter-spacing:0;padding:0} .panel>.power>:is(.hint,.cells){display:none}
+.panel,.panel>*{height:100%} .panel :is(.over,.around,.mid){display:block;height:100%} .panel .over :is(.states,.systems,.keys,.left,.right,.mid>:not(.scene)){display:none} .panel .scene{height:100%;max-height:none} .panel>.power{min-height:0} .panel .pw{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"plant" "cols" "pan";gap:.5em;font-size:clamp(10px,min(3.4cqw,4.4cqh),40px)} .panel .pw>:is(.signs,.tell,.keys){display:none} .panel .plant{flex-direction:row;align-items:baseline;justify-content:space-between} .panel :is(.plant h2,.gives){border:0;padding:0} .panel .out small{display:inline;margin-left:.6em} .panel .gives small{display:none} .panel .pw .cols{grid-auto-columns:minmax(5.2em,1fr)}
 .panel .map{grid-template-rows:auto minmax(0,1fr)} .panel .map>:not(.fix,.sky){display:none} .panel .fix{flex-wrap:nowrap;font-size:var(--unit);min-height:0;overflow:hidden;white-space:nowrap} .panel .fix b{font-size:inherit} .panel .fix span{min-width:0;overflow:hidden;text-overflow:ellipsis} .panel .sky{height:auto;min-height:0}
 /* while a page is being changed */
 .bench{display:grid;gap:8px;zoom:var(--grow)} .bench .act{min-height:46px;padding:0 10px;flex:1;min-width:0} .bench .acts{flex-wrap:nowrap;gap:6px} .bench :disabled{opacity:.4;cursor:default}
@@ -573,6 +589,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 <div id="quiet" role="status" hidden><p>Touching a browser tab takes focus from the game. These windows don't:</p><div class="acts"><button class="act main" id="quietFill">Fill this display</button><button class="act" id="quietWindow">Small window</button><button class="act" id="quietClose">Not now</button></div></div>
 
 <script src="ships.js"></script>
+<script src="power.js"></script>
 <script src="mining.js"></script>
 <script src="warnings.js"></script>
 <script src="custom.js"></script>
@@ -639,16 +656,17 @@ function tape(h) {
 const arc = (r, a, b) => { const p = d => { const t = (d - 90) * Math.PI / 180; return (150 + r * Math.cos(t)).toFixed(1) + ' ' + (130 + r * Math.sin(t)).toFixed(1) }; return `M${p(a)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${p(b)}` };
 
 // The outline for a class name such as ANVL_Hornet_F7C_Mk2. A version without its own line gets the closest one of the same ship.
-const outlines = new Map();
-function outline(name) {
-  if (outlines.has(name)) return outlines.get(name);
-  const parts = (name || '').toLowerCase().split('_').filter(p => p !== 'gs'), all = SHIPS.map(s => [s[0].split(' '), s]);
+const outline = name => closest(SHIPS, name), matched = new Map();
+// The line for a ship in a list whose lines start with class names.
+function closest(list, name) {
+  const key = (list === SHIPS ? 'o ' : 'p ') + name; if (matched.has(key)) return matched.get(key);
+  const parts = (name || '').toLowerCase().split('_').filter(p => p !== 'gs'), all = list.map(s => [s[0].split(' '), s]);
   let found = null;
   for (let n = parts.length; n > 1 && !found; n--) {
     const id = parts.slice(0, n).join('_');
     found = all.find(([ids]) => ids.includes(id)) || all.find(([ids]) => ids.some(i => i.startsWith(id + '_')));
   }
-  outlines.set(name, found && found[1]); return outlines.get(name);
+  matched.set(key, found && found[1]); return matched.get(key);
 }
 function shields() {
   const s = V().shields, faces = s?.faces || [], n = faces.length;
@@ -695,9 +713,9 @@ function ring(faces) {
   return [far.join(''), near.join('')];
 }
 const meter = (name, value, v, kind = '', unit = '') => value == null ? '' : `<div class="meter ${kind}"><span>${name}</span><b>${value}${unit && ` <small>${unit}</small>`}</b>${v == null ? '' : `<u><i style="width:${Math.max(0, Math.min(1, v)) * 100}%"></i></u>`}</div>`;
-const SYSTEMS = { pwr: 'Power', wpn: 'Weapons', thr: 'Thrusters', shld: 'Shields', cool: 'Cooling', qdrv: 'Quantum', radr: 'Radar', prox: 'Proximity', hit: 'Hits', misl: 'Missiles' };
+const ALERTS = { pwr: 'Power', wpn: 'Weapons', thr: 'Thrusters', shld: 'Shields', cool: 'Cooling', qdrv: 'Quantum', radr: 'Radar', prox: 'Proximity', hit: 'Hits', misl: 'Missiles' };
 // Each warning lamp as a name, a row class and a word.
-const systems = () => { const a = V().annunciators || {}; return Object.entries(SYSTEMS).map(([k, n]) => { const x = a[k] || 0; return [n, x === 1 ? 'up' : x > 4 ? 'bad' : x > 2 ? 'warn' : '', ['--', 'Normal', 'Off', 'Caution', 'Caution', 'Critical', 'Critical'][x]] }) };
+const systems = () => { const a = V().annunciators || {}; return Object.entries(ALERTS).map(([k, n]) => { const x = a[k] || 0; return [n, x === 1 ? 'up' : x > 4 ? 'bad' : x > 2 ? 'warn' : '', ['--', 'Normal', 'Off', 'Caution', 'Caution', 'Critical', 'Critical'][x]] }) };
 function mountShip(m) {
   const box = document.createElement('div'), pads = document.createElement('div'); box.className = 'over'; pads.className = 'keys';
   box.innerHTML = '<div class="states"></div><div class="left"></div><div class="mid"><b class="course"></b><div></div><span class="doing"></span><svg class="scene" viewBox="-138 -76 276 170" role="img"><g></g><g></g><g></g></svg></div><div class="right"></div><div class="systems"></div>';
@@ -738,12 +756,19 @@ function quantum() {
 }
 
 /* ---------- power ---------- */
-// The game sends on or off for each system and no levels, so a column shows only the moves made from here. Each notch is one
-// press of the game's own power key, and the hub keeps the count so that every screen agrees.
-const ADJUST = [['weapons', 'Weapons', 'weapons'], ['engines', 'Thrusters', 'engines'], ['shields', 'Shields', 'shield_generators']];
-const OTHERS = { powerplants: 'Power plant', coolers: 'Coolers', sensors: 'Radar', life_support: 'Life support', gravity_generators: 'Gravity' };
-const STEPS = 6, NOTCH = 22; // steps drawn each way, pixels of drag for one press
+// Laid out like the game's own Power Management screen: a column of pips for each system, in the game's order. The game sends on or
+// off for each system and no pips, so the lit ones are an estimate: a starting split worked out from the ship's stock parts in
+// power.js, plus the moves made from here. Each move is one press of the game's own power key, and the hub keeps the count so that
+// every screen agrees.
 const MAIN = [sw('Main power', power('powerplants'), 'v_power_set_on', 'v_power_set_off'), sw('Weapons', power('weapons'), 'v_power_set_weapons_on', 'v_power_set_weapons_off'), sw('Thrusters', power('engines'), 'v_power_set_thrusters_on', 'v_power_set_thrusters_off'), sw('Shields', power('shield_generators'), 'v_power_set_shields_on', 'v_power_set_shields_off')];
+const SYSTEMS = { weapons: ['Weapons', 'weapons'], engines: ['Thrusters', 'engines'], shields: ['Shields', 'shield_generators'], quantum: ['Quantum'], radar: ['Radar', 'sensors'], life: ['Life support', 'life_support'], cooler: ['Cooler', 'coolers'], tractor: ['Tractor beam'], tow: ['Tow beam'], mining: ['Mining laser'], salvage: ['Salvage'], snare: ['Quantum snare'] };
+const ICONS = {
+  weapons: 'M5 20v-9l2-5 2 5v9zM10.5 20v-9l2-5 2 5v9zM16 20v-9l2-5 2 5v9z', engines: 'M4 5l6 7-6 7M10 5l6 7-6 7M16 5l5 7-5 7',
+  shields: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 7v10M12 7l4 2v3c0 3-2 4-4 5', quantum: 'M12 12m-1.6 0a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M12 3c3 0 4 5 4 9s-1 9-4 9-4-5-4-9 1-9 4-9zM4.2 7.5c1.5-2.600 6.300-1 9.800 1s7.200 5.400 5.800 8-6.300 1-9.800-1-7.200-5.400-5.800-8z',
+  radar: 'M6 18a1 1 0 1 0 .1 0M5 12a7 7 0 0 1 7 7M5 8a11 11 0 0 1 11 11M5 4a15 15 0 0 1 15 15', life: 'M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3.500-2 6.500-9 11.500zM5 12h4l2-3 2 5 2-2h4',
+  cooler: 'M12 12c-1-4 0-8 3-8s3 5-3 8zM12 12c4-1 8 0 8 3s-5 3-8-3zM12 12c1 4 0 8-3 8s-3-5 3-8zM12 12c-4 1-8 0-8-3s5-3 8 3z', beam: 'M4 6h5v12H4M9 9l11-4M9 12h11M9 15l11 4',
+  ir: 'M7 4c-3 4 3 8 0 16M12 4c-3 4 3 8 0 16M17 4c-3 4 3 8 0 16', em: 'M14 3L6 13h5l-1 8 8-11h-5z', cs: 'M2 12l10-6 10 6-10 6zM8 12l4-2.500 4 2.500-4 2.500z', plant: 'M7 4h10v16H7zM4 7v10M20 7v10M13 7l-3 5h4l-3 5' };
+const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name] || ICONS.beam}"/></svg>`;
 const presses = []; let pressing = false;
 async function press(name) {
   if (presses.length >= 8) return;
@@ -753,58 +778,113 @@ async function press(name) {
   pressing = false;
 }
 const signed = n => n > 0 ? '+' + n : n < 0 ? '\u2212' + -n : '0';
-function mountPower(m) {
-  const box = document.createElement('div'), off = document.createElement('div'), cols = document.createElement('div'), cells = document.createElement('div'), hint = document.createElement('p');
-  box.className = 'power'; off.className = 'stack'; cols.className = 'cols'; cells.className = 'cells'; hint.className = 'hint';
-  hint.textContent = "Drag a column up or down, or tap above or below its middle. The bars count the moves made from here since you boarded or pressed Reset. The game doesn't send the real levels.";
-  const key = (label, name, say) => { const k = makeKey(go(label, name)); k.setAttribute('aria-label', say); m.keys.push(k); return k };
-  for (const [id, name, field] of ADJUST) {
-    const col = document.createElement('div'), track = document.createElement('div'), head = document.createElement('div'); col.className = 'col'; head.className = 'head'; track.className = 'track'; track.dataset.drag = '';
-    head.innerHTML = `<b>${name}</b><span></span>`;
-    track.innerHTML = '<i></i>'.repeat(STEPS * 2) + '<u></u>'; track.tabIndex = 0; track.setAttribute('role', 'slider'); track.setAttribute('aria-label', name + ' power'); track.setAttribute('aria-valuemin', -STEPS); track.setAttribute('aria-valuemax', STEPS);
-    const move = up => press(`power_${id}_${up ? 'up' : 'down'}`), ready = () => actions.has('power_reset');
-    let y0 = null, sent = 0;
-    track.addEventListener('pointerdown', e => { if (!ready()) return; y0 = e.clientY; sent = 0; try { track.setPointerCapture(e.pointerId) } catch {} track.classList.add('held') });
-    track.addEventListener('pointermove', e => {
-      if (y0 == null) return;
-      const at = Math.trunc((y0 - e.clientY) / NOTCH);
-      while (sent !== at) { const up = at > sent; sent += up ? 1 : -1; move(up) }
-    });
-    const drop = tapped => e => {
-      if (y0 == null) return;
-      if (tapped && !sent && Math.abs(e.clientY - y0) < 10) { const r = track.getBoundingClientRect(); move(y0 < r.top + r.height / 2) }
-      y0 = null; track.classList.remove('held');
-    };
-    track.addEventListener('pointerup', drop(true)); track.addEventListener('pointercancel', drop(false));
-    track.addEventListener('keydown', e => { if (ready() && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); move(e.key === 'ArrowUp') } });
-    const ends = document.createElement('div'); ends.className = 'ends';
-    ends.append(key('Min', `power_${id}_min`, name + ' power to minimum'), key('Max', `power_${id}_max`, name + ' power to maximum'));
-    col.append(head, track, ends); cols.append(col);
-    const segs = [...track.querySelectorAll('i')], thumb = track.lastChild;
-    let was;
-    m.keys.push({ update() {
-      const [base, n] = S.power_moves?.[id] || [0, 0], on = P()?.[field], now = [base, n, on, ready()].join(); if (was === now) return; was = now;
-      const level = Math.max(-STEPS, Math.min(STEPS, base * STEPS + n)), from = base ? -STEPS : Math.min(0, level), to = base ? level : Math.max(0, level);
-      segs.forEach((s, i) => { const v = STEPS - 1 - i; s.className = v >= from && v < to ? 'lit' : '' });
-      thumb.style.top = (STEPS - level) / STEPS * 50 + '%';
-      const text = base ? (base > 0 ? 'Max' : 'Min') + (n ? ' ' + signed(n) : '') : signed(n);
-      head.lastChild.textContent = on === false ? 'Off' : text;
-      col.classList.toggle('off', on === false || !ready());
-      track.setAttribute('aria-valuenow', level); track.setAttribute('aria-valuetext', text); track.setAttribute('aria-disabled', !ready());
-    } });
+
+// A ship's columns. rungs, from the bottom: [pips, spare]. A part's least power is one block, and spare pips have nothing to feed.
+function columns(r) {
+  if (!r) return [['weapons', 6], ['engines', 6], ['shields', 6]].map(([id, cap]) => ({ id, kind: id, least: 0, cap, rungs: Array(cap).fill([1]) }));
+  const [, , guns, thrust, shields, jump, radars, life, coolers, extra] = r, list = [];
+  const add = (kind, parts, fed = parts.length, more) => {
+    const on = parts.slice(0, fed), sum = i => on.reduce((a, p) => a + p[i], 0), ones = (n, spare) => Array(n).fill([1, spare]);
+    list.push({ id: kind + (kind === 'cooler' || kind === 'life' ? list.length : ''), kind, least: sum(0), cap: sum(1), rungs: [...on.map(p => [p[0]]), ...ones(sum(1) - sum(0)), ...parts.slice(fed).flatMap(p => ones(p[1], true))], ...more });
+  };
+  if (guns) list.push({ id: 'weapons', kind: 'weapons', least: 0, cap: guns[0], rungs: Array.from({ length: guns[1] }, (_, i) => [1, i >= guns[0]]) });
+  if (thrust) add('engines', [thrust]);
+  if (shields) add('shields', shields[1], shields[0]);
+  if (jump) add('quantum', [[jump, jump]]);
+  if (radars.length) add('radar', radars);
+  for (const p of life) add('life', [p]);
+  for (const p of coolers) add('cooler', [p], 1, { coolant: p[2] / p[1] });
+  for (const [kind, n] of extra) add(kind, [[n, n]]);
+  return list;
+}
+// Our own starting split, as the game's isn't in its files or its telemetry: the least each part runs on, enough cooling for that,
+// then a pip at a time to whichever of weapons, shields, thrusters and radar is lowest. The moves come on top, from free pips first.
+function split(r, cols, locked, off, moves) {
+  const total = r ? r[0] : Infinity, open = cols.filter(c => !locked(c)), of = kind => open.filter(c => c.kind === kind), at = {};
+  const sum = () => Object.values(at).reduce((a, n) => a + n, 0), extra = of('cooler').reduce((a, c) => a + c.cap - c.least, 0);
+  for (let k = 0; ; k++) {
+    for (const c of cols) at[c.id] = 0;
+    let left = total, spare = k;
+    const give = (c, n) => { if (n > left) return 0; at[c.id] += n; left -= n; return n };
+    if (!r) { for (const c of open) at[c.id] = 3; break }
+    for (const c of ['engines', 'shields', 'quantum', 'radar', 'life', 'cooler'].flatMap(of)) give(c, c.least);
+    for (const c of of('cooler')) while (spare && at[c.id] && at[c.id] < c.cap && give(c, 1)) spare--;
+    for (const c of open) if (!SYSTEMS[c.kind][1] && c.kind !== 'quantum') give(c, c.least);
+    const fill = c => at[c.id] / c.cap;
+    for (;;) { const c = ['weapons', 'shields', 'engines', 'radar'].flatMap(of).filter(c => fill(c) < 1 && (at[c.id] || !c.least)).sort((a, b) => fill(a) - fill(b))[0]; if (!c || !give(c, 1)) break }
+    const heat = total - left + ['shields', 'quantum', 'radar', 'life'].flatMap(of).reduce((a, c) => a + at[c.id], 0);
+    if (k >= extra || of('cooler').reduce((a, c) => a + at[c.id] * c.coolant, 0) >= heat) break;
   }
-  const reset = key('Reset', 'power_reset', 'Reset power to the ship\u2019s default split');
-  box.append(off, cols, reset, hint, cells);
-  let shown, last;
+  for (const c of open) if (off(c)) at[c.id] = 0; // switching something off frees its pips
+  const mine = ['weapons', 'engines', 'shields'].flatMap(of).filter(c => !off(c)), was = { ...at };
+  for (const c of mine) { const [from, n] = moves[c.id] || [0, 0]; at[c.id] = Math.max(Math.min(was[c.id], c.least), Math.min(c.cap, (from > 0 ? c.cap : from < 0 ? c.least : was[c.id]) + n)) }
+  for (let over = sum() - total; over > 0; over--) {
+    const from = mine.filter(c => at[c.id] > c.least).sort((a, b) => (at[a.id] > was[a.id]) - (at[b.id] > was[b.id]) || at[b.id] - at[a.id])[0]; if (!from) break; at[from.id]--;
+  }
+  return { at, free: total - sum() };
+}
+function mountPower(m) {
+  const box = document.createElement('div'); box.className = 'power';
+  box.innerHTML = '<div class="pw"><div class="signs"></div><div class="plant"><h2>' + icon('plant') + 'Output</h2><p class="out"></p><p class="gives"></p></div><div class="strip2"><div class="cols"></div></div><u class="pan"><b></b></u><div class="tell"></div><div class="keys"></div></div>';
+  const q = s => box.querySelector(s), strip = q('.strip2'), pan = q('.pan b'), ready = () => actions.has('power_reset');
+  const put = (el, h) => { if (el.was !== h) el.innerHTML = el.was = h };
+  const fixed = [MAIN[0], { ...go('Reset pips', 'power_reset'), label: 'Reset pips' }, go('Flight ready', 'v_flightready'), SCM, NAV, go('Open doors', 'v_open_all_doors'), go('Close doors', 'v_close_all_doors'), go('Lock doors', 'v_lock_all_doors'), go('Unlock doors', 'v_unlock_all_doors'), ...morePower()].map(makeKey);
+  q('.keys').append(...fixed);
+  const slide = () => { const more = strip.scrollWidth > strip.clientWidth + 2; pan.parentNode.classList.toggle('on', more); strip.toggleAttribute('data-pan', more); if (more) { pan.style.width = strip.clientWidth / strip.scrollWidth * 100 + '%'; pan.style.left = strip.scrollLeft / strip.scrollWidth * 100 + '%' } };
+  strip.addEventListener('scroll', slide, { passive: true });
+  let ship, stock, cols = [], mine = [];
+  function build() {
+    ship = V()?.class_name; stock = closest(STOCK, ship)?.[1]; cols = columns(stock); mine = [];
+    q('.cols').replaceChildren(...cols.map(c => {
+      const [name] = SYSTEMS[c.kind], el = document.createElement('div'), adjust = ['weapons', 'engines', 'shields'].includes(c.id); el.className = 'col';
+      el.innerHTML = `<div class="track" style="--n:${Math.max(...cols.map(c => c.rungs.reduce((a, [n]) => a + n, 0)))}">${c.rungs.map(([n, spare]) => `<i style="--p:${n}" class="${spare ? 'spare' : ''}">${'<s></s>'.repeat(n - 1)}</i>`).reverse().join('')}<u></u><div class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 20h20zM13 8l-4 6h3l-1 4 4-6h-3z"/></svg></div></div>`;
+      c.el = el; c.track = el.firstChild; c.bits = [...c.track.querySelectorAll('i')].reverse(); c.mark = c.track.querySelector('u');
+      const face = icon(c.kind) + `<span>${name}</span>`;
+      if (!adjust) { const d = document.createElement('div'); d.className = 'face'; d.innerHTML = face; el.append(d); c.track.setAttribute('role', 'img'); c.name = name; c.say = document.createElement('small'); c.say.className = 'state'; el.append(c.say); return el }
+      const k = makeKey(MAIN.find(k => k.label === name)); k.classList.add('face'); k.querySelector('span').outerHTML = face; mine.push(k); el.append(k); c.name = name;
+      const t = c.track; t.dataset.drag = ''; t.tabIndex = 0; t.setAttribute('role', 'slider'); t.setAttribute('aria-label', name + ' power'); t.setAttribute('aria-valuemin', c.least); t.setAttribute('aria-valuemax', c.cap);
+      const can = n => ready() && !c.shut && n >= c.least && n <= c.cap, move = up => { if (can(c.at + (up ? 1 : -1))) press(`power_${c.id}_${up ? 'up' : 'down'}`) };
+      let y0 = null, sent = 0, from = 0;
+      t.addEventListener('pointerdown', e => { if (!ready() || c.shut) return; y0 = e.clientY; sent = 0; from = c.at; try { t.setPointerCapture(e.pointerId) } catch {} t.classList.add('held') });
+      t.addEventListener('pointermove', e => {
+        if (y0 == null) return;
+        const notch = Math.max(16, (c.bits[c.bits.length - 1]?.getBoundingClientRect().height || 0)), to = Math.trunc((y0 - e.clientY) / notch);
+        while (sent !== to) { const up = to > sent, next = sent + (up ? 1 : -1); if (!can(from + next)) break; sent = next; press(`power_${c.id}_${up ? 'up' : 'down'}`) }
+      });
+      const drop = tapped => e => { if (y0 == null) return; if (tapped && !sent && Math.abs(e.clientY - y0) < 10) move(y0 < c.mark.getBoundingClientRect().top); y0 = null; t.classList.remove('held') };
+      t.addEventListener('pointerup', drop(true)); t.addEventListener('pointercancel', drop(false));
+      t.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); move(e.key === 'ArrowUp') } });
+      const ends = document.createElement('div'); ends.className = 'ends';
+      for (const [label, how, say] of [['Min', 'min', 'minimum'], ['Max', 'max', 'maximum']]) { const b = makeKey(go(label, `power_${c.id}_${how}`)); b.setAttribute('aria-label', `${name} power to ${say}`); mine.push({ update() { b.update(); if (c.shut) b.disabled = true } }); ends.append(b) }
+      el.append(ends); return el;
+    }));
+  }
+  new ResizeObserver(slide).observe(strip);
   m.keys.push({ update() {
-    box.hidden = !P();
-    const list = P() ? Object.entries(OTHERS).map(([k, n]) => [n, P()[k]]) : [], q = V()?.quantum_travel; if (q?.state) list.push(['Quantum drive', q.state > 1]);
-    const h = list.map(([n, on]) => `<div class="${on ? 'on' : ''}"><span>${n}</span><b>${on ? 'On' : 'Off'}</b></div>`).join(''); if (h !== last) cells.innerHTML = last = h;
-    const ready = actions.has('power_reset'), now = ready + role; if (shown === now) return; shown = now;
-    off.hidden = ready; hint.hidden = !ready; if (ready) return;
-    off.innerHTML = '<p class="hint">The game has no direct control for moving power, so the hub presses its default power keys, F5 to F8, for you.' + (role === 'pc' ? '</p><button class="act">Turn on power priority keys</button>' : ' Turn on <b>Power priority keys</b> in the hub settings on the gaming PC.</p>');
-    const b = off.querySelector('button'); if (b) b.onclick = () => api('settings', { power_keys: true }).catch(() => note("Couldn't save that."));
+    const p = P(); box.hidden = !p; if (!p) return;
+    if (V().class_name !== ship) build();
+    const nav = V().master_mode?.mode === 1, dead = p.powerplants === false;
+    const locked = c => c.kind === 'quantum' ? !nav : c.kind === 'shields' && nav, off = c => dead || p[SYSTEMS[c.kind][1]] === false;
+    const { at, free } = split(stock, cols, locked, off, S.power_moves || {});
+    for (const c of cols) {
+      const shut = c.shut = locked(c) || off(c); c.at = at[c.id];
+      const now = [c.at, locked(c), off(c), ready()].join(); if (c.was === now) continue; c.was = now;
+      let up = 0, line = 0; for (const b of c.bits) { const n = +b.style.getPropertyValue('--p'); up += n; const lit = !shut && up <= c.at; b.classList.toggle('lit', lit); if (lit) line = up }
+      c.mark.style.setProperty('--at', c.at); c.el.classList.toggle('shut', shut); c.el.classList.toggle('locked', locked(c) && !dead); c.track.setAttribute('aria-disabled', shut || !ready());
+      const text = dead || off(c) ? 'Off' : locked(c) ? (nav ? 'SCM' : 'NAV') + ' only' : stock ? `${c.at} of ${c.cap}` : 'On';
+      if (c.say) c.say.textContent = text;
+      if (c.track.tabIndex === 0) { c.track.setAttribute('aria-valuenow', c.at); c.track.setAttribute('aria-valuetext', stock ? text : signed(c.at - 3)) } else c.track.setAttribute('aria-label', c.name + ' ' + text);
+    }
+    for (const k of mine) k.update(); for (const k of fixed) k.update();
+    const [ir, em] = stock ? stock[10].slice(nav ? 2 : 0) : [], kilo = v => v ? (v / 1000).toFixed(1) + 'K' : '--';
+    put(q('.signs'), stock ? [['ir', 'IR', ir], ['em', 'EM', em], ['cs', 'CS', stock[10][4]]].map(([i, n, v]) => `<div>${icon(i)}<b>${kilo(v)}</b><small>${n} max</small></div>`).join('') : '');
+    put(q('.out'), !stock ? `<b>${dead ? 'Offline' : 'Online'}</b>` : dead ? '<b>Offline</b>' : `<b>${free}</b> / ${stock[0]}<small>pips free</small>`);
+    put(q('.gives'), stock ? stock[1].map(([n, name]) => `<span>${n > 1 ? n + ' \u00d7 ' : ''}${esc(name)}</span>`).join('') + `<small>Power plant${stock[1].reduce((a, [n]) => a + n, 0) > 1 ? 's' : ''}, stock</small>` : '');
+    const note = !stock ? "There are no power figures for this ship yet, so the bars only count the moves made here. " : 'Pips are an estimate for the stock ship, plus the moves made here. The game only sends on, off and SCM or NAV. ';
+    put(q('.tell'), `<p class="hint">${note}${ready() ? 'Drag a column to move power.' : role === 'pc' ? 'To move power from here, let the hub press the game\u2019s keys, F5 to F8.' : 'To move power from here, turn on <b>Power priority keys</b> in the hub settings on the gaming PC.'}</p>${!ready() && role === 'pc' ? '<button class="act">Turn on power keys</button>' : ''}`);
+    slide();
   } });
+  q('.tell').addEventListener('click', e => { if (e.target.closest('button')) api('settings', { power_keys: true }).catch(() => note("Couldn't save that.")) });
   m.view.append(box);
 }
 // Any other power action this ship or game version offers.
@@ -1498,7 +1578,7 @@ function mountMining(m) {
   const modes = ['auto', 0, 1, 2, SALVAGE].map(id => { const b = plain(id === 'auto' ? 'Auto' : MINING[id].name, () => { store.set('mining', id); look = null; at = null; tick() }); b.dataset.id = id; q('.modes').append(b); return b });
   const pads = q('.sig'), toggle = q('.scan .act'), open = on => { pads.hidden = !on; toggle.textContent = on ? 'Close' : 'Look up a number'; toggle.setAttribute('aria-expanded', on) }; toggle.onclick = () => { open(pads.hidden); fit(m) }; open(innerWidth > 700);
   const board = q('.board'), blocks = [...board.children];
-  m.arrange = (w, h) => q('.modes').offsetHeight + 10 + columns(board, blocks.filter(b => !b.hidden), w, h && h - q('.modes').offsetHeight - 10);
+  m.arrange = (w, h) => q('.modes').offsetHeight + 10 + pack(board, blocks.filter(b => !b.hidden), w, h && h - q('.modes').offsetHeight - 10);
   const type = d => { digits = d === '⌫' ? digits.slice(0, -1) : d === 'C' ? '' : (digits + d).replace(/^0+/, '').slice(0, 6); signature() };
   for (const d of ['1', '2', '3', '4', '5', '⌫', '6', '7', '8', '9', '0', 'C']) { const b = plain(d, () => type(d)); if (d === '⌫') b.setAttribute('aria-label', 'Delete the last digit'); if (d === 'C') b.setAttribute('aria-label', 'Clear the number'); pad.append(b) }
 
@@ -1595,9 +1675,7 @@ const PANELS = {
 const PAGES = {
   SHIP: { fill: true, mount: mountShip, read: () => V() ? '' : '<p class="empty">Take a pilot seat to see this page.</p>', keys: [] },
   FLT: { panels: ['flight', 'landing', 'assists', 'quantum', 'controls'] },
-  PWR: { mount: mountPower, more: morePower, read: () => !V() ? '<p class="empty">Take a pilot seat to see this page.</p>' : P() ? '' : '<p class="empty">No power data for this vehicle.</p>',
-    keys: [...MAIN, go('Flight ready', 'v_flightready'), SCM, NAV, go('Open doors', 'v_open_all_doors'), go('Close doors', 'v_close_all_doors'), go('Lock doors', 'v_lock_all_doors'), go('Unlock doors', 'v_unlock_all_doors')]
-  },
+  PWR: { own: true, mount: mountPower, keys: [], read: () => !V() ? '<p class="empty">Take a pilot seat to see this page.</p>' : P() ? '' : '<p class="empty">No power data for this vehicle.</p>' },
   WPN: { panels: ['weapons', 'aiming', 'scan'] },
   CHAR: { panels: ['vitals', 'comms', 'seat'] },
   MAP: { mount: mountMap, keys: [go('Game star map', 'v_starmap'), go('Engage / stop jump', 'v_toggle_qdrive_engagement'), NAV] },
@@ -1743,7 +1821,7 @@ function openPage(m, id) {
       if (read) { const box = document.createElement('div'); box.className = 'read'; el.append(box); m.reads.push({ read, box, last: null }) }
       if (keys) el.append(keysOf(keys)); return el;
     });
-    m.arrange = (w, h) => columns(board, m.panels, w, h);
+    m.arrange = (w, h) => pack(board, m.panels, w, h);
   } else if (id === 'ALL') {
     const groups = {};
     for (const a of actions.values()) (groups[a.category] ||= []).push(a);
@@ -1774,7 +1852,7 @@ function even(box) {
   }
 }
 // Puts panels in the number of columns that makes the page shortest and gives that height.
-function columns(board, panels, w, h) {
+function pack(board, panels, w, h) {
   let best;
   for (let n = 1, gap = 10; n <= panels.length && (n === 1 || (w - gap * (n - 1)) / n >= 270); n++) {
     const col = document.createElement('div'); col.className = 'stackcol'; col.style.flex = `0 0 ${(w - gap * (n - 1)) / n}px`; col.append(...panels); board.replaceChildren(col); even(col);
@@ -1837,7 +1915,7 @@ function layout() {
     el.querySelectorAll('.foot .step').forEach((b, k) => b.onclick = () => step(m, k ? 1 : -1));
     m.title.onclick = () => openMenu(m);
     let x0 = null, y0;
-    m.scroll.addEventListener('touchstart', e => { x0 = e.touches.length === 1 && !e.target.closest('[data-drag]') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY }, { passive: true });
+    m.scroll.addEventListener('touchstart', e => { x0 = e.touches.length === 1 && !e.target.closest('[data-drag],[data-pan]') ? e.touches[0].clientX : null; y0 = e.touches[0].clientY }, { passive: true });
     m.scroll.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 != null) swipe(m, t.clientX - x0, t.clientY - y0); x0 = null });
     fillTabs(m); $('deck').append(el); mfds.push(m); openPage(m, pages[i]);
   }
@@ -1924,7 +2002,7 @@ function tap({ kind, id, x, y, by }) {
     if (t.moved) {
       if (kind !== 'up') return;
       if (performance.now() - t.when < 60) glide(t);
-      const m = mfds.find(m => m.scroll.contains(t.at)); if (m) swipe(m, x - t.x0, y - t.y0); return;
+      const m = mfds.find(m => m.scroll.contains(t.at)); if (m && !t.at.closest('[data-pan]')) swipe(m, x - t.x0, y - t.y0); return;
     }
     fire(t.el, kind === 'up' ? 'pointerup' : 'pointercancel');
     if (kind !== 'up' || !t.el?.isConnected) return;

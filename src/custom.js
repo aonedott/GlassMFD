@@ -100,7 +100,7 @@ const custom = (() => {
   function buttons() {
     if (keys) return;
     keys = new Map(); groups = [];
-    const more = { CHAR: MINING[2].keys(), MINE: [0, 1, SALVAGE].flatMap(n => MINING[n].keys()) }; // the mining page has its own buttons for each mode
+    const more = { PWR: [...MAIN, ...['v_lock_all_doors', 'v_unlock_all_doors'].map(n => go(pretty(n), n))], CHAR: MINING[2].keys(), MINE: [0, 1, SALVAGE].flatMap(n => MINING[n].keys()) }; // the mining page has its own buttons for each mode
     for (const p of new Set(['FLT', 'PWR', 'WPN', 'CHAR', 'MINE', ...standard])) {
       const fresh = [...PAGES[p].keys, ...more[p] || []].filter(k => k.on && !keys.has(k.on) && keys.set(k.on, { ...k, label: NAMES[k.on] || k.label, hold: k.on === 'v_invoke_ping' ? 'Tap or hold' : k.hold }));
       if (fresh.length) groups.push([TITLES[p], fresh.map(k => k.on)]);

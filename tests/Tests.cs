@@ -304,6 +304,7 @@ static class Tests
             Check("and its license", Http("GET", pc + "/fonts/OFL.txt", null, null, out st).Contains("SIL OPEN FONT LICENSE") && st == 200);
             Check("warnings are served", Http("GET", pc + "/warnings.js", null, null, out st).Contains("'Missile warning'") && st == 200);
             Check("ship outlines are served", Http("GET", pc + "/ships.js", null, null, out st).Contains("anvl_hornet_f7c_mk2") && st == 200);
+            Check("power figures are served", Http("GET", pc + "/power.js", null, null, out st).Contains("anvl_hornet_f7c_mk2") && st == 200);
             Check("the page editor is served", Http("GET", pc + "/custom.js", null, null, out st).Contains("const custom") && st == 200);
             Check("mining rocks are served", Http("GET", pc + "/mining.js", null, null, out st).Contains("Quantainium") && st == 200);
 

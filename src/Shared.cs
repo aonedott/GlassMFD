@@ -104,7 +104,7 @@ static class Web
         s.Write(b, 0, b.Length); s.Flush();
     }
 
-    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Rocks = Load("mining.js"), Alarms = Load("warnings.js"), Own = Load("custom.js"), Chart = Load("map.json"), Guide = Load("guide.json");
+    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Rocks = Load("mining.js"), Pips = Load("power.js"), Alarms = Load("warnings.js"), Own = Load("custom.js"), Chart = Load("map.json"), Guide = Load("guide.json");
     static byte[] Load(string name)
     {
         using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
@@ -119,6 +119,7 @@ static class Web
         if (r.Route == "GET /") Reply(r.Out, "200 OK", "text/html; charset=utf-8", Page);
         else if (r.Route == "GET /ships.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Ships);
         else if (r.Route == "GET /warnings.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Alarms);
+        else if (r.Route == "GET /power.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Pips);
         else if (r.Route == "GET /mining.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Rocks);
         else if (r.Route == "GET /custom.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Own);
         else if (r.Route == "GET /map.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Chart);

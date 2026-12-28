@@ -82,7 +82,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 |---|---|---|
 | SHIP Ship overview | The ship from behind inside its ring of shields, with shield faces, hull, the ten warning systems, heading, speed, climb, G-force, fuel, boost, countermeasures and doors | Heat, armor and damage to single parts; moving strength between faces |
 | FLT Flight | Speed, heading, altitude and fuel; gear, VTOL, lights and landing; flight assists; quantum spool, calibration and destination; HUD settings | Setting a route |
-| PWR Power | Drag power up and down for weapons, thrusters and shields; every system on or off; switches; doors | Power levels, heat, emissions |
+| PWR Power management | The game's own power screen: a column of pips for weapons, thrusters, shields, quantum drive, radar, life support, coolers and gear, with the power plants and their output; switches; doors. See [Power management](#power-management) | Real pip levels, heat, live emissions |
 | WPN Weapons | Weapons, active group, gimbals, decoys and noise, aiming marks; scan, focus, ping and hail buttons, radar state, surroundings | Ammo, missile counts and locks, changing groups; targets, contacts and scan results |
 | CHAR Crew | Vitals, balance, tracked contract and mobiGlas; location, law, landing and docking requests; seat, operator modes and remote turrets | Contact list and calls |
 | MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
@@ -151,18 +151,29 @@ It sends ship data, not pictures of the in-game MFDs, so these pages are drawn f
 There is no target information, missile control or cargo list, and the in-game MFDs can't be switched from here.
 Greyed-out buttons are ones the game doesn't offer in your current situation or version.
 
-## Power priority
+## Power management
+
+The PWR page follows the layout of the game's Power Management screen, with the columns in the game's order. A tall block is the least a part runs on,
+and an open bracket is a pip with nothing to feed. Shields only take power in SCM and the quantum drive only in NAV.
+
+- **From the ship's stock parts:** power plants and their output, pips for each system, and the highest IR, EM and cross-section. These come from the game files of the version named in `src/power.js`, for 333 ships and vehicles. Parts you have swapped aren't seen.
+- **Live from the game:** which systems are on or off, and SCM or NAV.
+- **An estimate:** which pips are lit. The game doesn't send its split, so the page starts from one of its own: the least each part needs, enough cooling, then the rest shared between weapons, shields, thrusters and radar. Your moves are added to it. The real split is on the ship's own screen.
+
+After a game patch, refresh `src/power.js` with `tools/power.py`. See [THIRD-PARTY.md](THIRD-PARTY.md).
+
+### Moving power
 
 The API can only switch systems on and off. For priority, the hub presses the game's default keys: F5 weapons, F6 engines, F7 shields
 (tap for more, hold for maximum, with Left Alt for less or minimum) and F8 to reset.
 
 - Turn on **Power priority keys** in the hub's settings, or on the PWR page on the gaming PC. It is off until you do.
-- Drag a column on the PWR page: each notch is one press. Tapping above or below the middle is one press too, and **Min** and **Max** hold the key.
-- Coolers, radar, life support and the quantum drive have no keys, so the page shows them on or off. Change their share on the ship's own screen.
+- Drag the weapons, thrusters or shields column on the PWR page: each pip is one press. Tapping above or below the arrow is one press too, and **Min** and **Max** hold the key.
+- Coolers, radar, life support and the quantum drive have no keys, so they can't be moved from here. Change their share on the ship's own screen.
 - Nothing is sent unless Star Citizen is the active window.
 - If you changed those keys in the game, set them back to the defaults. The keys are in `PowerKeys` in `src/Game.cs`.
 - If the game runs as administrator, Windows drops the presses unless the hub does too.
-- The game doesn't report the current split. The bars count the moves made from Glasspit since you boarded or pressed **Reset**; the real levels are on the ship's own power screen.
+- Moves count from when you boarded or pressed **Reset pips**. Moves made in the game itself aren't seen, so press **Reset pips** if the two drift apart.
 
 ## Star map
 
