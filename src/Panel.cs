@@ -84,8 +84,9 @@ static class Panel
         {
             top = side = 0;
             // Private window, sign-in off: a plain new profile makes Edge sign in with the Windows account and sync into it.
+            // Touches passed on by the layer don't count as touches to Edge, so it has to be told that warnings may make a sound.
             string profile = Path.Combine(Path.GetTempPath(), Profile);
-            var p = Process.Start(new ProcessStartInfo(edge, "--app=" + url + "?panel=1 --user-data-dir=\"" + profile + "\" --inprivate --disable-sync --allow-browser-signin=false --disable-features=msImplicitSignin --no-first-run --no-default-browser-check") { UseShellExecute = false });
+            var p = Process.Start(new ProcessStartInfo(edge, "--app=" + url + "?panel=1 --user-data-dir=\"" + profile + "\" --inprivate --disable-sync --allow-browser-signin=false --disable-features=msImplicitSignin --no-first-run --no-default-browser-check --autoplay-policy=no-user-gesture-required") { UseShellExecute = false });
             IntPtr found = IntPtr.Zero;
             for (int i = 0; i < 75 && found == IntPtr.Zero; i++) { Thread.Sleep(200); found = Find((uint)p.Id); }
             if (found == IntPtr.Zero) return;

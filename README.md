@@ -86,6 +86,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | CREW Crew seat | Seat, role, operator modes, remote turrets | |
 | CHAR Character | Vitals, balance, tracked contract, mobiGlas | |
 | PERF Performance | Frame rate, video memory, server, connection (needs **Game Telemetry Debug Info** set to Yes in the game) | |
+| WARN Warnings | What is wrong right now and what was earlier, with buttons to silence and choose them | See [Warnings](#warnings) |
 | LOG Trip log | This trip and past ones: profit, money per hour, payments, time played, distance, ships; totals for 7 days, 30 days or all, see [Trip history](#trip-history) | What a payment was for |
 | ALL All actions | Every action the game offers right now | |
 
@@ -102,6 +103,23 @@ Pick one under **Style** in Settings. It shows at once, and each device keeps it
 - **Match the ship I fly** changes the style when you board a ship from another maker. Smaller makers use the closest style: Tumbril uses Anvil's, Greycat uses Argo's, Consolidated Outland uses MISC's and Kruger uses RSI's. On foot, or in a ship it doesn't know, the last style stays.
 
 **Color** replaces a style's main color. **Automatic** gives it back.
+
+## Warnings
+
+When something needs you, a bar covers the ship's name, or the page name when one MFD fills the window. Serious ones are red in most styles and keep flashing, along with the edge of the screen. The rest are yellow in most styles and flash only at first.
+Tap the bar to silence it on every connected screen. What is still wrong stays as a small sign with a number; tap that to see the list.
+
+- **Combat:** missile, shields low or down, one shield side down, hull damage, taking hits, decoys or noise running out.
+- **Ship:** hydrogen and quantum fuel, failing systems, doors open in flight, boost used up (off until you turn it on).
+- **Flying:** ground ahead, something close, stall, landing gear still up, arriving from a quantum jump.
+- **You:** health, oxygen, body temperature, radiation, food and water, CrimeStat, a contract running out.
+
+Choose them in **Settings > Warnings and sounds** or on the WARN page. Each device keeps its own choices, and can change the levels at which some of them start.
+**Sound is off until you turn it on** for a device: tones, or tones and a voice. The tones are made by the page itself, not taken from the game, and only voices that are on the device are used.
+A phone or browser needs one tap on the page before it may play sound, and an iPhone's silent switch can mute it.
+
+Warnings only tell you something. They never press anything in the game, and they can only be as good as what it sends: there are no part-by-part damage, ammo or target readings.
+The rules are in `src/warnings.js`.
 
 ## Limits set by the game's API
 
@@ -199,7 +217,7 @@ A ship that isn't in the list yet shows its shield level instead. `src/ships.js`
 
 ## Changing it
 
-`build.cmd` rebuilds both programs with the compiler included in Windows. `test.cmd` runs the tests (one part contacts nghttp2.org).
+`build.cmd` rebuilds both programs with the compiler included in Windows. `test.cmd` runs the tests (one part contacts nghttp2.org), and `node tests/warnings.mjs` checks the warning rules.
 The pages are in `src/index.html`. The website is in `site/`: `node site/build.mjs` puts it together, with the same pages running on a pretend ship.
  If a game patch changes the API, update the field list in `src/Schema.cs`
 from the .proto files at https://github.com/cig-oss/starcitizen-sdk.
