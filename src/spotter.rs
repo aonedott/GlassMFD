@@ -93,7 +93,7 @@ pub fn clipboard(settings: &Settings, link: &GameLink) {
 }
 
 /// None means the clipboard was busy.
-fn copied_text() -> Option<String> {
+pub fn copied_text() -> Option<String> {
     unsafe {
         OpenClipboard(None).ok()?;
         let mut text = String::new();

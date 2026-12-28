@@ -1,5 +1,6 @@
 //! Ship warnings, with the same rules as src/warnings.js: what counts as one, when it starts and ends, and the panel that lists them.
 //! They only inform. Nothing in here presses a key or starts a game action.
+use std::time::Instant;
 use super::Face;
 use super::read::*;
 use crate::draw::esc;
@@ -279,6 +280,7 @@ pub static RULES: [Rule; 23] = [
     },
 ];
 
+pub const GROUPS: [&str; 4] = ["Combat", "Ship", "Flying", "You"];
 pub const LIMITS: [f64; 10] = [0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
 
 /// What the player chose about warnings, as kept with the panel's other choices.
@@ -293,6 +295,9 @@ impl Set {
     }
     pub fn get(&self, k: &str) -> &Value {
         self.0.get(k).unwrap_or(&Value::Null)
+    }
+    pub fn all(self) -> Map<String, Value> {
+        self.0
     }
     pub fn is(&self, k: &str) -> bool {
         self.get(k) == true
@@ -474,7 +479,12 @@ impl Face {
         let list = self.watch.list();
         let top = list.first().filter(|w| !w.quiet).map(|w| (*w).clone());
         let more: Vec<String> = list.iter().skip(1).filter(|w| !w.quiet).map(|w| esc(&w.text)).collect();
-        let edge = top.as_ref().is_some_and(|w| w.level == DANGER) && Set::read(&self.prefs).is("edge");
+        // Each one gets its own two flashes.
+        let now = top.as_ref().map(|w| (w.id.clone(), w.from));
+        if self.flash.0 != now {
+            let edge = top.as_ref().is_some_and(|w| w.level == DANGER) && Set::read(&self.prefs).is("edge");
+            self.flash = (now, edge, Instant::now());
+        }
         let html = top.as_ref().map_or(String::new(), |w| {
             let others = if more.is_empty() { String::new() } else { format!("<i>{}</i><em>+{}</em>", more.join(", "), more.len()) };
             format!("<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M12 3.5 2.5 20h19zM12 10v4.6M12 17.4v.1\"/></svg><strong>{}</strong>{others}<em class=\"tap\">Tap to silence</em>", esc(&w.text))
@@ -484,10 +494,21 @@ impl Face {
             self.doc.move_to(self.bar, h);
         }
         self.doc.flag(self.bar, "hidden", top.is_none());
-        self.doc.flag(self.edge, "hidden", !edge);
         if let Some(w) = top {
             self.doc.set(self.bar, "data-level", &w.level.to_string());
             self.doc.swap(self.bar, &html);
+        }
+        self.flash();
+    }
+
+    /// The bar and the edge of the screen, at this moment of their flashes.
+    pub(super) fn flash(&mut self) {
+        let t = self.flash.2.elapsed().as_secs_f32();
+        self.doc.class(self.bar, "calm", t >= 2. || t % 1. >= 0.5);
+        let on = self.flash.1 && t < 2.;
+        self.doc.flag(self.edge, "hidden", !on);
+        if on {
+            self.doc.set(self.edge, "style", &format!("opacity:{:.2}", 0.9 * (1. - (t % 1.).powf(1.7))));
         }
     }
 }

@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 
 mod keys;
 mod dialogs;
+pub mod forms;
 mod log;
 mod mining;
 mod panels;
@@ -57,6 +58,10 @@ pub enum Ask {
     Get(String),
     Post(String, Value),
     Browser, // the settings, in the web browser
+    Paste(String), // what was copied, for the field with this name
+    Sound { tone: String, volume: f32, say: Option<String> },
+    Quiet, // no more of it
+    Close,
 }
 
 impl Ask {
@@ -130,7 +135,7 @@ pub struct Face {
     ship: usize,
     place: usize,
     deck: usize,
-    gate: (usize, usize, usize), // the message over everything while there is no game
+    gate: [usize; 5], // the message over everything while there is no game
     note: usize,
     noted: Option<Instant>,
     lamps: Vec<(usize, usize)>,
@@ -147,6 +152,13 @@ pub struct Face {
     dialogs: Vec<dialogs::Dialog>,
     gliding: Option<(usize, f32, f32)>, // what still scrolls after a finger left, and how fast
     glided: Instant,
+    flash: (Option<(String, i64)>, bool, Instant), // the warning on the bar, whether the edge flashes for it, and since when
+    flashing: Vec<(usize, Instant)>, // lamps
+    writing: Option<forms::Writing>,
+    letters: Option<usize>, // to write with a finger
+    by_finger: bool, // the last touch
+    opening: bool,
+    trying: Option<String>, // a style being looked at in the settings, before saving
 }
 
 struct Mfd {
@@ -193,24 +205,29 @@ struct Finger {
 enum Grip {
     Track { i: usize, col: usize, from: i64, sent: i64, held: bool, firm: bool },
     Pan { i: usize, hold: f32 },
+    Slide(usize),
 }
+
+/// The finger that stands for the mouse.
+const MOUSE: u32 = 0;
 
 impl Face {
     pub fn new(prefs: Map<String, Value>) -> Face {
         let css = shared("/").split_once("<style>").unwrap().1.split_once("</style>").unwrap().0;
-        let mut doc = Doc::new(css);
+        let mut doc = Doc::new(&(css.to_string() + forms::LOOKS));
         doc.add_to(
             TOP,
-            "<body><header><div class=\"ship\"><b id=\"ship\">Glasspit</b><span id=\"where\"></span></div><div class=\"lamps\" id=\"lamps\"></div><button id=\"gear\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M4 7h9M19 7h1M4 17h1M11 17h9\"/><circle cx=\"16\" cy=\"7\" r=\"2.6\"/><circle cx=\"8\" cy=\"17\" r=\"2.6\"/></svg></button></header><main id=\"deck\"></main><section id=\"gate\"><div class=\"card\"><h1 id=\"gateTitle\"></h1><p id=\"gateText\"></p></div></section><div id=\"note\"></div><button id=\"warnBar\" data-do=\"silence\" hidden></button><div id=\"warnEdge\" hidden></div></body>",
+            "<body><header><div class=\"ship\"><b id=\"ship\">Glasspit</b><span id=\"where\"></span></div><div class=\"lamps\" id=\"lamps\"></div><button id=\"gear\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M4 7h9M19 7h1M4 17h1M11 17h9\"/><circle cx=\"16\" cy=\"7\" r=\"2.6\"/><circle cx=\"8\" cy=\"17\" r=\"2.6\"/></svg></button></header><main id=\"deck\"></main><section id=\"gate\"><div class=\"card\"><h1 id=\"gateTitle\"></h1><p id=\"gateText\"></p><ol id=\"gateSteps\"></ol><div class=\"acts\" id=\"gateActs\"></div></div></section><div id=\"note\"></div><button id=\"warnBar\" data-do=\"silence\" hidden></button><div id=\"warnEdge\" hidden></div></body>",
         );
         let id = |n: &str| doc.by_id(n).unwrap();
-        let gate = (id("gate"), id("gateTitle"), id("gateText"));
+        let gate = ["gate", "gateTitle", "gateText", "gateSteps", "gateActs"].map(id);
         let (ship, place, deck, note, lamps, bar, edge) = (id("ship"), id("where"), id("deck"), id("note"), id("lamps"), id("warnBar"), id("warnEdge"));
+        doc.swap(gate[3], forms::between("<ol id=\"gateSteps\">", "</ol>"));
         doc.swap(lamps, &LAMPS.iter().map(|l| lamp(l)).collect::<String>());
         Face {
             doc, s: Value::Null, choice: Choice::read(&prefs), prefs, asks: vec![Ask::Get("me".into())], now: 0, perf: vec![], perf_at: 0, watch: Default::default(), bar, edge, offered: vec![], actions: HashSet::new(), actions_version: -1, last_style: "hornet".into(), look: String::new(),
             mfds: vec![], before: None, ship, place, deck, gate, note, noted: None, lamps: vec![], fingers: HashMap::new(), lines: HashMap::new(),
-            at_hub: true, asked: HashMap::new(), parts: None, fitted: Value::Null, guns: Default::default(), presses: VecDeque::new(), rocks: None, book: Default::default(), dialogs: vec![], gliding: None, glided: Instant::now(),
+            at_hub: true, asked: HashMap::new(), parts: None, fitted: Value::Null, guns: Default::default(), presses: VecDeque::new(), rocks: None, book: Default::default(), dialogs: vec![], gliding: None, glided: Instant::now(), flash: (None, false, Instant::now()), flashing: vec![], writing: None, letters: None, by_finger: false, opening: false, trying: None,
         }
     }
 
@@ -246,7 +263,7 @@ impl Face {
         let (path, sent) = match ask {
             Ask::Get(p) => (&**p, &Value::Null),
             Ask::Post(p, v) => (&**p, v),
-            Ask::Browser => return,
+            _ => return,
         };
         match (path, r) {
             ("me", Some(r)) => {
@@ -279,7 +296,16 @@ impl Face {
                 }
             }
             (p, r) if p.starts_with("history") || p == "forget" => self.log_answered(p, sent, r),
-            ("settings", None) => self.say("Couldn't save that."),
+            ("settings", r) if matches!(ask, Ask::Get(_)) => {
+                if std::mem::take(&mut self.opening) {
+                    match r {
+                        Some(r) => self.ask(dialogs::Kind::Settings(r, None)),
+                        None => self.say("Lost contact with the hub."),
+                    }
+                }
+            }
+            ("settings", None) => self.say("Couldn't save. Check the passphrase and try again."),
+            ("window", None) => self.say("Couldn't open a window."),
             _ => {}
         }
     }
@@ -322,11 +348,18 @@ impl Face {
         self.follow_guns();
         let link = &self.s["link"];
         let live = link["status"] == "live";
-        self.doc.class(self.gate.0, "show", !live);
+        self.doc.class(self.gate[0], "show", !live);
         if !live {
-            let title = match link["status"].as_str() { Some("setup") => "Connect to Star Citizen", Some("denied") => "Passphrase refused", Some("offline") => "Waiting for Star Citizen", _ => "Connecting" };
-            self.doc.write(self.gate.1, title);
-            self.doc.write(self.gate.2, link["message"].as_str().unwrap_or(""));
+            let status = link["status"].as_str().unwrap_or("");
+            let title = match status { "setup" => "Connect to Star Citizen", "denied" => "Passphrase refused", "offline" => "Waiting for Star Citizen", _ => "Connecting" };
+            self.doc.write(self.gate[1], title);
+            self.doc.write(self.gate[2], link["message"].as_str().unwrap_or(""));
+            self.doc.flag(self.gate[3], "hidden", !["setup", "denied", "offline"].contains(&status));
+            let mut acts = if self.at_hub { forms::act("settings", "Enter passphrase", " main") + &forms::act("demo", "Try the demo", "") } else { String::new() };
+            if self.s["log"]["count"].as_i64().unwrap_or(0) > 0 || self.s["log"]["now"].is_object() {
+                acts += &forms::act("trips", "Trip history", "");
+            }
+            self.doc.swap(self.gate[4], &acts);
         }
         if let Some(fps) = self.s["game"]["debug"]["fps"].as_f64().filter(|_| self.now - self.perf_at >= 1000) {
             self.perf_at = self.now;
@@ -336,7 +369,9 @@ impl Face {
             }
         }
         if live {
-            self.watch.update(&self.s, &warnings::Set::read(&self.prefs), self.now);
+            if let Some(w) = self.watch.update(&self.s, &warnings::Set::read(&self.prefs), self.now) {
+                self.sound(if w.rule.tone.is_empty() { w.level.to_string() } else { w.rule.tone.into() }, &w.say);
+            }
         } else {
             self.watch.clear();
         }
@@ -348,9 +383,11 @@ impl Face {
     /// Nothing came from the hub for some time.
     pub fn lost(&mut self) {
         self.watch.clear();
-        self.doc.class(self.gate.0, "show", true);
-        self.doc.write(self.gate.1, "Lost contact with the PC");
-        self.doc.write(self.gate.2, "Check that Glasspit Hub is still running and both devices are on the same network. This page reconnects by itself.");
+        self.doc.class(self.gate[0], "show", true);
+        self.doc.swap(self.gate[4], "");
+        self.doc.flag(self.gate[3], "hidden", true);
+        self.doc.write(self.gate[1], "Lost contact with the PC");
+        self.doc.write(self.gate[2], "Check that Glasspit Hub is still running and both devices are on the same network. This page reconnects by itself.");
         self.show_warnings();
     }
 
@@ -383,7 +420,7 @@ impl Face {
     fn style(&mut self) -> String {
         let real = |s: &str| OLD.iter().find(|o| o.0 == s).map_or(s, |o| o.1).to_string();
         let known = |s: &str| s == "plain" || STYLES.iter().any(|x| x.0 == s);
-        let want = real(&self.choice.skin);
+        let want = real(self.trying.as_ref().unwrap_or(&self.choice.skin));
         if want != "ship" {
             return if known(&want) { want } else { "hornet".into() };
         }
@@ -417,7 +454,15 @@ impl Face {
         self.doc.write(self.place, &list.join(", "));
         for (n, i) in self.lamps.clone() {
             let kind = ["", "ok", "", "minor flash", "minor", "major flash", "major"].get(lights[i] as usize).unwrap_or(&"");
-            self.doc.set(n, "class", format!("lamp {kind}").trim_end());
+            let class = format!("lamp {kind}");
+            if self.doc.value(n, "class") != Some(class.trim_end()) {
+                self.doc.set(n, "class", class.trim_end());
+                self.flashing.retain(|f| f.0 != n);
+                self.doc.put(n, "opacity", "");
+                if kind.ends_with("flash") {
+                    self.flashing.push((n, Instant::now()));
+                }
+            }
         }
         let look = self.style();
         let plain = look == "plain";
@@ -454,6 +499,7 @@ impl Face {
         self.doc.put(TOP, "--big", &format!("{big:.2}"));
         if self.before != Some((n, tall, one)) {
             self.before = Some((n, tall, one));
+            self.flashing.clear();
             self.doc.swap(self.deck, "");
             self.mfds.clear();
             for i in 0..n {
@@ -718,7 +764,7 @@ impl Face {
     fn control(&self, n: Option<usize>) -> Option<usize> {
         let mut at = n;
         while let Some(n) = at {
-            if self.doc.name(n) == "button" {
+            if self.doc.name(n) == "button" || self.doc.value(n, "data-do").is_some() {
                 return (self.doc.value(n, "disabled").is_none()).then_some(n);
             }
             at = self.doc.above(n);
@@ -728,6 +774,7 @@ impl Face {
 
     pub fn down(&mut self, id: u32, x: f32, y: f32) {
         self.gliding = None;
+        self.by_finger = id != MOUSE;
         let at = self.doc.hit(x, y);
         let on = self.control(at);
         if let Some(n) = on {
@@ -737,6 +784,9 @@ impl Face {
             }
         }
         let grip = self.under(at, "data-drag").and_then(|n| {
+            if self.doc.value(n, "data-slide").is_some() {
+                return Some(Grip::Slide(n));
+            }
             if let Some((i, col)) = self.track(n) {
                 let held = self.doc.value(n, "aria-disabled") == Some("false");
                 self.doc.class(n, "held", held);
@@ -766,7 +816,10 @@ impl Face {
     fn release(&mut self, n: Option<usize>) {
         if let Some(n) = n {
             self.doc.class(n, "tap", false);
-            self.doc.class(n, "arming", false);
+            if self.doc.has_class(n, "arming") {
+                self.doc.class(n, "arming", false);
+                self.doc.unset(*self.doc.kids(n).last().unwrap(), "style");
+            }
         }
     }
 
@@ -775,6 +828,7 @@ impl Face {
         let Some(f) = self.fingers.get_mut(&id) else { return };
         let (dx, dy) = ((x - f.start.0) / scale, (y - f.start.1) / scale);
         match f.grip {
+            Some(Grip::Slide(n)) => self.slide_to(n, x, false),
             Some(Grip::Pan { i, hold }) => _ = self.seek(i, x, Some(hold)),
             // The first few pixels decide between scrolling sideways and moving power up or down.
             Some(Grip::Track { i, .. }) if matches!(f.grip, Some(Grip::Track { firm: false, sent: 0, .. })) && f.view.is_some() && dx.abs() >= 10. && dx.abs() >= dy.abs() => {
@@ -831,6 +885,10 @@ impl Face {
                 }
                 return None;
             }
+            Some(Grip::Slide(n)) => {
+                self.slide_to(n, x, true);
+                return None;
+            }
             Some(Grip::Pan { .. }) => return None,
             None => {}
         }
@@ -861,7 +919,7 @@ impl Face {
             return None;
         }
         if self.doc.value(on, "id") == Some("gear") {
-            self.asks.push(Ask::Browser);
+            self.settings();
             return None;
         }
         if let Some(what) = self.doc.value(on, "data-do").map(String::from) {
@@ -869,6 +927,10 @@ impl Face {
             return None;
         }
         let i = self.mfds.iter().position(|m| self.doc.within(on, m.title) || self.doc.within(on, m.tabs) || self.doc.above(on) == self.doc.above(m.title))?;
+        if on == self.mfds[i].title {
+            self.ask(dialogs::Kind::Menu(i));
+            return None;
+        }
         if let Some(id) = self.doc.value(on, "data-page").map(String::from) {
             self.show(i, &id);
             return None;
@@ -885,7 +947,14 @@ impl Face {
         let (verb, rest) = what.split_once(' ').unwrap_or((what, ""));
         let i = self.mfds.iter().position(|m| self.doc.within(on, m.page));
         match verb {
+            "type" => self.type_key(rest),
+            "settings" => self.settings(),
+            "demo" => self.asks.push(Ask::Post("settings".into(), json!({ "demo": true }))),
+            "trips" => self.trips(),
+            "sound" => self.next_sound(),
+            "warnings" => self.ask(dialogs::Kind::Warnings),
             "silence" => {
+                self.asks.push(Ask::Quiet);
                 self.watch.silence(now_ms());
                 // The hub passes it on, so that the other screens go quiet too.
                 if self.actions.contains("silence_warnings") {
@@ -954,6 +1023,7 @@ impl Face {
     /// Looks whether a key that needs holding has been held for long enough.
     pub fn held(&mut self) {
         self.glide();
+        self.flicker();
         let ready: Vec<u32> = self.fingers.iter().filter(|(_, f)| !f.fired && f.when.elapsed() >= Duration::from_millis(700)).map(|f| *f.0).collect();
         for id in ready {
             let Some(on) = self.fingers[&id].on else { continue };
@@ -964,8 +1034,36 @@ impl Face {
             }
         }
     }
-    pub fn holding(&self) -> bool {
-        !self.fingers.is_empty() || self.gliding.is_some()
+    /// How many milliseconds may pass before `held` is called again.
+    pub fn pace(&self) -> u32 {
+        if !self.fingers.is_empty() || self.gliding.is_some() {
+            16
+        } else if !self.flashing.is_empty() || self.flash.0.is_some() && self.flash.2.elapsed() < Duration::from_millis(2100) {
+            80
+        } else {
+            250
+        }
+    }
+    /// What flashes, and the bar in a key that has to be held.
+    fn flicker(&mut self) {
+        for (n, since) in std::mem::take(&mut self.flashing) {
+            let t = since.elapsed().as_secs_f32();
+            let on = t < 1.;
+            self.doc.put(n, "opacity", if on && t % 0.5 >= 0.25 { "0.35" } else { "" });
+            if on {
+                self.flashing.push((n, since));
+            }
+        }
+        if self.flash.0.is_some() {
+            self.flash();
+        }
+        let arming: Vec<(usize, f32)> = self.fingers.values().filter(|f| !f.fired).filter_map(|f| Some((f.on?, f.when.elapsed().as_secs_f32() / 0.7))).collect();
+        for (n, part) in arming {
+            if self.doc.has_class(n, "arming") {
+                let bar = *self.doc.kids(n).last().unwrap();
+                self.doc.set(bar, "style", &format!("width:{:.0}%", part.min(1.) * 100.));
+            }
+        }
     }
 
     fn step(&mut self, i: usize, by: i32) {

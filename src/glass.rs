@@ -2,8 +2,9 @@
 //! so a touch on it leaves the game in front. Not every page is drawn yet, so panel.rs with Edge is still the one to use.
 use crate::draw::{Area, Canvas};
 use crate::face::{Ask, Face};
-use crate::panel::{Kind, Touch, quiet};
-use crate::ui;
+use crate::face::forms::Press;
+use crate::panel::{self, Kind, Touch, quiet};
+use crate::{sound, spotter, ui};
 use serde_json::Value;
 use std::cell::RefCell;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -14,6 +15,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::w;
 
@@ -27,7 +29,8 @@ struct Glass {
     dc: HDC, // holds the picture
     px: *mut u32,
     size: (i32, i32),
-    quick: bool,
+    pace: u32, // how often its clock ticks, in milliseconds
+    before: Option<isize>, // the window that had the keyboard, while someone writes here
 }
 
 thread_local!(static GLASS: RefCell<Option<Glass>> = const { RefCell::new(None) });
@@ -57,7 +60,7 @@ fn fetch(port: u16, ask: &Ask) -> Option<Value> {
     let mut r = match ask {
         Ask::Get(path) => request(port, "GET", &format!("/api/{path}"), ""),
         Ask::Post(path, body) => request(port, "POST", &format!("/api/{path}"), &body.to_string()),
-        Ask::Browser => return None,
+        _ => return None,
     }
     .ok()?;
     let mut all = vec![];
@@ -107,7 +110,7 @@ pub fn open(area: ui::Area, port: u16) {
         let (asks, todo) = channel();
         // One after the other, so that what is saved last is what stays.
         thread::spawn(move || todo.into_iter().for_each(|a| answer(port, id, a)));
-        GLASS.set(Some(Glass { face, port, news: news.clone(), seen: Instant::now(), lost: false, asks, dc, px, size: (area.w, area.h), quick: false }));
+        GLASS.set(Some(Glass { face, port, news: news.clone(), seen: Instant::now(), lost: false, asks, dc, px, size: (area.w, area.h), pace: 250, before: None }));
         thread::spawn(move || listen(port, id, news));
         with(|g| g.show(h));
         unsafe {
@@ -172,12 +175,12 @@ impl Glass {
         for a in self.face.asks() {
             self.act(h, a);
         }
-        // While a finger is down the panel follows it more often than the game sends.
-        let quick = self.face.holding();
-        if quick != self.quick {
-            self.quick = quick;
-            unsafe { SetTimer(Some(h), 1, if quick { 16 } else { 250 }, None) };
+        let pace = self.face.pace();
+        if pace != self.pace {
+            self.pace = pace;
+            unsafe { SetTimer(Some(h), 1, pace, None) };
         }
+        self.keyboard(h);
         let (w, tall) = self.size;
         let _ = unsafe { GdiFlush() };
         let px = unsafe { std::slice::from_raw_parts_mut(self.px, (w * tall) as usize) };
@@ -194,8 +197,35 @@ impl Glass {
         }
     }
 
+    /// Writing in a text field needs the real keyboard, so only then this window gets it. Afterwards it goes back to the game.
+    fn keyboard(&mut self, h: HWND) {
+        let front = unsafe { GetForegroundWindow() };
+        match (self.face.typing(), self.before) {
+            (true, None) => {
+                self.before = Some(front.0 as isize);
+                panel::give_focus(h);
+            }
+            (false, Some(before)) => {
+                self.before = None;
+                if front == h {
+                    panel::give_focus(HWND(before as _));
+                }
+            }
+            _ => {}
+        }
+    }
+    fn key(&mut self, h: HWND, k: Press) {
+        self.face.typed(k);
+        self.show(h);
+    }
+
     fn act(&mut self, h: HWND, ask: Ask) {
         match &ask {
+            Ask::Paste(name) => self.face.pasted(name, &spotter::copied_text().unwrap_or_default()),
+            Ask::Sound { tone, volume, say } => sound::play(tone.clone(), *volume, say.clone()),
+            Ask::Quiet => sound::hush(),
+            // If the window went at once, Windows would finish the touch on whatever is behind it.
+            Ask::Close => _ = unsafe { SetTimer(Some(h), 2, 400, None) },
             Ask::Browser => ui::open(&format!("http://127.0.0.1:{}/", self.port)),
             // Some actions wait for the game, and the rest goes on meanwhile.
             Ask::Post(p, _) if p == "action" => {
@@ -234,7 +264,24 @@ fn with(f: impl FnOnce(&mut Glass)) {
 
 unsafe extern "system" fn act(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match m {
+        WM_TIMER if w.0 == 2 => close(),
         WM_TIMER => with(|g| g.look(h)),
+        WM_CHAR => {
+            let c = match w.0 { 8 => Some(Press::Back), 13 => Some(Press::Enter), _ => char::from_u32(w.0 as u32).map(Press::Char) };
+            with(|g| {
+                if w.0 == 22 {
+                    let copied = spotter::copied_text().unwrap_or_default();
+                    g.face.paste(&copied);
+                    g.show(h);
+                } else if let Some(c) = c {
+                    g.key(h, c);
+                }
+            });
+        }
+        WM_KEYDOWN => {
+            let k = match VIRTUAL_KEY(w.0 as u16) { VK_LEFT => Press::Left, VK_RIGHT => Press::Right, VK_HOME => Press::Home, VK_END => Press::End, VK_DELETE => Press::Delete, VK_ESCAPE => Press::Enter, _ => return LRESULT(0) };
+            with(|g| g.key(h, k));
+        }
         NEWS => with(|g| g.look(h)),
         ANSWER => {
             let (ask, r) = *unsafe { Box::from_raw(l.0 as *mut Answer) };

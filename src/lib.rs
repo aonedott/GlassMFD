@@ -29,6 +29,8 @@ pub mod schema;
 pub mod screen_text;
 #[cfg(windows)]
 pub mod secret;
+#[cfg(any(windows, test))]
+pub mod sound;
 #[cfg(windows)]
 pub mod spotter;
 #[cfg(windows)]

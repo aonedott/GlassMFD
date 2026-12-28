@@ -188,7 +188,7 @@ impl Fonts {
             {
                 last.wide += f.kern(last.c, c) * size * f.adjust / f.units;
             }
-            out.push(Glyph { c, font, size, wide: self.width(font, c, size) + gap, piece });
+            out.push(Glyph { c, font, size, wide: if c == BREAK { 0. } else { self.width(font, c, size) + gap }, piece });
         };
         for c in text.chars() {
             if l.upper { c.to_uppercase().for_each(&mut add) } else { add(c) }
@@ -232,6 +232,9 @@ fn stamp(p: &Path, dx: f32, dy: f32) -> Option<Stamp> {
     Some(Stamp { x, y, w: m.width() as i32, h: m.height() as i32, cover: m.data().to_vec() })
 }
 
+/// Stands for the start of a new line in a text.
+pub const BREAK: char = '\u{2028}';
+
 /// What a line of text needs from each piece it is made of.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Room {
@@ -257,6 +260,7 @@ pub struct Run {
     pub cut: Option<Glyph>, // the dots at the end of text that doesn't fit
     pub rooms: Vec<Room>,
     pub one_line: bool,
+    pub broken: bool, // has more than one line whatever the room
     pub clamp: usize, // the most lines, or 0
     pub anywhere: bool,
     pub balance: bool,
@@ -286,11 +290,23 @@ impl Run {
             Room { up: up + (more / 2.).floor(), down: tall - up - (more / 2.).floor() }
         };
         self.rooms.push(room(own));
+        self.broken = false;
         let mut spaced = true; // a space at the start is dropped, and several in a row count as one
         for (i, (n, s, text)) in pieces.iter().enumerate() {
             let mut clean = String::with_capacity(text.len());
             for c in text.chars() {
+                if c == BREAK {
+                    self.broken = true;
+                    if clean.ends_with(' ') || clean.is_empty() && self.glyphs.last().is_some_and(|g| g.c == ' ') {
+                        _ = clean.pop().is_none().then(|| self.glyphs.pop());
+                    }
+                }
                 let space = c.is_ascii_whitespace();
+                if c == BREAK {
+                    clean.push(c);
+                    spaced = true;
+                    continue;
+                }
                 if !space || !spaced {
                     clean.push(if space { ' ' } else { c });
                 }
@@ -312,14 +328,14 @@ impl Run {
             fonts.lay("…", l, own.zoom, 0, &mut dots);
             dots[0]
         });
-        self.most = self.glyphs.iter().map(|g| g.wide).sum();
+        self.most = self.glyphs.split(|g| g.c == BREAK).map(|l| l.iter().map(|g| g.wide).sum()).fold(0., f32::max);
         self.least = if self.one_line {
             self.most
         } else {
             let mut least = 0f32;
             let mut word = 0.;
             for (i, g) in self.glyphs.iter().enumerate() {
-                if g.c == ' ' {
+                if g.c == ' ' || g.c == BREAK {
                     word = 0.;
                     continue;
                 }
@@ -348,17 +364,22 @@ impl Run {
     fn split(&self, wide: f32) -> Vec<(usize, usize, f32)> {
         let g = &self.glyphs;
         let end = |from: usize, mut to: usize| {
-            while to > from && g[to - 1].c == ' ' {
+            while to > from && matches!(g[to - 1].c, ' ' | BREAK) {
                 to -= 1;
             }
             (from, to, g[from..to].iter().map(|g| g.wide).sum::<f32>())
         };
-        if self.one_line || self.most <= wide + 0.02 {
+        if !self.broken && (self.one_line || self.most <= wide + 0.02) {
             return vec![end(0, g.len())];
         }
         let (mut out, mut from, mut good, mut w) = (vec![], 0, None, 0.);
         let mut i = 0;
         while i < g.len() {
+            if g[i].c == BREAK {
+                out.push(end(from, i));
+                (from, i, w, good) = (i + 1, i + 1, 0., None);
+                continue;
+            }
             w += g[i].wide;
             if w > wide + 0.02 && g[i].c != ' ' && i > from {
                 let cut = good.or(self.anywhere.then_some(i));

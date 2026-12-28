@@ -207,3 +207,59 @@ fn every_style_and_size() {
         }
     }
 }
+
+#[test]
+fn settings() {
+    use glasspit::face::forms::Press;
+    let mut calm = prefs("hornet", -1, "SHIP");
+    calm.insert("warnings".into(), json!({ "on": false })); // their bar covers the title
+    let mut f = Face::new(calm);
+    f.resize(W, H, 1.0);
+    f.update(state(0));
+    f.asks();
+    f.answered(&Ask::Get("me".into()), Some(json!({ "role": "pc" })));
+    let mut px = vec![0u32; (W * H) as usize];
+    draw(&mut f, &mut px);
+    let near = |f: &mut Face, what: &str| {
+        draw(f, &mut vec![0; (W * H) as usize]);
+        let n = f.doc.find(TOP, |d, n| d.value(n, "data-do") == Some(what)).pop().unwrap_or_else(|| panic!("no {what}"));
+        let v = f.doc.scroller(n).unwrap();
+        let y = f.doc.scroll(v).1 + f.doc.place(n).y - f.doc.place(v).y - 90.0;
+        f.doc.scroll_to(v, 0.0, y);
+        draw(f, &mut vec![0; (W * H) as usize]);
+        let p = f.doc.place(n);
+        (p.x + 12.0, p.y + 12.0)
+    };
+    let title = f.doc.place(f.doc.by_class(TOP, "title").unwrap());
+    assert_eq!(tap(&mut f, (title.x + 90.0, title.y + 20.0)), []);
+    draw(&mut f, &mut px);
+    let at = key(&f, "Settings");
+    let get = Ask::Get("settings".into());
+    assert_eq!(tap(&mut f, at), std::slice::from_ref(&get));
+    f.answered(&get, Some(json!({ "has_passphrase": false, "demo": true, "lan": false, "power_keys": false, "locate": false, "read_screen": false, "history": true, "devices": [] })));
+    // Writing, with fingers and with a keyboard.
+    let at = near(&mut f, "write pass");
+    tap(&mut f, at);
+    assert!(f.typing());
+    draw(&mut f, &mut px);
+    let at = key(&f, "q");
+    tap(&mut f, at);
+    f.typed(Press::Char('Z'));
+    f.typed(Press::Back);
+    f.paste("-7\n");
+    assert!(f.doc.says(TOP).contains("•••"));
+    f.typed(Press::Enter);
+    assert!(!f.typing());
+    let at = near(&mut f, "toggle lan");
+    tap(&mut f, at);
+    let at = near(&mut f, "choose skin");
+    tap(&mut f, at);
+    draw(&mut f, &mut px);
+    let at = key(&f, "Sabre");
+    tap(&mut f, at);
+    assert_eq!(f.doc.value(TOP, "data-look"), Some("sabre"), "looked at before it is saved");
+    let at = near(&mut f, "save");
+    let asks = tap(&mut f, at);
+    assert!(matches!(&asks[0], Ask::Post(p, v) if p == "prefs" && v["skin"] == "sabre"));
+    assert_eq!(asks[1..], [Ask::Post("settings".into(), json!({ "lan": true, "passphrase": "q-7" }))]);
+}

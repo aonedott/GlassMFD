@@ -90,9 +90,9 @@ type Text2 = &'static str;
 
 /// Names of elements are few, so they are kept as plain words.
 fn tag(name: &str) -> Text2 {
-    const TAGS: [&str; 35] = [
+    const TAGS: [&str; 36] = [
         "html", "body", "main", "header", "section", "nav", "div", "span", "b", "i", "u", "em", "small", "p", "h1", "h2", "button", "svg", "g", "path", "text", "circle", "rect", "line", "output", "label", "input", "ol", "li", "br",
-        "a", "dialog", "strong", "canvas", "s",
+        "a", "dialog", "strong", "canvas", "s", "form",
     ];
     TAGS.iter().find(|t| **t == name).copied().unwrap_or("div")
 }
@@ -197,6 +197,9 @@ pub fn read(html: &str) -> Vec<Written> {
                 (value, rest) = (plain(v), r);
             }
             w.attrs.push((name, value));
+        }
+        if w.tag == "br" {
+            (w.tag, w.text) = (TEXT, letters::BREAK.to_string());
         }
         open.push(w);
         if done {
