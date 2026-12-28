@@ -20,6 +20,13 @@ fn main() {
     f.update(frames[0].clone());
     f.draw(&mut Canvas { px: &mut px, at });
     println!("first picture {:?}", start.elapsed());
+    // Taps before the picture is taken: "x,y x,y".
+    for (x, y) in std::env::var("TAPS").unwrap_or_default().split(' ').filter_map(|t| t.split_once(',')).map(|(x, y)| (x.parse().unwrap(), y.parse().unwrap())) {
+        f.down(1, x, y);
+        f.up(1, x, y);
+        println!("{:?}", f.asks());
+        f.draw(&mut Canvas { px: &mut px, at });
+    }
     let (mut busy, mut most, mut painted) = (Duration::ZERO, Duration::ZERO, 0);
     let mut updating = Duration::ZERO;
     let n = a.get(7).map_or(1, |n| n.parse().unwrap());

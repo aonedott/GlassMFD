@@ -141,6 +141,7 @@ pub struct Back {
     pub at: (Len, Len),
     pub size: Option<(Len, Len)>,
     pub once: bool,
+    pub inner: bool, // not under the border
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -215,6 +216,9 @@ pub struct Style {
     pub clip: Vec<(Len, Len)>,
     pub mask: Option<Back>,
     pub hides: bool,
+    pub thin: bool, // as wide as it is told, whatever is in it
+    pub flat: bool, // and as high
+    pub clamp: usize, // the most lines, or 0
     pub scrolls: (bool, bool),
     pub ellipsis: bool,
     pub shift: (Len, Len),
@@ -332,7 +336,7 @@ impl Reader<'_> {
     }
 
     fn back(&self, s: &str) -> Option<Back> {
-        let mut b = Back { picture: Picture::Plain(Color::NONE), at: (Len::ZERO, Len::ZERO), size: None, once: false };
+        let mut b = Back { picture: Picture::Plain(Color::NONE), at: (Len::ZERO, Len::ZERO), size: None, once: false, inner: false };
         let (mut place, mut size) = (vec![], vec![]);
         for (n, part) in split(s, |c| c == '/').into_iter().enumerate() {
             for w in words(part) {
@@ -342,6 +346,8 @@ impl Reader<'_> {
                     b.picture = self.gradient(name, inside)?;
                 } else if w == "no-repeat" {
                     b.once = true;
+                } else if w == "padding-box" {
+                    b.inner = true;
                 } else if let Some(l) = self.place(w) {
                     if n == 0 { &mut place } else { &mut size }.push(l);
                 }
@@ -587,7 +593,7 @@ impl Style {
     fn bare() -> Style {
         Style {
             letters: Letters::plain(), vars: Rc::default(), zoom: 1., show: Show::Inline, layout: taffy::Style { display: Display::Block, ..Default::default() }, order: 0, z: 0, back: vec![],
-            edge: [Color::NONE; 4], line: [0.; 4], dashed: false, round: [Len::ZERO; 4], shadow: vec![], opacity: 1., bright: 1., clip: vec![], mask: None, hides: false, scrolls: (false, false),
+            edge: [Color::NONE; 4], line: [0.; 4], dashed: false, round: [Len::ZERO; 4], shadow: vec![], opacity: 1., bright: 1., clip: vec![], mask: None, hides: false, thin: false, flat: false, clamp: 0, scrolls: (false, false),
             ellipsis: false, shift: (Len::ZERO, Len::ZERO), skew: 0., container: None, outline: None, content: None, areas: Rc::default(), inline_box: false, button: false, struck: false, fixed_stroke: false,
         }
     }
@@ -602,6 +608,7 @@ impl Style {
                 self.layout.flex_direction = FlexDirection::Column;
                 self.layout.justify_content = AlignContent::CENTER;
                 self.letters.side = Side::Middle;
+                self.letters.gap = 0.;
             }
             "b" | "strong" => self.letters.weight = 700,
             "small" => self.letters.size *= 0.8333,
@@ -754,6 +761,8 @@ impl Style {
                 self.hides = v != "visible";
                 self.scrolls = (x == "auto", y == "auto");
             }
+            "-webkit-line-clamp" => self.clamp = v.parse().unwrap_or(0),
+            "contain" => self.thin = v == "inline-size",
             "text-overflow" => self.ellipsis = v == "ellipsis",
             "visibility" => t.seen = v == "visible",
             "opacity" => self.opacity = r.px(v)?,
@@ -775,7 +784,10 @@ impl Style {
                     _ => {}
                 }
             }
-            "container" | "container-type" => self.container = Some(v.split_once('/').map_or("", |v| v.0).into()),
+            "container" | "container-type" => {
+                self.container = Some(v.split_once('/').map_or("", |v| v.0).into());
+                (self.thin, self.flat) = (true, v == "size");
+            }
             "content" => {
                 let text = v.trim_matches('"');
                 self.content = Some(if text == "\\2212" { "\u{2212}" } else { text }.into());
@@ -816,8 +828,9 @@ impl Style {
                 self.back = commas(v).into_iter().map(|b| if b == "none" { None } else { r.back(b) }).collect::<Option<_>>().unwrap_or_default();
             }
             "background-color" => {
+                let inner = self.back.iter().any(|b| b.inner);
                 self.back.retain(|b| !matches!(b.picture, Picture::Plain(_)));
-                self.back.extend(r.back(v));
+                self.back.extend(r.back(v).map(|b| Back { inner, ..b }));
             }
             "mask" | "mask-image" | "-webkit-mask" | "-webkit-mask-image" => self.mask = if v == "none" { None } else { r.back(v) },
             "clip-path" => {

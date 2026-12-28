@@ -9,8 +9,8 @@ use glasspit::ui::{self, Area, screens, zoom};
 use std::net::Ipv4Addr;
 use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
-use serde_json::{Map, Value, json};
-use std::sync::{Arc, Mutex, OnceLock};
+use serde_json::{Value, json};
+use std::sync::{Arc, OnceLock};
 use std::{env, fs, thread};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::CreateSolidBrush;
@@ -127,7 +127,7 @@ fn main() {
     let s = Settings::load(dir.join("settings.json"));
     s.lock().demo = true;
     let link = GameLink::new(s.clone(), None);
-    let hub = HubServer::start(s, link.clone(), 18980, Some(Ipv4Addr::new(127, 0, 0, 2))).unwrap();
+    let hub = HubServer::start(s.clone(), link.clone(), 18980, Some(Ipv4Addr::new(127, 0, 0, 2))).unwrap();
     let (ready, wait) = std::sync::mpsc::channel();
     thread::spawn(move || {
         panel::init("glasspit-test-panel", "", |_| {});
@@ -140,7 +140,7 @@ fn main() {
     check("the stand-in game starts", soon(|| seen().len() == 3));
     wait_ms(1000);
     touches(HWND(seen()[2] as _), &seen);
-    drawn(HWND(seen()[2] as _), &seen, link);
+    drawn(HWND(seen()[2] as _), &seen, link, s);
     let _ = game.kill();
     hub.forget_key();
     let _ = fs::remove_dir_all(dir);
@@ -149,52 +149,28 @@ fn main() {
     std::process::exit(failed as i32);
 }
 
-/// Notes what the panel without Edge asks for.
-struct Asked {
-    link: Arc<GameLink>,
-    list: Mutex<Vec<String>>,
-}
-
-impl glass::Source for Asked {
-    fn text(&self) -> Arc<str> {
-        self.link.text()
-    }
-    fn actions(&self) -> Value {
-        self.link.actions()
-    }
-    fn trigger(&self, name: &str, _: i64) -> Value {
-        self.list.lock().unwrap().push(name.into());
-        json!({ "ok": true, "text": "" })
-    }
-    fn prefs(&self) -> Map<String, Value> {
-        json!({ "count": -1, "pages": ["SHIP"] }).as_object().unwrap().clone()
-    }
-    fn save(&self, prefs: Map<String, Value>) {
-        self.list.lock().unwrap().push(prefs["pages"][0].as_str().unwrap().into());
-    }
-    fn settings(&self) {}
-}
-
-fn drawn(game: HWND, seen: &dyn Fn() -> Vec<i64>, link: Arc<GameLink>) {
+fn drawn(game: HWND, seen: &dyn Fn() -> Vec<i64>, link: Arc<GameLink>, settings: Arc<Settings>) {
     give_focus(game);
     check("the stand-in game is in front again", soon(|| front() == game));
     let start = seen();
-    let asked = Arc::new(Asked { link, list: Mutex::default() });
-    let said = |what: &str| asked.list.lock().unwrap().iter().any(|a| a == what);
+    settings.change(|s| s.panel = json!({ "count": -1, "pages": ["SHIP"] }).as_object().unwrap().clone());
+    let page = |what: &str| soon(|| settings.lock().panel["pages"][0] == what);
+    let lights = || serde_json::from_str::<Value>(&link.text()).unwrap()["vehicle"]["state"]["lights_enabled"].clone();
     let a = Area { x: 60, y: 20, w: 900, h: 700 };
-    glass::open(a, asked.clone());
+    glass::open(a, 18980);
     check("the panel without Edge opens", soon(|| unsafe { IsWindowVisible(glass::window()) }.as_bool()) && bounds(glass::window()) == a);
     wait_ms(1500);
+    let before = lights();
     check("it leaves the game in front", front() == game);
     // The two rows of keys at the foot of the Ship overview. Some need holding, or aren't offered by the demo, so tap them all.
     for y in [560, 607] {
         [90, 235, 380, 520, 665, 810].iter().for_each(|x| tap(a.x + x, a.y + y));
     }
-    check("a tap on a key reaches the game's actions", asked.list.lock().unwrap().iter().any(|a| a.starts_with("v_")));
+    check("a tap on a key reaches the game's actions", before.is_boolean() && soon(|| lights() != before));
     tap(a.x + a.w - 30, a.y + a.h - 25);
-    check("a tap turns its page", soon(|| said("FLT")));
+    check("a tap turns its page", page("FLT"));
     stroke((a.x + 100, a.y + 300), (a.x + 350, a.y + 300), 8);
-    check("a swipe turns it back", soon(|| said("SHIP")));
+    check("a swipe turns it back", page("SHIP"));
     let end = seen();
     check(&format!("the game never lost focus to it ({} times)", end[0] - start[0]), front() == game && end[0] == start[0]);
     check(&format!("and saw no mouse input ({})", end[1] - start[1]), end[1] == start[1]);

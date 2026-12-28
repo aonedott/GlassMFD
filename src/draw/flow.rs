@@ -14,6 +14,7 @@ pub struct Flow {
     layout: Layout,
     hoisted: Vec<NodeId>, // boxes placed in this one that stand deeper in the tree
     from: Option<(f32, f32)>,
+    under: Option<f32>, // the height it was a share of last
     pub stale: bool, // its list of boxes or its letters have to be made again
     pub wide: f32,   // the room its text was last put in
 }
@@ -27,6 +28,9 @@ pub fn padding(l: LengthPercentage, whole: f32) -> f32 {
 }
 
 impl Flow {
+    pub fn long(&self) -> f32 {
+        self.layout.size.width
+    }
     pub fn tall(&self) -> f32 {
         self.layout.size.height
     }
@@ -68,9 +72,10 @@ impl Doc {
         let style = self.looks(n.into());
         if self.nodes[n].tag == "svg" {
             let ratio = self.view_box(n).map(|v| v[2] / v[3]);
+            let sized = !style.size.width.is_auto();
             return compute_leaf_layout(inputs, style, kept, |known, room| {
                 // A drawing without a size takes what there is, and keeps its shape.
-                let w = known.width.or(known.height.zip(ratio).map(|(h, r)| h * r)).or(room.width.into_option()).unwrap_or(300.);
+                let w = known.width.or(known.height.zip(ratio).map(|(h, r)| h * r)).or(room.width.into_option()).unwrap_or(if sized && room.width == AvailableSpace::MinContent { 0. } else { 300. });
                 // One that takes a share of the room that is left over asks for no more than it starts with, as in browsers.
                 let base = style.flex_basis.into_option().filter(|_| style.flex_grow > 0.);
                 Size { width: w, height: known.height.or(base).unwrap_or_else(|| ratio.map_or(150., |r| w / r)) }
@@ -109,6 +114,8 @@ impl Doc {
         let s = node.style.as_deref().unwrap();
         let (w, h) = (l.size.width, l.size.height);
         let (x, y) = (ox + l.location.x + s.shift.0.of(w), oy + l.location.y + s.shift.1.of(h));
+        // All that stick do so at the top of what scrolls them.
+        let y = if s.layout.position == taffy::Position::Sticky { y.max(clip.t as f32) } else { y };
         node.at = Place { x, y, w, h };
         node.clip = clip;
         node.inner = node.flow.inside();
@@ -218,7 +225,16 @@ impl LayoutPartialTree for Doc {
     fn resolve_calc_value(&self, v: CalcHandle, whole: f32) -> f32 {
         kept(v, whole)
     }
-    fn compute_child_layout(&mut self, n: NodeId, inputs: LayoutInput) -> LayoutOutput {
+    fn compute_child_layout(&mut self, n: NodeId, mut inputs: LayoutInput) -> LayoutOutput {
+        let s = self.nodes[usize::from(n)].style.as_ref().unwrap();
+        if s.thin && inputs.known_dimensions.width.is_none() && inputs.available_space.width.into_option().is_none() {
+            // What is in it has no say in how wide it is.
+            let (p, b) = (s.layout.padding, s.layout.border);
+            inputs.known_dimensions.width = Some([p.left, p.right, b.left, b.right].map(|l| padding(l, 0.)).iter().sum());
+        }
+        if s.flat && inputs.known_dimensions.height.is_none() && s.layout.size.height.is_auto() {
+            inputs.known_dimensions.height = Some(0.);
+        }
         compute_cached_layout(self, n, inputs, |doc, id, inputs| {
             let n = usize::from(id);
             let node = &doc.nodes[n];
@@ -254,10 +270,17 @@ impl LayoutContainingBlock for Doc {
 
 impl CacheTree for Doc {
     fn cache_get(&self, n: NodeId, i: &LayoutInput) -> Option<LayoutOutput> {
-        self.nodes[usize::from(n)].flow.cache.get(i)
+        let node = &self.nodes[usize::from(n)];
+        // The cache doesn't look at the height around a box, which one with a share of it depends on.
+        if node.flow.under != i.parent_size.height { None } else { node.flow.cache.get(i) }
     }
     fn cache_store(&mut self, n: NodeId, i: &LayoutInput, o: LayoutOutput) {
-        self.nodes[usize::from(n)].flow.cache.store(i, o)
+        let flow = &mut self.nodes[usize::from(n)].flow;
+        if flow.under != i.parent_size.height {
+            flow.under = i.parent_size.height;
+            flow.cache.clear();
+        }
+        flow.cache.store(i, o)
     }
     fn cache_clear(&mut self, n: NodeId) {
         self.nodes[usize::from(n)].flow.cache.clear();

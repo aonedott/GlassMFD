@@ -90,9 +90,9 @@ type Text2 = &'static str;
 
 /// Names of elements are few, so they are kept as plain words.
 fn tag(name: &str) -> Text2 {
-    const TAGS: [&str; 34] = [
+    const TAGS: [&str; 35] = [
         "html", "body", "main", "header", "section", "nav", "div", "span", "b", "i", "u", "em", "small", "p", "h1", "h2", "button", "svg", "g", "path", "text", "circle", "rect", "line", "output", "label", "input", "ol", "li", "br",
-        "a", "dialog", "strong", "canvas",
+        "a", "dialog", "strong", "canvas", "s",
     ];
     TAGS.iter().find(|t| **t == name).copied().unwrap_or("div")
 }
@@ -541,6 +541,16 @@ impl Doc {
             self.nodes[n].scroll = to;
             self.moved = true;
         }
+    }
+    /// The width with its edges, in screen pixels, as soon as things are settled.
+    pub fn wide(&self, n: usize) -> f32 {
+        self.nodes[n].flow.long()
+    }
+    /// The nearest thing around this one that scrolls and has more than it shows.
+    pub fn scroller(&self, n: usize) -> Option<usize> {
+        let node = &self.nodes[n];
+        let on = node.style.as_ref().map_or((false, false), |s| s.scrolls);
+        if on.0 && node.long.0 > 0. || on.1 && node.long.1 > 0. { Some(n) } else { self.scroller(node.up?) }
     }
     pub fn repaint(&mut self) {
         self.whole = true;

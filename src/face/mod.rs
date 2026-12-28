@@ -6,12 +6,16 @@ use crate::when::now_ms;
 use keys::*;
 use panels::Read;
 use read::*;
-use serde_json::{Map, Value};
-use std::collections::{HashMap, HashSet};
+use serde_json::{Map, Value, json};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 mod keys;
+mod dialogs;
 mod panels;
+mod parts;
+mod power;
 mod read;
 mod ship;
 pub mod warnings;
@@ -21,7 +25,11 @@ fn shared(name: &str) -> &'static str {
     #[cfg(windows)]
     return std::str::from_utf8(crate::web::built_in(name).unwrap_or(crate::web::PAGE)).unwrap_or("");
     #[cfg(not(windows))]
-    if name == "/ships.js" { include_str!("../ships.js") } else { include_str!("../index.html") }
+    match name {
+        "/ships.js" => include_str!("../ships.js"),
+        "/power.js" => include_str!("../power.js"),
+        _ => include_str!("../index.html"),
+    }
 }
 
 const PAGES: [(&str, &str); 11] = [
@@ -40,12 +48,18 @@ const OLD: [(&str, &str); 9] = [("aegis", "gladius"), ("argo", "mole"), ("crusad
 const THEMES: [(&str, &str); 7] = [("Amber", "#f0a63c"), ("Green", "#8fd694"), ("Blue", "#7fb8ff"), ("Teal", "#5fd3c4"), ("Violet", "#c3a6ff"), ("White", "#e8ece6"), ("Orange", "#ff8a5b")];
 const MAKER: [(&str, &str); 8] = [("DRAK", "Amber"), ("ANVL", "Green"), ("RSI", "Blue"), ("AEGS", "Teal"), ("ORIG", "White"), ("CRUS", "Violet"), ("MISC", "Orange"), ("ARGO", "Amber")];
 
-/// What the panel asks the program it runs in to do.
-#[derive(Debug, PartialEq)]
+/// What the panel asks the program it runs in, by the same names under /api as the web pages. `Face::answered` takes the answer.
+#[derive(Clone, Debug, PartialEq)]
 pub enum Ask {
-    Action(String, i64),
-    Settings,
-    Save, // the player's choices, in `prefs`
+    Get(String),
+    Post(String, Value),
+    Browser, // the settings, in the web browser
+}
+
+impl Ask {
+    pub fn action(name: impl Into<String>, hold_ms: i64) -> Ask {
+        Ask::Post("action".into(), json!({ "name": name.into(), "hold_ms": hold_ms }))
+    }
 }
 
 /// Pages that are now part of another one, so that a panel set to one of them still opens the right page.
@@ -119,6 +133,15 @@ pub struct Face {
     lamps: Vec<(usize, usize)>,
     fingers: HashMap<u32, Finger>,
     lines: HashMap<String, Option<Vec<Value>>>, // ships found before, by class name
+    at_hub: bool,
+    asked: HashMap<&'static str, Value>, // the versions of the lists that were fetched last
+    parts: Option<Rc<parts::Parts>>,
+    fitted: Value, // the parts that the player picked, by ship
+    guns: (String, Vec<String>),
+    presses: VecDeque<String>,
+    dialogs: Vec<dialogs::Dialog>,
+    gliding: Option<(usize, f32, f32)>, // what still scrolls after a finger left, and how fast
+    glided: Instant,
 }
 
 struct Mfd {
@@ -129,6 +152,7 @@ struct Mfd {
     id: String,
     keys: Vec<Key>,
     over: Option<ship::Over>,
+    power: Option<power::Power>,
     reads: Vec<(usize, Read, String)>, // the elements that something writes, and what it wrote last
     board: Option<(usize, Vec<usize>)>, // with its panels
     fitted: String,
@@ -138,12 +162,23 @@ struct Mfd {
 
 struct Finger {
     on: Option<usize>, // the control under it
-    view: Option<usize>,
+    at: Option<usize>,
+    view: Option<usize>, // what it scrolls
+    grip: Option<Grip>,
     start: (f32, f32),
     last: (f32, f32),
-    scrolling: bool,
+    fast: (f32, f32), // in pixels a millisecond
+    moved: bool,
     when: Instant,
+    since: Instant, // its last move
     fired: bool,
+}
+
+/// What a finger has hold of, other than a key or something that scrolls.
+#[derive(Clone, Copy)]
+enum Grip {
+    Track { i: usize, col: usize, from: i64, sent: i64, held: bool, firm: bool },
+    Pan { i: usize, hold: f32 },
 }
 
 impl Face {
@@ -159,8 +194,9 @@ impl Face {
         let (ship, place, deck, note, lamps, bar, edge) = (id("ship"), id("where"), id("deck"), id("note"), id("lamps"), id("warnBar"), id("warnEdge"));
         doc.swap(lamps, &LAMPS.iter().map(|l| lamp(l)).collect::<String>());
         Face {
-            doc, s: Value::Null, choice: Choice::read(&prefs), prefs, asks: vec![], now: 0, perf: vec![], perf_at: 0, watch: Default::default(), bar, edge, offered: vec![], actions: HashSet::new(), actions_version: -1, last_style: "hornet".into(), look: String::new(),
+            doc, s: Value::Null, choice: Choice::read(&prefs), prefs, asks: vec![Ask::Get("me".into())], now: 0, perf: vec![], perf_at: 0, watch: Default::default(), bar, edge, offered: vec![], actions: HashSet::new(), actions_version: -1, last_style: "hornet".into(), look: String::new(),
             mfds: vec![], before: None, ship, place, deck, gate, note, noted: None, lamps: vec![], fingers: HashMap::new(), lines: HashMap::new(),
+            at_hub: true, asked: HashMap::new(), parts: None, fitted: Value::Null, guns: Default::default(), presses: VecDeque::new(), dialogs: vec![], gliding: None, glided: Instant::now(),
         }
     }
 
@@ -183,12 +219,62 @@ impl Face {
     }
     fn keep(&mut self, name: &str, value: Value) {
         self.prefs.insert(name.into(), value);
-        self.asks.push(Ask::Save);
+        self.asks.push(Ask::Post("prefs".into(), self.prefs.clone().into()));
     }
 
     /// What there is to do for the panel since it was last asked.
     pub fn asks(&mut self) -> Vec<Ask> {
         std::mem::take(&mut self.asks)
+    }
+
+    /// Takes in what came back for one of those, or nothing if that failed.
+    pub fn answered(&mut self, ask: &Ask, r: Option<Value>) {
+        let (path, sent) = match ask {
+            Ask::Get(p) => (&**p, &Value::Null),
+            Ask::Post(p, v) => (&**p, v),
+            Ask::Browser => return,
+        };
+        match (path, r) {
+            ("me", Some(r)) => {
+                self.at_hub = r["role"] == "pc";
+                self.draw_all();
+            }
+            ("actions", Some(r)) => self.actions(&r),
+            ("loadouts", Some(r)) => {
+                self.fitted = r["ships"].clone();
+                self.draw_all();
+            }
+            ("loadout", Some(r)) => _ = self.asked.insert("loadouts", r["version"].clone()),
+            // Fetched again with the next update.
+            ("actions" | "loadouts", None) => _ = self.asked.remove(path),
+            ("loadout", None) => {
+                self.asked.remove("loadouts");
+                self.say("Couldn't save that.");
+            }
+            ("action", r) => {
+                let ok = r.as_ref().is_some_and(|r| r["ok"] == true);
+                if !ok {
+                    self.say(r.as_ref().map_or("Lost contact with the hub.", |r| r["text"].as_str().unwrap_or("")));
+                }
+                if self.presses.front().is_some_and(|p| sent["name"] == **p) {
+                    self.presses.pop_front();
+                    if !ok {
+                        self.presses.clear();
+                    }
+                    self.asks.extend(self.presses.front().map(|p| Ask::action(p, 0)));
+                }
+            }
+            ("settings", None) => self.say("Couldn't save that."),
+            _ => {}
+        }
+    }
+
+    /// Fetches a list when the version of it that the hub names is new.
+    fn follow(&mut self, list: &'static str, version: Value) {
+        if !version.is_null() && self.asked.get(list) != Some(&version) {
+            self.asked.insert(list, version);
+            self.asks.push(Ask::Get(list.into()));
+        }
     }
 
     /// `scale` is how many screen pixels stand for one of the pages'.
@@ -205,8 +291,8 @@ impl Face {
         self.actions = self.offered.iter().map(|a| a.name.clone()).collect();
         self.actions_version += 1;
         for i in 0..self.mfds.len() {
-            if self.mfds[i].id == "ALL" {
-                self.open(i, "ALL");
+            if matches!(&*self.mfds[i].id, "ALL" | "PWR") {
+                self.open(i, &self.mfds[i].id.clone());
             }
         }
         self.draw_all();
@@ -216,6 +302,9 @@ impl Face {
     pub fn update(&mut self, s: Value) {
         self.s = s;
         self.now = now_ms();
+        self.follow("actions", self.s["link"]["actions"].clone());
+        self.follow("loadouts", self.s["loadouts"].clone());
+        self.follow_guns();
         let link = &self.s["link"];
         let live = link["status"] == "live";
         self.doc.class(self.gate.0, "show", !live);
@@ -241,6 +330,15 @@ impl Face {
         self.draw_all();
     }
 
+    /// Nothing came from the hub for some time.
+    pub fn lost(&mut self) {
+        self.watch.clear();
+        self.doc.class(self.gate.0, "show", true);
+        self.doc.write(self.gate.1, "Lost contact with the PC");
+        self.doc.write(self.gate.2, "Check that Glasspit Hub is still running and both devices are on the same network. This page reconnects by itself.");
+        self.show_warnings();
+    }
+
     /// Paints what is new, and says where.
     pub fn draw(&mut self, to: &mut Canvas) -> Vec<Area> {
         if self.noted.is_some_and(|n| n.elapsed() > Duration::from_millis(2600)) {
@@ -263,6 +361,7 @@ impl Face {
         for i in 0..self.mfds.len() {
             self.settle(i);
         }
+        self.draw_dialogs();
     }
 
     /* ---------- style and header ---------- */
@@ -354,7 +453,7 @@ impl Face {
                 );
                 let el = self.doc.add_to(self.deck, &html)[0];
                 let get = |c: &str| self.doc.by_class(el, c).unwrap();
-                let m = Mfd { view: get("view"), page: get("page"), tabs: get("tabs"), title: get("title"), id: String::new(), keys: vec![], over: None, reads: vec![], board: None, fitted: String::new(), checked: Instant::now(), zoom: 1. };
+                let m = Mfd { view: get("view"), page: get("page"), tabs: get("tabs"), title: get("title"), id: String::new(), keys: vec![], over: None, power: None, reads: vec![], board: None, fitted: String::new(), checked: Instant::now(), zoom: 1. };
                 self.mfds.push(m);
                 let id = pages(&self.prefs)[i].clone();
                 self.open(i, &id);
@@ -374,7 +473,7 @@ impl Face {
         d.swap(m.page, "");
         d.unset(m.page, "style");
         d.scroll_to(m.view, 0., 0.);
-        (m.keys, m.over, m.reads, m.board) = (vec![], None, vec![], None);
+        (m.keys, m.over, m.power, m.reads, m.board) = (vec![], None, None, vec![], None);
         m.fitted.clear();
         let page = m.page;
         if id == "SHIP" {
@@ -402,6 +501,8 @@ impl Face {
                 all.push(el);
             }
             self.mfds[i].board = Some((board, all));
+        } else if id == "PWR" {
+            self.open_power(i);
         } else if id == "ALL" {
             self.all_actions(i);
         } else {
@@ -426,7 +527,7 @@ impl Face {
         for def in defs {
             let at = self.doc.add_to(up, &format!("<button class=\"key\"><span>{}</span><small></small><i></i></button>", crate::draw::esc(&def.label)))[0];
             let small = self.doc.kids(at)[1];
-            self.mfds[i].keys.push(Key { at, small, def });
+            self.mfds[i].keys.push(Key { at, small, def, col: None, end: false });
         }
     }
 
@@ -468,10 +569,11 @@ impl Face {
             }
             self.overview(i);
         }
+        self.paint_power(i);
         let (s, d, m) = (&self.s, &mut self.doc, &self.mfds[i]);
         for k in &m.keys {
             let st = k.def.state.as_ref().map(|f| f(s));
-            let off = !self.actions.contains(k.def.target(s)) || st == Some(None);
+            let off = !self.actions.contains(k.def.target(s)) || st == Some(None) || k.end && k.col.is_some_and(|c| m.power.as_ref().is_some_and(|p| p.cols[c].shut));
             d.flag(k.at, "disabled", off);
             d.class(k.at, "on", st == Some(Some(Is::On)));
             d.class(k.at, "busy", st == Some(Some(Is::Moving)));
@@ -565,8 +667,9 @@ impl Face {
     }
 
     fn settle(&mut self, i: usize) {
-        let v = ship_of(&self.s);
         self.doc.settle();
+        self.slide(i);
+        let v = ship_of(&self.s);
         let m = &self.mfds[i];
         let rows = self.doc.find(m.page, |d, n| d.value(n, "class").is_some_and(|c| c.starts_with("row"))).len();
         let kind = format!("{} {} {} {} {} {} {rows} {:?}", v.is_object(), v["class_name"], self.s["weapons"].is_object(), self.s["actor"].is_object(), self.s["game"]["debug"].is_object(), self.actions_version, self.doc.inside(m.view));
@@ -594,19 +697,37 @@ impl Face {
     }
 
     pub fn down(&mut self, id: u32, x: f32, y: f32) {
-        let hit = self.doc.hit(x, y);
-        let on = self.control(hit);
-        let view = self.mfds.iter().map(|m| m.view).find(|&v| {
-            let p = self.doc.place(v);
-            x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h
-        });
+        self.gliding = None;
+        let at = self.doc.hit(x, y);
+        let on = self.control(at);
         if let Some(n) = on {
             self.doc.class(n, "tap", true);
             if self.key(n).is_some_and(|k| guarded(k.def.target(&self.s))) {
                 self.doc.class(n, "arming", true);
             }
         }
-        self.fingers.insert(id, Finger { on, view, start: (x, y), last: (x, y), scrolling: false, when: Instant::now(), fired: false });
+        let grip = self.under(at, "data-drag").and_then(|n| {
+            if let Some((i, col)) = self.track(n) {
+                let held = self.doc.value(n, "aria-disabled") == Some("false");
+                self.doc.class(n, "held", held);
+                return Some(Grip::Track { i, col, from: self.pips(i, col), sent: 0, held, firm: false });
+            }
+            let i = self.mfds.iter().position(|m| self.doc.within(n, m.page))?;
+            Some(Grip::Pan { i, hold: self.seek(i, x, None) })
+        });
+        let now = Instant::now();
+        self.fingers.insert(id, Finger { on, at, view: at.and_then(|n| self.doc.scroller(n)), grip, start: (x, y), last: (x, y), fast: (0., 0.), moved: false, when: now, since: now, fired: false });
+    }
+
+    /// The element with this attribute that this one is in.
+    fn under(&self, mut at: Option<usize>, name: &str) -> Option<usize> {
+        while let Some(n) = at {
+            if self.doc.value(n, name).is_some() {
+                return at;
+            }
+            at = self.doc.above(n);
+        }
+        None
     }
 
     fn key(&self, n: usize) -> Option<&Key> {
@@ -620,19 +741,47 @@ impl Face {
     }
 
     pub fn moved(&mut self, id: u32, x: f32, y: f32) {
+        let scale = self.doc.scale;
         let Some(f) = self.fingers.get_mut(&id) else { return };
-        let far = (y - f.start.1).abs();
-        let by = f.last.1 - y;
-        f.last = (x, y);
-        if !f.scrolling && far > 10. * self.doc.scale {
-            f.scrolling = true;
-            let on = f.on.take();
-            self.release(on);
+        let (dx, dy) = ((x - f.start.0) / scale, (y - f.start.1) / scale);
+        match f.grip {
+            Some(Grip::Pan { i, hold }) => _ = self.seek(i, x, Some(hold)),
+            // The first few pixels decide between scrolling sideways and moving power up or down.
+            Some(Grip::Track { i, .. }) if matches!(f.grip, Some(Grip::Track { firm: false, sent: 0, .. })) && f.view.is_some() && dx.abs() >= 10. && dx.abs() >= dy.abs() => {
+                (f.grip, f.moved) = (None, true);
+                self.loose(i);
+                self.moved(id, x, y);
+            }
+            Some(Grip::Track { i, col, from, sent, held, firm }) => {
+                let (by, firm) = (f.start.1 - y, firm || dy.abs() > 14.);
+                let sent = if held { self.pull(i, col, from, sent, by) } else { 0 };
+                self.fingers.get_mut(&id).unwrap().grip = Some(Grip::Track { i, col, from, sent, held, firm });
+            }
+            None => {
+                let mut let_go = None;
+                if !f.moved && dx.hypot(dy) > 14. {
+                    f.moved = true;
+                    let_go = f.on.take();
+                }
+                let (now, by) = (Instant::now(), (x - f.last.0, y - f.last.1));
+                let ms = (now - f.since).as_secs_f32().max(0.001) * 1000.;
+                if f.moved {
+                    f.fast = (f.fast.0 + (by.0 / ms - f.fast.0) * 0.4, f.fast.1 + (by.1 / ms - f.fast.1) * 0.4);
+                }
+                (f.last, f.since) = ((x, y), now);
+                let view = f.view.filter(|_| f.moved);
+                self.release(let_go);
+                if let Some(v) = view {
+                    self.scroll_by(v, -by.0, -by.1);
+                }
+            }
         }
-        let f = &self.fingers[&id];
-        if let Some(v) = f.view.filter(|_| f.scrolling) {
-            let (sx, sy) = self.doc.scroll(v);
-            self.doc.scroll_to(v, sx, sy + by);
+    }
+    fn scroll_by(&mut self, v: usize, x: f32, y: f32) {
+        let at = self.doc.scroll(v);
+        self.doc.scroll_to(v, at.0 + x, at.1 + y);
+        if let Some(i) = (0..self.mfds.len()).find(|&i| self.strip(i) == Some(v)) {
+            self.slide(i);
         }
     }
 
@@ -644,9 +793,26 @@ impl Face {
     fn let_go(&mut self, f: Finger, x: f32, y: f32) -> Option<()> {
         self.release(f.on);
         let (dx, dy) = ((x - f.start.0) / self.doc.scale, (y - f.start.1) / self.doc.scale);
-        if dx.abs() > 70. && dx.abs() > 2. * dy.abs() {
-            let i = self.mfds.iter().position(|m| Some(m.view) == f.view)?;
-            self.step(i, if dx < 0. { 1 } else { -1 });
+        match f.grip {
+            Some(Grip::Track { i, col, sent, held, .. }) => {
+                self.loose(i);
+                if held && sent == 0 && dy.abs() < 10. {
+                    self.poke(i, col, f.start.1);
+                }
+                return None;
+            }
+            Some(Grip::Pan { .. }) => return None,
+            None => {}
+        }
+        if f.moved || dx.hypot(dy) > 14. {
+            if f.since.elapsed() < Duration::from_millis(60) {
+                (self.gliding, self.glided) = (f.view.map(|v| (v, f.fast.0, f.fast.1)), Instant::now());
+            }
+            if dx.abs() > 70. && dx.abs() > 2. * dy.abs() && self.under(f.at, "data-pan").is_none() {
+                let i = self.mfds.iter().position(|m| self.doc.within(f.at.unwrap_or(TOP), m.view))?;
+                self.gliding = None;
+                self.step(i, if dx < 0. { 1 } else { -1 });
+            }
             return None;
         }
         let on = f.on?;
@@ -660,16 +826,16 @@ impl Face {
                 return None;
             }
             let long = if k.def.hold.is_some() { f.when.elapsed().as_millis() as i64 } else { 0 };
-            let ask = Ask::Action(target.into(), long);
+            let ask = Ask::action(target, long);
             self.asks.push(ask);
             return None;
         }
         if self.doc.value(on, "id") == Some("gear") {
-            self.asks.push(Ask::Settings);
+            self.asks.push(Ask::Browser);
             return None;
         }
         if let Some(what) = self.doc.value(on, "data-do").map(String::from) {
-            self.does(&what);
+            self.does(on, &what);
             return None;
         }
         let i = self.mfds.iter().position(|m| self.doc.within(on, m.title) || self.doc.within(on, m.tabs) || self.doc.above(on) == self.doc.above(m.title))?;
@@ -682,52 +848,82 @@ impl Face {
         None
     }
 
-    fn does(&mut self, what: &str) {
-        match what {
+    fn does(&mut self, on: usize, what: &str) {
+        if self.dialog_does(on, what) {
+            return;
+        }
+        let (verb, rest) = what.split_once(' ').unwrap_or((what, ""));
+        let i = self.mfds.iter().position(|m| self.doc.within(on, m.page));
+        match verb {
             "silence" => {
                 self.watch.silence(now_ms());
                 // The hub passes it on, so that the other screens go quiet too.
                 if self.actions.contains("silence_warnings") {
-                    self.asks.push(Ask::Action("silence_warnings".into(), 0));
+                    self.asks.push(Ask::action("silence_warnings", 0));
                 }
                 self.show_warnings();
                 self.draw_all();
             }
-            _ => self.asks.push(Ask::Settings),
+            "nudge" => self.nudge(i.unwrap_or(0), rest.parse().unwrap_or(1.)),
+            "power" => self.asks.push(Ask::Post("settings".into(), json!({ "power_keys": true }))),
+            "fit" => {
+                let (kind, ids) = rest.split_once(' ').unwrap_or((rest, ""));
+                let ship = ship_of(&self.s)["class_name"].as_str().unwrap_or("").to_string();
+                self.ask(dialogs::Kind::Fit(power::Fitting { ship, kind: kind.into(), ids: ids.split(',').map(Into::into).collect(), group: 0, which: None }));
+            }
+            _ => self.asks.push(Ask::Browser),
         }
     }
 
     pub fn cancel(&mut self, id: u32) {
         if let Some(f) = self.fingers.remove(&id) {
             self.release(f.on);
+            if let Some(Grip::Track { i, .. }) = f.grip {
+                self.loose(i);
+            }
         }
     }
 
     pub fn wheel(&mut self, x: f32, y: f32, by: f32) {
-        let over = |p: crate::draw::Place| x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h;
-        if let Some(v) = self.mfds.iter().map(|m| m.view).find(|&v| over(self.doc.place(v))) {
-            let (sx, sy) = self.doc.scroll(v);
-            self.doc.scroll_to(v, sx, sy - by / 1.2);
+        let Some(v) = self.doc.hit(x, y).and_then(|n| self.doc.scroller(n)) else { return };
+        let was = self.doc.scroll(v);
+        // Most mice only scroll up and down, so their wheel moves the power columns sideways until the end is reached.
+        if (0..self.mfds.len()).any(|i| self.strip(i) == Some(v)) {
+            self.scroll_by(v, -by / 1.2, 0.);
+            if self.doc.scroll(v) == was {
+                let up = self.doc.above(v).and_then(|n| self.doc.scroller(n));
+                up.into_iter().for_each(|v| self.scroll_by(v, 0., -by / 1.2));
+            }
+        } else {
+            self.scroll_by(v, 0., -by / 1.2);
         }
+    }
+
+    /// Keeps something scrolling for a moment after the finger left.
+    fn glide(&mut self) {
+        let Some((v, x, y)) = self.gliding else { return };
+        let ms = self.glided.elapsed().as_secs_f32() * 1000.;
+        self.glided = Instant::now();
+        let slow = (-ms / 325.).exp();
+        self.gliding = (x.hypot(y) >= 0.05 * self.doc.scale).then_some((v, x * slow, y * slow));
+        self.scroll_by(v, -x * ms, -y * ms);
     }
 
     /// Looks whether a key that needs holding has been held for long enough.
     pub fn held(&mut self) {
+        self.glide();
         let ready: Vec<u32> = self.fingers.iter().filter(|(_, f)| !f.fired && f.when.elapsed() >= Duration::from_millis(700)).map(|f| *f.0).collect();
         for id in ready {
             let Some(on) = self.fingers[&id].on else { continue };
             if let Some(target) = self.key(on).map(|k| k.def.target(&self.s).to_string()).filter(|t| guarded(t)) {
                 self.fingers.get_mut(&id).unwrap().fired = true;
                 self.doc.class(on, "arming", false);
-                self.asks.push(Ask::Action(target, 0));
+                self.asks.push(Ask::action(target, 0));
             }
         }
     }
     pub fn holding(&self) -> bool {
-        !self.fingers.is_empty()
-    }
-    pub fn tell(&mut self, text: &str) {
-        self.say(text);
+        !self.fingers.is_empty() || self.gliding.is_some()
     }
 
     fn step(&mut self, i: usize, by: i32) {

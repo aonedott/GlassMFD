@@ -245,6 +245,7 @@ pub struct Line {
     pub to: usize,
     pub x: f32,
     pub base: f32, // from the top of the text
+    pub cut: bool, // ends in dots
 }
 
 /// A stretch of text, which may be made of several pieces that look different.
@@ -256,6 +257,7 @@ pub struct Run {
     pub cut: Option<Glyph>, // the dots at the end of text that doesn't fit
     pub rooms: Vec<Room>,
     pub one_line: bool,
+    pub clamp: usize, // the most lines, or 0
     pub anywhere: bool,
     pub balance: bool,
     pub side: Side,
@@ -304,7 +306,8 @@ impl Run {
             self.glyphs.pop();
         }
         (self.one_line, self.anywhere, self.balance, self.side) = (l.one_line, l.break_words, l.balance, l.side);
-        self.cut = cuts.then(|| {
+        self.clamp = own.clamp;
+        self.cut = (cuts || own.clamp > 0).then(|| {
             let mut dots = vec![];
             fonts.lay("…", l, own.zoom, 0, &mut dots);
             dots[0]
@@ -371,6 +374,11 @@ impl Run {
             i += 1;
         }
         out.push(end(from, g.len()));
+        if self.clamp > 0 && out.len() > self.clamp {
+            out.truncate(self.clamp);
+            let last = out.last_mut().unwrap();
+            *last = end(last.0, g.len()); // too long, so dots end it
+        }
         out
     }
 
@@ -394,7 +402,7 @@ impl Run {
         }
         let lines = self.split(wide.max(self.least.min(wide)));
         let tall = lines.iter().map(|l| self.room_of(l.0, l.1)).map(|r| r.up + r.down).sum();
-        (lines.iter().map(|l| l.2).fold(0., f32::max), tall)
+        (lines.iter().map(|l| if self.clamp > 0 { l.2.min(wide) } else { l.2 }).fold(0., f32::max), tall)
     }
     pub fn least(&self) -> f32 {
         self.least
@@ -432,10 +440,10 @@ impl Run {
                 }
                 let x = if cut || w > wide { 0. } else { match self.side { Side::Start => 0., Side::Middle => (wide - w) / 2., Side::End => wide - w } };
                 top += r.up + r.down;
-                Line { from, to, x, base: top - r.down }
+                Line { from, to, x, base: top - r.down, cut }
             })
             .collect();
-        if self.lines.iter().all(|l| l.to == self.glyphs.len() || self.cut.is_none()) && self.lines.last().is_some_and(|l| l.to == self.glyphs.len()) {
+        if self.clamp == 0 && self.lines.last().is_some_and(|l| !l.cut) {
             self.cut = None;
         }
     }

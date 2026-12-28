@@ -197,11 +197,14 @@ impl Face {
     }
 }
 
-/// The line in ships.js for a class name such as ANVL_Hornet_F7C_Mk2. A version without its own line gets the closest one of the same ship.
 pub fn outline(name: &str) -> Option<Vec<Value>> {
+    closest("/ships.js", name)
+}
+/// The line in a list for a class name such as ANVL_Hornet_F7C_Mk2. A version without its own line gets the closest one of the same ship.
+pub fn closest(file: &str, name: &str) -> Option<Vec<Value>> {
     let name = name.to_lowercase();
     let parts: Vec<&str> = name.split('_').filter(|p| *p != "gs").collect();
-    let lines: Vec<(&str, &str)> = shared("/ships.js").lines().filter_map(|l| l.strip_prefix("['")?.split_once('\'').map(|(ids, _)| (ids, l))).collect();
+    let lines: Vec<(&str, &str)> = shared(file).lines().filter_map(|l| l.strip_prefix("['")?.split_once('\'').map(|(ids, _)| (ids, l))).collect();
     let mut found = None;
     for n in (2..=parts.len()).rev() {
         let id = parts[..n].join("_");

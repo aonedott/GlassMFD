@@ -32,6 +32,7 @@ fn face(skin: &str) -> Face {
     f.actions(&json!({ "actions": all }));
     f.resize(W, H, 1.0);
     f.update(state(0));
+    f.asks();
     f
 }
 
@@ -91,7 +92,7 @@ fn touches() {
     let mut px = vec![0u32; (W * H) as usize];
     draw(&mut f, &mut px);
     let (lights, doors, gear) = (key(&f, "Lights"), key(&f, "Open doors"), key(&f, "Landing gear"));
-    assert_eq!(tap(&mut f, lights), [Ask::Action("v_lights_off".into(), 0)]);
+    assert_eq!(tap(&mut f, lights), [Ask::action("v_lights_off", 0)]);
     assert_eq!(tap(&mut f, gear), [], "the game doesn't offer this one");
     assert_eq!(tap(&mut f, doors), [], "a tap isn't enough for the doors");
     f.down(2, doors.0, doors.1);
@@ -100,20 +101,70 @@ fn touches() {
     std::thread::sleep(std::time::Duration::from_millis(720));
     f.held();
     f.up(2, doors.0, doors.1);
-    assert_eq!(f.asks(), [Ask::Action("v_open_all_doors".into(), 0)], "once is enough");
+    assert_eq!(f.asks(), [Ask::action("v_open_all_doors", 0)], "once is enough");
     // A swipe goes to the next page, and one that starts on a key doesn't press it.
     f.down(3, lights.0, lights.1);
     f.up(3, lights.0 - 120.0, lights.1);
-    assert_eq!((f.asks(), f.page(0)), (vec![Ask::Save], "FLT"));
+    let saved = |f: &mut Face| matches!(&f.asks()[..], [Ask::Post(p, v)] if p == "prefs" && v["pages"][0] == f.page(0));
+    assert!(saved(&mut f) && f.page(0) == "FLT");
     f.down(3, 200.0, 300.0);
     f.up(3, 330.0, 300.0);
-    assert_eq!((f.asks(), f.page(0), &f.prefs["pages"][0]), (vec![Ask::Save], "SHIP", &json!("SHIP")));
+    assert!(saved(&mut f) && f.page(0) == "SHIP");
+}
+
+#[test]
+fn power() {
+    let mut f = Face::new(prefs("hornet", -1, "PWR"));
+    let all: Vec<Value> = ["power_reset", "power_weapons_up", "power_shields_down", "power_shields_min"].map(|n| json!({ "action_name": n, "category": "spaceship_power" })).into();
+    f.actions(&json!({ "actions": all }));
+    f.resize(W, H, 1.0);
+    f.update(state(0));
+    let mut px = vec![0u32; (W * H) as usize];
+    draw(&mut f, &mut px);
+    f.asks();
+    let says = f.doc.says(TOP);
+    for part in ["8.3KIR max", "/ 18pips free", "ShieldsOn", "NAV only", "2 × AllStop"] {
+        assert!(says.contains(part), "no {part} in {says}");
+    }
+    let tracks = f.doc.find(TOP, |d, n| d.value(n, "class").is_some_and(|c| c.starts_with("track")));
+    let (shields, coolers) = (f.doc.place(tracks[2]), f.doc.place(tracks[6]));
+    // Two pips down: the presses go out one after the other.
+    let (x, y) = (shields.x + shields.w / 2.0, shields.y + shields.h - 60.0);
+    f.down(1, x, y);
+    f.moved(1, x, y + 85.0);
+    f.up(1, x, y + 85.0);
+    let down = Ask::action("power_shields_down", 0);
+    assert_eq!(f.asks(), [down.clone()]);
+    f.answered(&down, Some(json!({ "ok": true, "text": "" })));
+    assert_eq!(f.asks(), [down.clone()]);
+    f.answered(&down, Some(json!({ "ok": true, "text": "" })));
+    assert_eq!(f.asks(), []);
+    let (x, y) = (coolers.x + coolers.w / 2.0, coolers.y + coolers.h - 5.0);
+    assert_eq!(tap(&mut f, (x, y)), [], "the game has no key for these");
+    // Another cooler, and back to the one it had.
+    let place = f.doc.find(TOP, |d, n| d.name(n) == "button" && d.value(n, "data-do").is_some_and(|v| v.starts_with("fit cooler")))[0];
+    let at = f.doc.place(place);
+    assert_eq!(tap(&mut f, (at.x + 9.0, at.y + 9.0)), []);
+    draw(&mut f, &mut px);
+    assert!(f.doc.says(TOP).contains("Now: Bracer (stock)."));
+    // The list is longer than the window, and a finger moves it.
+    f.down(1, 350.0, 600.0);
+    f.moved(1, 350.0, 200.0);
+    f.moved(1, 350.0, 50.0);
+    f.up(1, 350.0, 50.0);
+    draw(&mut f, &mut px);
+    let nothing = key(&f, "Nothing fitted");
+    let asks = tap(&mut f, nothing);
+    assert_eq!(asks, [Ask::Post("loadout".into(), json!({ "ship": "ANVL_Hornet_F7C_Mk2", "fit": { "cooler0": "" } }))]);
+    draw(&mut f, &mut px);
+    let says = f.doc.says(TOP);
+    assert!(says.contains("Nothing fitted") && !says.contains("Now:"), "{says}");
 }
 
 #[test]
 fn every_style_and_size() {
     for (i, skin) in ["lightning", "paladin", "gladius", "sabre", "avenger", "mole", "mustang", "ares", "spirit", "cutlass", "caterpillar", "buccaneer", "wolf", "guardian", "guardianmx", "starlancer", "m80", "m60", "aurora", "constellation", "perseus", "defender", "santokyai", "khartual", "railen", "ship"].iter().enumerate() {
-        let mut f = Face::new(prefs(skin, [-1, 0, 3][i % 3], "SHIP"));
+        let mut f = Face::new(prefs(skin, [-1, 0, 3][i % 3], ["SHIP", "PWR"][i / 3 % 2]));
         for (w, h) in [(1280, 720), (240, 240), (600, 1024)] {
             f.resize(w, h, 1.0 + (i % 2) as f32 / 2.0);
             f.update(state(i));

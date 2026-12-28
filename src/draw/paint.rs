@@ -512,8 +512,9 @@ impl Doc {
         }
         let w = s.line.map(|w| w as i32);
         let inner = Area { l: at.l + w[3], t: at.t + w[0], r: at.r - w[1], b: at.b - w[2] };
+        let within = Round::new(inner, std::array::from_fn(|i| (shape.r[i] - w[if i == 0 || i == 3 { 3 } else { 1 }] as f32).max(0.)));
         for b in s.back.iter().rev() {
-            background(b, inner, shape, area, to);
+            background(b, inner, if b.inner { &within } else { shape }, area, to);
         }
         if s.shadow.iter().any(|s| s.inside) {
             let r = shape.r.map(|r| (r - w[0] as f32).max(0.));
@@ -523,6 +524,17 @@ impl Doc {
             return;
         }
         let c = s.edge.map(|c| ready(c, 1.));
+        if (inner.r <= inner.l || inner.b <= inner.t) && c.iter().any(|x| *x != c[0]) {
+            // Nothing but edges, which makes a triangle.
+            let (o, i) = ([(at.l, at.t), (at.r, at.t), (at.r, at.b), (at.l, at.b)], [(inner.l, inner.t), (inner.r, inner.t), (inner.r, inner.b), (inner.l, inner.b)]);
+            for side in 0..4 {
+                let next = (side + 1) % 4;
+                if let Some(p) = lines(&[o[side], o[next], i[next], i[side]].map(|(x, y)| (x as f32, y as f32))).filter(|_| w[side] > 0 && c[side] >> 24 > 0) {
+                    to.path(&p, 0., 0., area, FillRule::Winding, c[side]);
+                }
+            }
+            return;
+        }
         if s.dashed {
             return dashes(at, w, c, area, to);
         }
@@ -580,7 +592,7 @@ impl Doc {
         let base = (y + line.base).round() as i32;
         let mut pen = x + line.x;
         let mut spots = vec![];
-        let cut = run.cut.filter(|_| line.to < run.glyphs.len());
+        let cut = run.cut.filter(|_| line.cut);
         for g in run.glyphs[line.from..line.to].iter().chain(&cut) {
             if g.c != ' ' {
                 let at = (pen * 4.).round() / 4.;

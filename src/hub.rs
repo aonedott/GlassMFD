@@ -42,7 +42,7 @@ pub struct Data {
     pub locate: bool,
     pub read_screen: bool,
     pub history: bool,
-    panel: Map<String, Value>, // the private panel window cannot remember these itself
+    pub panel: Map<String, Value>, // the private panel window cannot remember these itself
     window: String,            // where the last small window stood
     pub game_port: u16,
     pub devices: Vec<Device>,
@@ -595,6 +595,7 @@ fn reply_or_none(out: Out, v: Option<Value>) -> io::Result<()> {
 /// What the tray icon's window needs.
 struct Tray {
     url: String,
+    port: u16,
     settings: Arc<Settings>,
     link: Arc<GameLink>,
     restarted: u32, // the message that says Windows' taskbar is new and has lost the icon
@@ -626,13 +627,13 @@ pub fn main() -> i32 {
     panel::init("glasspit-hub-panel", &last, move |at| keeper.change(|d| d.window = at));
     let url = format!("http://127.0.0.1:{port}/");
     let restarted = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
-    let tray = TRAY.get_or_init(|| Tray { url: url.clone(), settings, link, restarted });
+    let tray = TRAY.get_or_init(|| Tray { url: url.clone(), port, settings, link, restarted });
     let h = ui::window(w!("GlasspitHub"), w!("Glasspit Hub"), tray_proc, WS_EX_TOOLWINDOW, WS_POPUP, Default::default(), (0, 0));
     let _ = unsafe { AddClipboardFormatListener(h) };
     let spot = ui::arg("panel").and_then(|a| ui::area(&a));
     show_icon(h, spot.is_none());
     match spot {
-        Some(area) if ui::flag("--no-edge") => glass::open(area, Arc::new(Desk { settings: tray.settings.clone(), link: tray.link.clone(), url: url.clone() })),
+        Some(area) if ui::flag("--no-edge") => glass::open(area, port),
         Some(area) => _ = thread::spawn(move || panel::open(&tray.url, area)),
         None => ui::open(&url),
     }
@@ -644,34 +645,6 @@ pub fn main() -> i32 {
     }
     hub.forget_key();
     0
-}
-
-/// What the panel without Edge gets from the hub.
-struct Desk {
-    settings: Arc<Settings>,
-    link: Arc<GameLink>,
-    url: String,
-}
-
-impl glass::Source for Desk {
-    fn text(&self) -> Arc<str> {
-        self.link.text()
-    }
-    fn actions(&self) -> Value {
-        self.link.actions()
-    }
-    fn trigger(&self, name: &str, hold_ms: i64) -> Value {
-        self.link.trigger(name, hold_ms)
-    }
-    fn prefs(&self) -> Map<String, Value> {
-        self.settings.lock().panel.clone()
-    }
-    fn save(&self, prefs: Map<String, Value>) {
-        self.settings.change(|d| d.panel = prefs);
-    }
-    fn settings(&self) {
-        ui::open(&self.url);
-    }
 }
 
 impl HubServer {
@@ -711,7 +684,7 @@ fn show_menu(h: HWND, t: &'static Tray) {
     let screens = ui::screens();
     let mut lines: Vec<String> = ["Open in the browser", "Open a single MFD window", "Add a device", ""].map(String::from).into();
     lines.extend(screens.iter().enumerate().map(|(i, s)| format!("Full screen on {}", s.describe(i + 1).replace("Display", "display"))));
-    lines.extend(["Close full screen", "Test: full screen without Edge, only Ship overview", "", "Quit"].map(String::from));
+    lines.extend(["Close full screen", "Test: full screen without Edge", "", "Quit"].map(String::from));
     match ui::menu(h, &lines) {
         0 => {}
         1 => ui::open(&t.url),
@@ -728,7 +701,7 @@ fn show_menu(h: HWND, t: &'static Tray) {
         n if n == 6 + screens.len() => {
             if let Some(s) = screens.iter().find(|s| s.primary) {
                 panel::close_full();
-                glass::open(s.area, Arc::new(Desk { settings: t.settings.clone(), link: t.link.clone(), url: t.url.clone() }));
+                glass::open(s.area, t.port);
             }
         }
         _ => unsafe { PostQuitMessage(0) },

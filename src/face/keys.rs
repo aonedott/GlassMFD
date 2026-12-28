@@ -20,6 +20,8 @@ pub struct Key {
     pub at: usize,
     pub small: usize,
     pub def: Def,
+    pub col: Option<usize>, // the column of the Power page that it is under
+    pub end: bool,          // shut while that column is
 }
 
 const PLAIN: [&str; 3] = ["Off", "On", "Moving"];

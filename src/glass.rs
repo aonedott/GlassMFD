@@ -1,33 +1,29 @@
 //! The full-screen panel in a window of our own, drawn by face.rs, with no browser behind it. The window never becomes the active one,
-//! so a touch on it leaves the game in front. Only the Ship overview is drawn so far; panel.rs with Edge is still the one to use.
+//! so a touch on it leaves the game in front. Not every page is drawn yet, so panel.rs with Edge is still the one to use.
 use crate::draw::{Area, Canvas};
 use crate::face::{Ask, Face};
 use crate::panel::{Kind, Touch, quiet};
 use crate::ui;
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::cell::RefCell;
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::net::{Ipv4Addr, TcpStream};
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::w;
 
-/// What the panel needs from the program it runs in.
-pub trait Source: Send + Sync + 'static {
-    fn text(&self) -> Arc<str>;
-    fn actions(&self) -> Value;
-    fn trigger(&self, name: &str, hold_ms: i64) -> Value;
-    fn prefs(&self) -> Map<String, Value>;
-    fn save(&self, prefs: Map<String, Value>);
-    fn settings(&self);
-}
-
 struct Glass {
     face: Face,
-    from: Arc<dyn Source>,
-    seen: Arc<str>,
-    version: i64,
+    port: u16,
+    news: Arc<Mutex<Option<String>>>, // the latest from the game, until it is shown
+    seen: Instant,
+    lost: bool,
+    asks: Sender<Ask>,
     dc: HDC, // holds the picture
     px: *mut u32,
     size: (i32, i32),
@@ -37,22 +33,86 @@ struct Glass {
 thread_local!(static GLASS: RefCell<Option<Glass>> = const { RefCell::new(None) });
 static WINDOW: Mutex<isize> = Mutex::new(0);
 
-const SAY: u32 = WM_APP + 1;
+const NEWS: u32 = WM_APP + 1;
+const ANSWER: u32 = WM_APP + 2;
+type Answer = (Ask, Option<Value>);
 
-/// Fills a display, or moves the panel there if it is open.
-pub fn open(area: ui::Area, from: Arc<dyn Source>) {
+/// Asks the program that this panel belongs to, hub or companion, the same way as its web pages do.
+fn request(port: u16, method: &str, path: &str, body: &str) -> io::Result<BufReader<TcpStream>> {
+    let mut c = TcpStream::connect((Ipv4Addr::LOCALHOST, port))?;
+    c.write_all(format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Glasspit: 1\r\nContent-Length: {}\r\n\r\n{body}", body.len()).as_bytes())?;
+    let mut r = BufReader::with_capacity(8192, c);
+    let mut line = String::new();
+    r.read_line(&mut line)?;
+    if line.split(' ').nth(1) != Some("200") {
+        return Err(io::Error::other(line));
+    }
+    while line.trim_end() != "" {
+        line.clear();
+        r.read_line(&mut line)?;
+    }
+    Ok(r)
+}
+fn fetch(port: u16, ask: &Ask) -> Option<Value> {
+    let mut r = match ask {
+        Ask::Get(path) => request(port, "GET", &format!("/api/{path}"), ""),
+        Ask::Post(path, body) => request(port, "POST", &format!("/api/{path}"), &body.to_string()),
+        Ask::Browser => return None,
+    }
+    .ok()?;
+    let mut all = vec![];
+    r.read_to_end(&mut all).ok()?;
+    serde_json::from_slice(&all).ok()
+}
+fn answer(port: u16, h: isize, ask: Ask) {
+    let r = fetch(port, &ask);
+    let all: *mut Answer = Box::into_raw(Box::new((ask, r)));
+    if unsafe { PostMessageW(Some(HWND(h as _)), ANSWER, WPARAM(0), LPARAM(all as isize)) }.is_err() {
+        drop(unsafe { Box::from_raw(all) });
+    }
+}
+
+/// Hears what is new from the game for as long as the window is there.
+fn listen(port: u16, h: isize, news: Arc<Mutex<Option<String>>>) {
+    let there = || unsafe { IsWindow(Some(HWND(h as _))) }.as_bool();
+    while there() {
+        if let Ok(mut r) = request(port, "GET", "/events", "") {
+            let _ = r.get_ref().set_read_timeout(Some(Duration::from_secs(12)));
+            let mut line = String::new();
+            while there() && r.read_line(&mut line).is_ok_and(|n| n > 0) {
+                if let Some(s) = line.strip_prefix("data: ") {
+                    // Only the first one has to say so, as the window takes the last.
+                    if news.lock().unwrap().replace(s.into()).is_none() {
+                        let _ = unsafe { PostMessageW(Some(HWND(h as _)), NEWS, WPARAM(0), LPARAM(0)) };
+                    }
+                }
+                line.clear();
+            }
+        }
+        thread::sleep(Duration::from_millis(1500));
+    }
+}
+
+/// Fills a display, or moves the panel there if it is open. `port` is where the program answers on this PC.
+pub fn open(area: ui::Area, port: u16) {
     close();
     thread::spawn(move || {
         let h = ui::window(w!("GlasspitGlass"), w!("Glasspit"), act, WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, WS_POPUP, HBRUSH::default(), (0, 0));
         *WINDOW.lock().unwrap() = h.0 as isize;
         let Some((dc, px)) = picture(area.w, area.h) else { return };
-        let mut face = Face::new(from.prefs());
+        let prefs = fetch(port, &Ask::Get("prefs".into())).and_then(|p| p.as_object().cloned()).unwrap_or_default();
+        let mut face = Face::new(prefs);
         face.resize(area.w, area.h, ui::zoom(area));
-        GLASS.set(Some(Glass { face, from, seen: "".into(), version: -1, dc, px, size: (area.w, area.h), quick: false }));
-        with(|g| g.look(h));
+        let (news, id) = (Arc::new(Mutex::new(None)), h.0 as isize);
+        let (asks, todo) = channel();
+        // One after the other, so that what is saved last is what stays.
+        thread::spawn(move || todo.into_iter().for_each(|a| answer(port, id, a)));
+        GLASS.set(Some(Glass { face, port, news: news.clone(), seen: Instant::now(), lost: false, asks, dc, px, size: (area.w, area.h), quick: false }));
+        thread::spawn(move || listen(port, id, news));
+        with(|g| g.show(h));
         unsafe {
             let _ = SetWindowPos(h, Some(HWND_TOPMOST), area.x, area.y, area.w, area.h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
-            SetTimer(Some(h), 1, 100, None);
+            SetTimer(Some(h), 1, 250, None);
         }
         ui::run(None);
         GLASS.set(None);
@@ -96,18 +156,13 @@ impl Drop for Glass {
 impl Glass {
     /// Takes what is new from the game and puts it on the screen.
     fn look(&mut self, h: HWND) {
-        let now = self.from.text();
-        if *now != *self.seen {
-            if let Ok(s) = serde_json::from_str::<Value>(&now) {
-                let version = s["link"]["actions"].as_i64().unwrap_or(0);
-                if version != self.version {
-                    self.version = version;
-                    self.face.actions(&self.from.actions());
-                }
-                self.face.update(s);
-            }
-            self.seen = now;
-            self.face.choose(self.from.prefs());
+        let news = self.news.lock().unwrap().take();
+        if let Some(s) = news.and_then(|s| serde_json::from_str(&s).ok()) {
+            (self.seen, self.lost) = (Instant::now(), false);
+            self.face.update(s);
+        } else if !self.lost && self.seen.elapsed() > Duration::from_secs(4) {
+            self.lost = true;
+            self.face.lost();
         }
         self.face.held();
         self.show(h);
@@ -121,7 +176,7 @@ impl Glass {
         let quick = self.face.holding();
         if quick != self.quick {
             self.quick = quick;
-            unsafe { SetTimer(Some(h), 1, if quick { 16 } else { 100 }, None) };
+            unsafe { SetTimer(Some(h), 1, if quick { 16 } else { 250 }, None) };
         }
         let (w, tall) = self.size;
         let _ = unsafe { GdiFlush() };
@@ -140,20 +195,14 @@ impl Glass {
     }
 
     fn act(&mut self, h: HWND, ask: Ask) {
-        match ask {
-            Ask::Action(name, hold) => {
-                let (from, h) = (self.from.clone(), h.0 as isize);
-                // Some actions wait for the game, and the panel goes on meanwhile.
-                thread::spawn(move || {
-                    let r = from.trigger(&name, hold);
-                    if r["ok"] != true {
-                        let text = Box::new(r["text"].as_str().unwrap_or("").to_string());
-                        let _ = unsafe { PostMessageW(Some(HWND(h as _)), SAY, WPARAM(0), LPARAM(Box::into_raw(text) as isize)) };
-                    }
-                });
+        match &ask {
+            Ask::Browser => ui::open(&format!("http://127.0.0.1:{}/", self.port)),
+            // Some actions wait for the game, and the rest goes on meanwhile.
+            Ask::Post(p, _) if p == "action" => {
+                let (port, h) = (self.port, h.0 as isize);
+                thread::spawn(move || answer(port, h, ask));
             }
-            Ask::Settings => self.from.settings(),
-            Ask::Save => self.from.save(self.face.prefs.clone()),
+            _ => _ = self.asks.send(ask),
         }
     }
 
@@ -186,10 +235,11 @@ fn with(f: impl FnOnce(&mut Glass)) {
 unsafe extern "system" fn act(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match m {
         WM_TIMER => with(|g| g.look(h)),
-        SAY => {
-            let text = unsafe { Box::from_raw(l.0 as *mut String) };
+        NEWS => with(|g| g.look(h)),
+        ANSWER => {
+            let (ask, r) = *unsafe { Box::from_raw(l.0 as *mut Answer) };
             with(|g| {
-                g.face.tell(&text);
+                g.face.answered(&ask, r);
                 g.show(h);
             });
         }
