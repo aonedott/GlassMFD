@@ -1,6 +1,6 @@
 //! Draws the panel into a picture, to look at it or compare it with a browser: draw frames.json out.png width height style page [steps...]
 use glasspit::draw::{Area, Canvas};
-use glasspit::face::Face;
+use glasspit::face::{Ask, Face};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
@@ -18,13 +18,14 @@ fn main() {
     f.actions(&std::env::var("ACTIONS").ok().and_then(|p| serde_json::from_str(&std::fs::read_to_string(p).ok()?).ok()).unwrap_or(Value::Null));
     f.resize(w, h, 1.);
     f.update(frames[0].clone());
+    answers(&mut f, &frames[0]);
     f.draw(&mut Canvas { px: &mut px, at });
     println!("first picture {:?}", start.elapsed());
     // Taps before the picture is taken: "x,y x,y".
     for (x, y) in std::env::var("TAPS").unwrap_or_default().split(' ').filter_map(|t| t.split_once(',')).map(|(x, y)| (x.parse().unwrap(), y.parse().unwrap())) {
         f.down(1, x, y);
         f.up(1, x, y);
-        println!("{:?}", f.asks());
+        answers(&mut f, &frames[0]);
         f.draw(&mut Canvas { px: &mut px, at });
     }
     let (mut busy, mut most, mut painted) = (Duration::ZERO, Duration::ZERO, 0);
@@ -66,6 +67,22 @@ fn main() {
         to.copy_from_slice(&[r, g, b, 255]);
     }
     std::fs::write(&a[2], ppm(&p)).unwrap();
+}
+
+/// What the hub would answer: files such as history.json in the folder API. Other requests are listed.
+fn answers(f: &mut Face, s: &Value) {
+    let Ok(api) = std::env::var("API") else { return };
+    for _ in 0..3 {
+        for ask in f.asks() {
+            let Ask::Get(p) = &ask else {
+                println!("{ask:?}");
+                continue;
+            };
+            let text = std::fs::read_to_string(format!("{api}/{}.json", p.replace('/', "_")));
+            f.answered(&ask, text.ok().and_then(|t| serde_json::from_str(&t).ok()));
+        }
+        f.update(s.clone());
+    }
 }
 
 fn ppm(p: &tiny_skia::Pixmap) -> Vec<u8> {

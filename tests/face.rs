@@ -162,9 +162,42 @@ fn power() {
 }
 
 #[test]
+fn mining() {
+    let mut f = Face::new(prefs("hornet", -1, "MINE"));
+    f.resize(W, 1100, 1.0);
+    let mut s = state(0);
+    s["position"] = json!({ "body": "Stanton2b" });
+    f.update(s);
+    let mut px = vec![0u32; (W * 1100) as usize];
+    let mut draw = |f: &mut Face| _ = f.draw(&mut Canvas { px: &mut px, at: Area { l: 0, t: 0, r: W, b: 1100 } });
+    draw(&mut f);
+    assert!(f.doc.says(TOP).contains("Here: Daymar"));
+    if f.doc.says(TOP).contains("Look up a number") {
+        let k = key(&f, "Look up a number");
+        tap(&mut f, k);
+        draw(&mut f);
+    }
+    for d in ["4", "2", "5", "5"] {
+        let k = key(&f, d);
+        tap(&mut f, k);
+    }
+    let says = f.doc.says(TOP);
+    assert!(says.contains("SiliconFound here") && says.contains("4,255"), "{says}");
+    draw(&mut f);
+    let k = key(&f, "Silicon");
+    tap(&mut f, k);
+    assert!(f.doc.says(TOP).contains("Silicon rocks"));
+    f.asks();
+    draw(&mut f);
+    let k = key(&f, "Hand");
+    assert!(matches!(&tap(&mut f, k)[..], [Ask::Post(p, v)] if p == "prefs" && v["mining"] == 2));
+    assert!(f.doc.says(TOP).contains("Hadanite"));
+}
+
+#[test]
 fn every_style_and_size() {
     for (i, skin) in ["lightning", "paladin", "gladius", "sabre", "avenger", "mole", "mustang", "ares", "spirit", "cutlass", "caterpillar", "buccaneer", "wolf", "guardian", "guardianmx", "starlancer", "m80", "m60", "aurora", "constellation", "perseus", "defender", "santokyai", "khartual", "railen", "ship"].iter().enumerate() {
-        let mut f = Face::new(prefs(skin, [-1, 0, 3][i % 3], ["SHIP", "PWR"][i / 3 % 2]));
+        let mut f = Face::new(prefs(skin, [-1, 0, 3][i % 3], ["SHIP", "PWR", "MINE", "LOG"][i % 4]));
         for (w, h) in [(1280, 720), (240, 240), (600, 1024)] {
             f.resize(w, h, 1.0 + (i % 2) as f32 / 2.0);
             f.update(state(i));

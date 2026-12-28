@@ -57,3 +57,20 @@ pub fn day(at: i64) -> String {
     let [_, m, d, w, ..] = here(at);
     format!("{}, {d} {}", DAYS[w as usize % 7], MONTHS[(m as usize + 11) % 12])
 }
+
+/// Midnight here, this many days before the day of `at`.
+pub fn midnight(at: i64, back: i64) -> i64 {
+    let [.., h, m, s] = here(at);
+    let t = at - h as i64 * 3600 - m as i64 * 60 - s as i64 - back * 86400;
+    // Some days have 23 or 25 hours.
+    match here(t)[4] as i64 { 0 => t, h if h >= 12 => t + (24 - h) * 3600, h => t - h * 3600 }
+}
+/// The start of the month this many before the one of `at`.
+pub fn month(at: i64, back: i64) -> i64 {
+    let mut t = midnight(at, here(at)[2] as i64 - 1);
+    for _ in 0..back {
+        let last = midnight(t, 1);
+        t = midnight(last, here(last)[2] as i64 - 1);
+    }
+    t
+}

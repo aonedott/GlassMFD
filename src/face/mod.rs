@@ -13,6 +13,8 @@ use std::time::{Duration, Instant};
 
 mod keys;
 mod dialogs;
+mod log;
+mod mining;
 mod panels;
 mod parts;
 mod power;
@@ -27,6 +29,7 @@ fn shared(name: &str) -> &'static str {
     #[cfg(not(windows))]
     match name {
         "/ships.js" => include_str!("../ships.js"),
+        "/mining.js" => include_str!("../mining.js"),
         "/power.js" => include_str!("../power.js"),
         _ => include_str!("../index.html"),
     }
@@ -139,6 +142,8 @@ pub struct Face {
     fitted: Value, // the parts that the player picked, by ship
     guns: (String, Vec<String>),
     presses: VecDeque<String>,
+    rocks: Option<Rc<mining::Rocks>>,
+    book: log::Book,
     dialogs: Vec<dialogs::Dialog>,
     gliding: Option<(usize, f32, f32)>, // what still scrolls after a finger left, and how fast
     glided: Instant,
@@ -153,11 +158,20 @@ struct Mfd {
     keys: Vec<Key>,
     over: Option<ship::Over>,
     power: Option<power::Power>,
+    mining: Option<mining::Mining>,
+    log: Option<Logged>,
     reads: Vec<(usize, Read, String)>, // the elements that something writes, and what it wrote last
     board: Option<(usize, Vec<usize>)>, // with its panels
     fitted: String,
     checked: Instant,
     zoom: f32,
+}
+
+/// The log on a page or over it, and when it was written last.
+struct Logged {
+    at: usize,
+    log: log::Log,
+    when: Option<Instant>,
 }
 
 struct Finger {
@@ -196,7 +210,7 @@ impl Face {
         Face {
             doc, s: Value::Null, choice: Choice::read(&prefs), prefs, asks: vec![Ask::Get("me".into())], now: 0, perf: vec![], perf_at: 0, watch: Default::default(), bar, edge, offered: vec![], actions: HashSet::new(), actions_version: -1, last_style: "hornet".into(), look: String::new(),
             mfds: vec![], before: None, ship, place, deck, gate, note, noted: None, lamps: vec![], fingers: HashMap::new(), lines: HashMap::new(),
-            at_hub: true, asked: HashMap::new(), parts: None, fitted: Value::Null, guns: Default::default(), presses: VecDeque::new(), dialogs: vec![], gliding: None, glided: Instant::now(),
+            at_hub: true, asked: HashMap::new(), parts: None, fitted: Value::Null, guns: Default::default(), presses: VecDeque::new(), rocks: None, book: Default::default(), dialogs: vec![], gliding: None, glided: Instant::now(),
         }
     }
 
@@ -264,6 +278,7 @@ impl Face {
                     self.asks.extend(self.presses.front().map(|p| Ask::action(p, 0)));
                 }
             }
+            (p, r) if p.starts_with("history") || p == "forget" => self.log_answered(p, sent, r),
             ("settings", None) => self.say("Couldn't save that."),
             _ => {}
         }
@@ -453,7 +468,7 @@ impl Face {
                 );
                 let el = self.doc.add_to(self.deck, &html)[0];
                 let get = |c: &str| self.doc.by_class(el, c).unwrap();
-                let m = Mfd { view: get("view"), page: get("page"), tabs: get("tabs"), title: get("title"), id: String::new(), keys: vec![], over: None, power: None, reads: vec![], board: None, fitted: String::new(), checked: Instant::now(), zoom: 1. };
+                let m = Mfd { view: get("view"), page: get("page"), tabs: get("tabs"), title: get("title"), id: String::new(), keys: vec![], over: None, power: None, mining: None, log: None, reads: vec![], board: None, fitted: String::new(), checked: Instant::now(), zoom: 1. };
                 self.mfds.push(m);
                 let id = pages(&self.prefs)[i].clone();
                 self.open(i, &id);
@@ -473,7 +488,7 @@ impl Face {
         d.swap(m.page, "");
         d.unset(m.page, "style");
         d.scroll_to(m.view, 0., 0.);
-        (m.keys, m.over, m.power, m.reads, m.board) = (vec![], None, None, vec![], None);
+        (m.keys, m.over, m.power, m.mining, m.log, m.reads, m.board) = (vec![], None, None, None, None, vec![], None);
         m.fitted.clear();
         let page = m.page;
         if id == "SHIP" {
@@ -503,6 +518,13 @@ impl Face {
             self.mfds[i].board = Some((board, all));
         } else if id == "PWR" {
             self.open_power(i);
+        } else if id == "MINE" {
+            self.open_mining(i);
+        } else if id == "LOG" {
+            let at = d.add_to(page, "<div></div>")[0];
+            m.log = Some(Logged { at, log: log::Log::new("now"), when: None });
+            let keys = d.add_to(page, "<div class=\"keys\"></div>")[0];
+            self.add_keys(i, keys, vec![go("mobiGlas", "mobiglas"), go("Star map", "v_starmap")]);
         } else if id == "ALL" {
             self.all_actions(i);
         } else {
@@ -570,6 +592,11 @@ impl Face {
             self.overview(i);
         }
         self.paint_power(i);
+        self.paint_mining(i);
+        if let Some(mut l) = self.mfds[i].log.take() {
+            self.paint_log(&mut l);
+            self.mfds[i].log = Some(l);
+        }
         let (s, d, m) = (&self.s, &mut self.doc, &self.mfds[i]);
         for k in &m.keys {
             let st = k.def.state.as_ref().map(|f| f(s));
@@ -613,6 +640,9 @@ impl Face {
             self.doc.class(over, "short", h == 0.);
             self.even(over);
         }
+        if self.mfds[i].mining.is_some() {
+            return self.arrange_mining(i, w, h);
+        }
         let (board, panels) = self.mfds[i].board.clone()?;
         Some(self.pack(board, &panels, w, h))
     }
@@ -624,7 +654,7 @@ impl Face {
         let (w, h) = self.doc.inside(view);
         let m = &self.mfds[i];
         let scroll = matches!(&*m.id, "ALL" | "LOG");
-        if w <= 0. || !(scroll || m.over.is_some() || m.board.is_some()) {
+        if w <= 0. || !(scroll || m.over.is_some() || m.board.is_some() || m.mining.is_some()) {
             return;
         }
         let at = self.doc.scroll(view).1;
@@ -865,6 +895,18 @@ impl Face {
                 self.draw_all();
             }
             "nudge" => self.nudge(i.unwrap_or(0), rest.parse().unwrap_or(1.)),
+            "mine" => self.mining_does(i.unwrap_or(0), rest),
+            "log" => {
+                let i = i.unwrap_or(0);
+                if let Some(mut l) = self.mfds[i].log.take() {
+                    if self.log_does(&mut l.log, rest) {
+                        self.doc.scroll_to(self.mfds[i].view, 0., 0.);
+                    }
+                    l.when = None;
+                    self.mfds[i].log = Some(l);
+                    self.draw_all();
+                }
+            }
             "power" => self.asks.push(Ask::Post("settings".into(), json!({ "power_keys": true }))),
             "fit" => {
                 let (kind, ids) = rest.split_once(' ').unwrap_or((rest, ""));
