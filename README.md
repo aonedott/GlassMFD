@@ -170,6 +170,7 @@ The API can only switch systems on and off. For priority, the hub presses the ga
 
 - Turn on **Power priority keys** in the hub's settings, or on the PWR page on the gaming PC. It is off until you do.
 - Drag the weapons, thrusters or shields column on the PWR page: each pip is one press. Tapping above or below the arrow is one press too, and **Min** and **Max** hold the key.
+- On a narrow window or a phone, swipe, drag or turn the mouse wheel over the columns to see the rest, or use the bar and arrows under them.
 - Coolers, radar, life support and the quantum drive have no keys, so they can't be moved from here. Change their share on the ship's own screen.
 - Nothing is sent unless Star Citizen is the active window.
 - If you changed those keys in the game, set them back to the defaults. The keys are in `PowerKeys` in `src/Game.cs`.
