@@ -81,7 +81,8 @@ class Updater
     public Action<string> Say = delegate { };              // the answer, when someone asked
     public string Keep = "", Args = ""; public int Port;   // the settings file, and how this program was started
 
-    string api = "https://api.github.com/repos/aonedott/GlassMFD/releases/", home = "https://github.com/";
+    public const string Real = "https://api.github.com/repos/aonedott/GlassMFD/releases/", RealHome = "https://github.com/";
+    string api = Real, home = RealHome;
     readonly string exe = Assembly.GetExecutingAssembly().Location, folder;
     readonly object gate = new object();
     readonly AutoResetEvent wake = new AutoResetEvent(false);
@@ -185,7 +186,7 @@ class Updater
     }
 
     // GitHub hears nothing but the address asked for and the word Glasspit.
-    byte[] Fetch(string url, int most)
+    public static byte[] Fetch(string url, int most)
     {
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; // the compiler in Windows would leave it at one GitHub refuses
         var q = (HttpWebRequest)WebRequest.Create(url);

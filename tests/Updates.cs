@@ -19,7 +19,7 @@ static class Updates
     static string offer = "", folder = ""; static bool damaged; static int asked;
 
     // A release the way GitHub describes it.
-    public static Map Release(string version, string from)
+    static Map Listing(string version, string from)
     {
         var list = new List<object>();
         foreach (string name in new[] { Updater.Hub, Updater.Companion })
@@ -36,7 +36,7 @@ static class Updates
         lock (gate)
         {
             asked++;
-            if (r.Path == "/latest" || r.Path == "/tags/v" + offer) Web.ReplyJson(r.Out, Release(offer, folder));
+            if (r.Path == "/latest" || r.Path == "/tags/v" + offer) Web.ReplyJson(r.Out, Listing(offer, folder));
             else if (r.Path == "/" + Updater.Hub || r.Path == "/" + Updater.Companion)
             {
                 byte[] b = File.ReadAllBytes(Path.Combine(folder, r.Path.Substring(1)));
@@ -56,8 +56,27 @@ static class Updates
     static int Running(string name) { var all = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(name)); return all.Length == 1 ? all[0].Id : -all.Length; }
     static Process Open(string exe, string args) { return Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false }); }
 
+    // The real thing once: the newest release, read and downloaded the way the programs do it.
+    static void Real(Action<string, bool> check)
+    {
+        Map m;
+        try { m = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Map>(Encoding.UTF8.GetString(Updater.Fetch(Updater.Real + "latest", 1 << 20))); }
+        catch (WebException e)
+        {
+            var a = e.Response as HttpWebResponse; // GitHub allows each address 60 questions an hour, and its test machines share theirs
+            if (a != null && ((int)a.StatusCode == 403 || (int)a.StatusCode == 429)) { Console.WriteLine("skip  GitHub has had enough questions from this address"); return; }
+            throw;
+        }
+        var r = Release.Read(m, Updater.Companion, Updater.RealHome);
+        check("the newest release on GitHub can be read (" + (r == null ? "no" : r.Version + "") + ")", r != null);
+        if (r == null) return;
+        byte[] b = Updater.Fetch(r.Url, r.Size);
+        check("and downloaded unchanged", b.Length == r.Size && Secret.Hash(b) == r.Hash);
+    }
+
     public static void Run(Action<string, bool> check)
     {
+        Real(check);
         string dir = Path.Combine(Path.GetTempPath(), "glasspit update " + Guid.NewGuid().ToString("N")), pc = Path.Combine(dir, "the pc"), pad = Path.Combine(dir, "the pad");
         string old = new Version(FileVersionInfo.GetVersionInfo(Updater.Hub).FileVersion).ToString(3), hub = Path.Combine(pc, Updater.Hub), companion = Path.Combine(pad, Updater.Companion);
         Directory.CreateDirectory(Path.Combine(pc, "history")); Directory.CreateDirectory(pad);
