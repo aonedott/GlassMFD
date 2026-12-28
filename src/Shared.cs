@@ -56,7 +56,8 @@ class Request
         }
     }
 
-    public static Request Read(Stream s)
+    // picture: how large a planet picture may be; everything else is small.
+    public static Request Read(Stream s, int picture = 0)
     {
         int budget = 16384, length;
         string[] first = ReadLine(s, ref budget).Split(' ');
@@ -69,7 +70,7 @@ class Request
             if (i > 0) r.Headers[line.Substring(0, i).ToLowerInvariant()] = line.Substring(i + 1).Trim();
         }
         int.TryParse(r.Header("content-length"), out length);
-        if (length < 0 || length > 8192) return null;
+        if (length < 0 || length > (r.Route.StartsWith("POST /api/picture/", StringComparison.Ordinal) ? Math.Max(8192, picture) : 8192)) return null;
         r.Body = new byte[length];
         for (int got = 0; got < length; ) { int n = s.Read(r.Body, got, length - got); if (n <= 0) return null; got += n; }
         return r;
@@ -83,7 +84,7 @@ static class Web
     public static void Reply(Stream s, string status, string type, byte[] body, string extra = "")
     {
         byte[] h = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.Length + "\r\n" + extra +
-            "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
+            (extra.StartsWith("Cache-Control") ? "" : "Cache-Control: no-store\r\n") + "Referrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
         s.Write(h, 0, h.Length); s.Write(body, 0, body.Length); s.Flush();
     }
 
@@ -102,7 +103,7 @@ static class Web
         s.Write(b, 0, b.Length); s.Flush();
     }
 
-    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Rocks = Load("mining.js"), Alarms = Load("warnings.js"), Chart = Load("map.json");
+    static readonly byte[] Page = Load("index.html"), Ships = Load("ships.js"), Rocks = Load("mining.js"), Alarms = Load("warnings.js"), Chart = Load("map.json"), Guide = Load("guide.json");
     static byte[] Load(string name)
     {
         using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
@@ -119,6 +120,7 @@ static class Web
         else if (r.Route == "GET /warnings.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Alarms);
         else if (r.Route == "GET /mining.js") Reply(r.Out, "200 OK", "text/javascript; charset=utf-8", Rocks);
         else if (r.Route == "GET /map.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Chart);
+        else if (r.Route == "GET /guide.json") Reply(r.Out, "200 OK", "application/json; charset=utf-8", Guide);
         else if (r.Route.StartsWith("GET /planets/", StringComparison.Ordinal))
         {
             // Only names built into the program exist, so a made-up path finds nothing.

@@ -79,6 +79,7 @@ static class Tests
     {
         var atlas = new Atlas(); var now = new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc); Body daymar = atlas.Find("Stanton2b"); Map s;
         Check("map loads", atlas.Bodies.Count > 25 && atlas.Places.Count > 1000 && daymar != null);
+        Check("a name that many places share finds none of them", atlas.FindPlace("Stanton", "", "Rock cave") == null && atlas.FindPlace("Stanton", "", "Port Tressler").Id == "RR_MIC_LEO" && atlas.FindPlace("Stanton", "rr_mic_leo", "") != null);
         var c = Atlas.Coordinates("Coordinates: x:-18930539540.392 y:-2610158765.5 z:33676.674324");
         Check("reads the game's coordinates", c != null && c.Value.X == -18930539540.392 && c.Value.Z == 33676.674324);
         Check("ignores any other clipboard text", Atlas.Coordinates("x:1 y:2 z:3") == null && Atlas.Coordinates("Coordinates: x:1 y:2") == null && Atlas.Coordinates("my password") == null && Atlas.Coordinates("Coordinates: x:1 y:2 z:3 and more") == null);
@@ -293,9 +294,10 @@ static class Tests
             const int P = 18970, Q = 18971; int st; var net = IPAddress.Parse("127.0.0.2");
             string pc = "http://127.0.0.1:" + P, lan = "http://127.0.0.2:" + P;
             var s = Settings.Load(Path.Combine(dir, "settings.json")); s.Demo = true;
-            new HubServer(s, new GameLink(s, Path.Combine(dir, "history")), P, net);
+            new HubServer(s, new GameLink(s, Path.Combine(dir, "history")), P, net, dir);
             Http("GET", lan + "/", null, null, out st);
             Check("closed to the network until a device is added", st == 0);
+            Check("the place guide is served", Http("GET", pc + "/guide.json", null, null, out st).Contains("\"RR_MIC_LEO\"") && st == 200);
             Check("planet maps are served, and nothing beside them", Http("GET", pc + "/planets/index.json", null, null, out st).Contains("Stanton2b") && st == 200 && Http("GET", pc + "/planets/Stanton2b.webp", null, null, out st).Length > 1000 && Http("GET", pc + "/planets/../settings.json", null, null, out st).IndexOf("passphrase") < 0 && st != 200);
             Check("warnings are served", Http("GET", pc + "/warnings.js", null, null, out st).Contains("'Missile warning'") && st == 200);
             Check("ship outlines are served", Http("GET", pc + "/ships.js", null, null, out st).Contains("anvl_hornet_f7c_mk2") && st == 200);
@@ -337,6 +339,27 @@ static class Tests
             bool hidden = st == 404; Http("POST", lan + "/api/newcode", "{}", cookie, out st);
             Check("paired devices can't change the hub", hidden && st == 404);
 
+            // Planet pictures the player adds on the PC.
+            string picture = "RIFF1234WEBP" + new string('x', 20000);
+            Http("POST", pc + "/api/picture/Stanton2", picture, null, out st); bool saved = st == 200;
+            Http("POST", pc + "/api/pictures", "{\"Stanton2\":{\"shift\":0.5,\"lift\":1.2,\"x\":\"<b>\"},\"..\\\\x\":{\"shift\":1}}", null, out st);
+            Check("the PC can add a planet picture", saved && st == 200 && Http("GET", pc + "/api/picture/Stanton2", null, null, out st) == picture && Http("GET", pc + "/api/pictures", null, null, out st) == "{\"Stanton2\":{\"shift\":0.5,\"lift\":1.2}}");
+            Check("paired devices get it", Http("GET", lan + "/api/picture/Stanton2", null, cookie, out st) == picture && Http("GET", via + "/api/picture/Stanton2", null, null, out st) == picture && FirstEvent(lan, cookie).Contains("\"pictures\":"));
+            Http("GET", lan + "/api/picture/Stanton2", null, null, out st); bool closed = st == 401;
+            Http("POST", lan + "/api/picture/Stanton2", picture, cookie, out st); closed &= st != 200; Http("POST", lan + "/api/nopictures", "{}", cookie, out st);
+            Check("nobody else gets it, and devices can't change it", closed && st == 404);
+            // Sent by hand, because Windows' web client tidies such an address before sending it.
+            bool odd = true; int at = new Uri(pc).Port;
+            foreach (string name in new[] { "..\\settings", "../settings", "..%5Csettings", "settings" })
+                using (var raw = new System.Net.Sockets.TcpClient("127.0.0.1", at))
+                {
+                    byte[] ask = Encoding.ASCII.GetBytes("POST /api/picture/" + name + " HTTP/1.1\r\nHost: 127.0.0.1:" + at + "\r\nX-Glasspit: 1\r\nContent-Length: 13\r\n\r\nRIFF1234WEBPx");
+                    raw.GetStream().Write(ask, 0, ask.Length); odd &= new StreamReader(raw.GetStream()).ReadLine().Contains(" 400 ");
+                }
+            Http("POST", pc + "/api/picture/Stanton1", "hello", null, out st);
+            Check("only pictures of known planets are taken", odd && st == 400 && !File.Exists(Path.Combine(dir, "pictures", "Stanton1.img")));
+            Http("POST", pc + "/api/nopictures", "{}", null, out st); Check("the PC can remove them", st == 200 && Http("GET", pc + "/api/pictures", null, null, out st) == "{}");
+
             // Two devices at once, each with its own screens, picked on the hub.
             Device phone = s.Devices.Find(delegate(Device d) { return d.Kind == "web"; }), pad = s.Devices.Find(delegate(Device d) { return d.Kind == "companion"; });
             Http("POST", lan + "/api/view", "{\"version\":0,\"screens\":2,\"pages\":[\"FLT\",\"SHLD\",\"<b>\"]}", cookie, out st);
@@ -358,7 +381,7 @@ static class Tests
 
             // An impostor with its own certificate sits at the hub's address.
             const int F = 18972; var fs = Settings.Load(Path.Combine(dir, "fake.json")); fs.Demo = true;
-            new HubServer(fs, new GameLink(fs), F, net); string fakeCode = NewCode(F);
+            new HubServer(fs, new GameLink(fs), F, net, Path.Combine(dir, "fake")); string fakeCode = NewCode(F);
             string good = cs.Token; int port = cs.Port; cs.Port = F;
             // Search still finds the real hub, so the link must recover without trusting the impostor.
             Check("impostor is rejected and the real hub found again", link.Check() == "ok" && cs.Port == P && cs.Token == good);

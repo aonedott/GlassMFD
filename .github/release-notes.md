@@ -1,4 +1,13 @@
 **New in this version**
+- Your own planet pictures: add flat maps of the planets, as files or a zip, under **Planet pictures** in the hub's settings. Glasspit lines them up with the terrain. None are included: see [Planet pictures](https://github.com/aonedott/GlassMFD#planet-pictures).
+- The built-in planets and moons have colors closer to the game's.
+- Nine new styles named after ship makers, and **Match the ship I fly**, which changes the style when you board. Pick one under **Style** in Settings.
+- Mining has a mode each for ship, vehicle and hand mining, which can follow what you're doing. It lists the rocks found where you are and turns a scan signature into the rock it can be.
+- The LOG page keeps a trip history: profit, money per hour, payments, time played and ships for each trip, plus totals for 7 days, 30 days or all. Tap a payment to leave it out of the profit. It also opens from the waiting screen when the game isn't running. Trips are saved in a `history` folder beside the hub, on your PC only; turn it off or delete it in the hub's settings.
+- Warnings: a flashing bar for missiles, shields, hull, fuel, stall, ground ahead, oxygen, CrimeStat and more. Tap it to silence it on every screen. Choose which ones you want, and turn on tones or a voice, in **Settings > Warnings and sounds**. Sound is off until you turn it on. Warnings never press anything in the game.
+- The star map has a guide for every planet and place, with landing pads, services, shops and prices, and a search for places and goods. It has about 2,000 more sites, and you can look at another star system without being in it.
+
+**From v0.4.0**
 - The star map is in 3D. Planets and moons show the game's real terrain, drawn from its height data, and turn when you drag them. The whole system can be turned too.
 
 **From v0.3.0**
@@ -17,6 +26,7 @@
 There is nothing to install. The [README](https://github.com/aonedott/GlassMFD#start) has the setup steps.
 
 - The programs aren't code-signed, so Windows may warn that the publisher is unknown. They are built from this repository by GitHub, and you can build them yourself with `build.cmd`.
+- Shop goods and prices are reported by players through [UEX](https://uexcorp.space), so they can be out of date.
 - The star map's data is from [StarOrg](https://github.com/voidput/starorg-lab) under the [MIT license](https://github.com/aonedott/GlassMFD/blob/main/THIRD-PARTY.md).
 - They have been tested with the built-in demo ship, not yet with the real game.
-- **Updating:** quit both programs and replace the files. Keep `settings.json` and `companion.json` so your devices stay paired.
+- **Updating:** quit both programs and replace the files. Replace both, because they work as a pair. Keep `settings.json` and `companion.json` so your devices stay paired, and the `history` and `pictures` folders.

@@ -81,7 +81,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | SHIP Ship overview | The ship from behind inside its ring of shields, with shield faces, hull, heading, speed, climb, G-force, fuel, boost, countermeasures and doors | Heat, armor and damage to single parts |
 | FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
 | QTM Quantum | Spool, calibration, destination, time left | Setting a route |
-| MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, and distances | Your coordinates, so see [Star map](#star-map) |
+| MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, distances, and a guide to every planet and place | Your coordinates, so see [Star map](#star-map) |
 | MINE Mining | Ship, vehicle and hand mining, each with its own buttons, the rocks found where you are, and a scan signature lookup: see [Mining](#mining) | Laser power, rock and cargo readings; any control of the multi-tool |
 | SALV Salvage | Salvage mode, heads, modifiers, beam spacing | Beam output and cargo readings |
 | CREW Crew seat | Seat, role, operator modes, remote turrets | |
@@ -146,8 +146,18 @@ The API can only switch systems on and off. For priority, the hub presses the ga
 Drag to turn a planet or the whole system, pinch or use the wheel to zoom, and tap a planet twice to open it. Two fingers, or the right mouse button, move the system view.
 
 The planets and moons show the game's real terrain, lit from where their star stands right now. The pictures are our own drawings from its height data, because
-the game's own artwork can't be shared here. Mountains are drawn four times too tall so they show. Colors in Stanton follow the game's; in Pyro and Nyx they are a guess.
-Crusader, ArcCorp and Pyro V have no height data, so they are plain. The maps are about 1 to 7 km per dot, so buildings and small craters don't show.
+the game's own artwork can't be shared here. Mountains are drawn four times too tall so they show. Colors follow the game's, except on Nyx I, where they are picked by eye.
+Crusader, ArcCorp and Pyro V have no height data, so they are smooth. You can use [your own pictures](#planet-pictures) instead. The maps are about 1 to 7 km per dot, so buildings and small craters don't show.
+
+Under the map is a guide to whatever you tapped, or to the planet you have open:
+
+- **Planets and moons:** air, gravity, temperature, day length, ores, plants, and a list of every place there.
+- **Places:** landing pads, hangars, services, who holds it, whether it's day or night there, and each shop with its goods and prices.
+- **Find a place or a shop:** search for a place or something to buy, or tap a service such as Refinery to see the nearest ones.
+
+Small dots are caves, camps, wrecks and other small sites. Zoom in to tap them. Many of them have no name of their own in the game.
+Facts come from the files of Alpha 5.0. Shops and prices were reported by players to [UEX](https://uexcorp.space) and are a copy from the date shown, so nothing is looked up online while you play.
+What neither source has says "Not known". To refresh it after a patch, run `tools/guide.py`; it leaves out price reports older than a year.
 
 The API names the place you're at and gives speed and heading, but no coordinates. The map says which kind of position it shows:
 
@@ -168,6 +178,19 @@ There is no promise how Cloud Imperium Games treats them, so using them is your 
 
 Planets and moons spin, so after `/showlocation` the spot on the ground can be out by a few kilometers. A screen reading doesn't have that problem, and corrects it for that planet until you quit the hub.
 The map is from Alpha 5.0 (build in `src/map.json`), and a patch can move things. `tools/planets.py` draws the terrain maps in `src/planets`. Its data comes from StarOrg Lab and StarOrg Codex, under the MIT license: see [THIRD-PARTY.md](THIRD-PARTY.md).
+
+## Planet pictures
+
+The globes can use flat maps of the planets and moons in place of the built-in ones. In the hub's settings, under **Planet pictures**, choose **Add pictures or a zip**.
+
+Glasspit doesn't include or download any, because the known maps are made from Star Citizen's own artwork, which belongs to Cloud Imperium Games and which this project has no permission to share. Players have put sets online. Whether and how you may use them is between you and their owners:
+
+- [VerseTime](https://github.com/dydrmr/VerseTime): all of Stanton and Pyro, the most detail. On that page choose **Code**, **Download ZIP** (about 170 MB).
+- [SC Fleet Manager's star map data](https://github.com/elios134/sc-fleet-starmap-data): Stanton, Nyx I and all of Pyro except Pyro V, about 13 MB.
+
+Add the zip as it is. Glasspit finds the maps in it by name, turns them so they line up with the terrain, and shades the mountains itself. Single pictures work too if they are PNG, JPEG or WebP, twice as wide as they are high, and named after the planet, such as `Daymar.png` or `Stanton_2b.png`.
+
+They are kept in the `pictures` folder next to the hub and go only to your paired devices. **Remove them** deletes them there and brings the built-in maps back.
 
 ## Trip history
 
