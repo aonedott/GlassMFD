@@ -12,6 +12,7 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -32,6 +33,8 @@ class Settings
     public Map PanelPrefs = new Map(); // the private panel window cannot remember these itself
     public int GamePort = 2942;
     public List<Device> Devices = new List<Device>();
+    public List<Map> OwnPages = new List<Map>(); // the pages the player put together, the same for every device
+    public int OwnVersion; // changes with them, so the devices know to fetch them again
     public byte[] Certificate = new byte[0];
     string file;
 
@@ -48,9 +51,14 @@ class Settings
             try { s.Devices.Add(new Device { Id = (string)m["id"], Name = (string)m["name"], Kind = (string)m["kind"], TokenHash = (string)m["token_hash"],
                 View = m.ContainsKey("view") ? CleanView((Map)m["view"]) : new Map(), ViewVersion = m.ContainsKey("view_version") ? (int)m["view_version"] : 0 }); } catch { }
         }
+        foreach (object o in f.Get("own_pages", new ArrayList())) { var p = CleanPage(o as Map ?? new Map()); if (p != null) s.OwnPages.Add(p); }
+        s.OwnVersion = f.Get("own_version", 0);
         if (s.Certificate.Length == 0) s.Certificate = NewCertificate();
         return s;
     }
+
+    // Counts up by the time, so a new number also differs from any that a device saw before the settings were lost.
+    public static int Next(int last) { return Math.Max(last + 1, (int)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds); }
 
     // Devices send this, so keep only what makes sense.
     public static Map CleanView(Map m)
@@ -59,9 +67,34 @@ class Settings
         m.TryGetValue("screens", out screens); m.TryGetValue("pages", out pages);
         if (pages is IEnumerable && !(pages is string))
             foreach (object p in (IEnumerable)pages)
-                if (list.Count < 3 && p is string && System.Text.RegularExpressions.Regex.IsMatch((string)p, "^[A-Z]{2,5}$")) list.Add(p);
+                if (list.Count < 3 && p is string && Regex.IsMatch((string)p, "^([A-Z]{2,5}|OWN[0-9]{1,6})$")) list.Add(p);
         return new Map { { "screens", screens is int && (int)screens >= -1 && (int)screens <= 3 ? (int)screens : 0 }, { "pages", list } };
     }
+
+    // One of the player's own pages: a name, up to four letters for its key, a number of columns, and what stands where.
+    // Any paired device can send one, and every other one shows it.
+    public static Map CleanPage(Map m)
+    {
+        object v; var items = new List<object>(); string id = Text(m, "id", 20);
+        if (!Regex.IsMatch(id, "^OWN[0-9]{1,6}$")) return null;
+        string name = Text(m, "name", 24), tag = Text(m, "tag", 4); int cols = Number(m, "cols", 2, 8);
+        if (m.TryGetValue("items", out v) && v is IEnumerable && !(v is string))
+            foreach (object o in (IEnumerable)v)
+            {
+                var i = o as Map; if (i == null || items.Count >= 40 || !Regex.IsMatch(Text(i, "id", 80), "^[A-Za-z0-9_:]+$")) continue;
+                int w = Number(i, "w", 1, cols); string label = Text(i, "label", 20);
+                var c = new Map { { "id", Text(i, "id", 80) }, { "x", Number(i, "x", 0, cols - w) }, { "y", Number(i, "y", 0, 400) }, { "w", w }, { "h", Number(i, "h", 1, 8) } };
+                if (label != "") c["label"] = label;
+                items.Add(c);
+            }
+        return new Map { { "id", id }, { "name", name == "" ? "My page" : name }, { "tag", tag == "" ? "PAGE" : tag }, { "cols", cols }, { "items", items } };
+    }
+    static string Text(Map m, string key, int most)
+    {
+        object v; string s = m.TryGetValue(key, out v) && v is string ? Regex.Replace((string)v, @"\p{C}", "").Trim() : "";
+        return s.Length > most ? s.Substring(0, most) : s;
+    }
+    static int Number(Map m, string key, int least, int most) { object v; return Math.Max(least, Math.Min(most, m.TryGetValue(key, out v) && v is int ? (int)v : least)); }
 
     static byte[] NewCertificate()
     {
@@ -79,7 +112,7 @@ class Settings
         var devices = new List<object>();
         foreach (var d in Devices) devices.Add(new Map { { "id", d.Id }, { "name", d.Name }, { "kind", d.Kind }, { "token_hash", d.TokenHash }, { "view", d.View }, { "view_version", d.ViewVersion } });
         Store.Save(file, new Map { { "passphrase", Secret.Protect(Encoding.UTF8.GetBytes(Passphrase)) }, { "certificate", Secret.Protect(Certificate) },
-            { "demo", Demo }, { "lan", Lan }, { "power_keys", PowerKeys }, { "locate", Locate }, { "read_screen", ReadScreen }, { "game_port", GamePort }, { "panel", PanelPrefs }, { "devices", devices } });
+            { "demo", Demo }, { "lan", Lan }, { "power_keys", PowerKeys }, { "locate", Locate }, { "read_screen", ReadScreen }, { "game_port", GamePort }, { "panel", PanelPrefs }, { "own_pages", OwnPages }, { "own_version", OwnVersion }, { "devices", devices } });
     }
 }
 
@@ -209,6 +242,8 @@ class HubServer
             Web.ReplyJson(r.Out, link.Trigger(name as string ?? "", hold is int ? (int)hold : 0));
         }
         else if (r.Route == "POST /api/view" && device != null) { Report(device, r.Json()); Web.ReplyJson(r.Out, new Map()); }
+        else if (r.Route == "GET /api/pages") { Map all; lock (settings) all = new Map { { "version", settings.OwnVersion }, { "pages", settings.OwnPages.ToArray() } }; Web.ReplyJson(r.Out, all); }
+        else if (r.Route == "POST /api/page") Web.ReplyJson(r.Out, SavePage(r.Json()));
         else if (local && Manage(r)) { }
         else if (local && LocalUi.Handle(r, delegate { return settings.PanelPrefs; }, delegate(Map m) { lock (settings) { settings.PanelPrefs = m; settings.Save(); } })) { }
         else Web.Refuse(r.Out, "404 Not Found", "");
@@ -229,6 +264,23 @@ class HubServer
         {
             if (d.ViewVersion != 0 && !(v is int && (int)v == d.ViewVersion)) return;
             d.View = Settings.CleanView(m); settings.Save();
+        }
+    }
+
+    // Adds, replaces or removes one of the player's own pages.
+    Map SavePage(Map m)
+    {
+        object remove; m.TryGetValue("remove", out remove); var page = Settings.CleanPage(m);
+        if (page == null) return new Map { { "error", "That page can't be saved." } };
+        lock (settings)
+        {
+            var all = settings.OwnPages; int at = all.FindIndex(delegate(Map p) { return (string)p["id"] == (string)page["id"]; });
+            if (remove is bool && (bool)remove) { if (at >= 0) all.RemoveAt(at); }
+            else if (at >= 0) all[at] = page;
+            else if (all.Count < 20) all.Add(page);
+            else return new Map { { "error", "There can be 20 of your own pages. Delete one first." } };
+            settings.OwnVersion = Settings.Next(settings.OwnVersion); settings.Save();
+            return new Map { { "version", settings.OwnVersion } };
         }
     }
 
@@ -269,7 +321,7 @@ class HubServer
             // Removing a device, or closing the hub to the network, ends its stream at once.
             while (d == null || (settings.Lan && settings.Devices.Contains(d)))
             {
-                var state = link.Snapshot();
+                var state = link.Snapshot(); state["own_pages"] = settings.OwnVersion;
                 if (d != null) lock (settings) if (d.ViewVersion != 0) state["view"] = new Map(d.View) { { "version", d.ViewVersion } };
                 string now = Web.Json(state);
                 if (now != before || ++quiet >= 10) { Web.Event(s, now); before = now; quiet = 0; }
@@ -303,8 +355,7 @@ class HubServer
                     if (m.ContainsKey("pages"))
                     {
                         d.View = Settings.CleanView(m);
-                        // The time makes it differ from any earlier pick, also after pairing again.
-                        d.ViewVersion = Math.Max(d.ViewVersion + 1, (int)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds);
+                        d.ViewVersion = Settings.Next(d.ViewVersion);
                     }
                     settings.Save();
                 }
