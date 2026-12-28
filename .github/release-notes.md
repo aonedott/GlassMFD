@@ -1,12 +1,22 @@
 **New in this version**
 - Power (PWR) is laid out like the game's own Power Management screen, with columns for the quantum drive, radar, life support, coolers and gear beside weapons, thrusters and shields. It shows your ship's power plants, their output and the pips each system takes, for 333 ships and vehicles with stock parts. The lit pips are an estimate, because the game doesn't send the real split. See [Power management](https://github.com/aonedott/GlassMFD#power-management).
+- The star map (MAP) is redrawn to look and move like the game's own: one blue 3D hologram from the whole system down to the places on a planet, with the game's orbit rings, slanted names, icons, orange route line, position readout, Step back and My location. Pyro IV now circles Pyro V, as in the game. See [Star map](https://github.com/aonedott/GlassMFD#star-map).
+- Planets and moons have much richer colors, measured from the game's star map.
+- 22 pages became 11 fuller ones: Ship overview, Flight, Power, Weapons, Crew, Star map, Mining, Warnings, Trip log, Performance and All actions. Every reading and button is still there, and a device that had an old page open now opens the one that took it in. Pages grow to fill the display, from a small window to a 4K monitor.
+- Build your own pages. Tap the page name and choose **New page**, then pick from about 60 readouts and every button, drag them into place and pull a corner to resize. The page shows up on all your devices.
+- 28 ship styles from 15 makers, redrawn from in-game pictures of each ship's own screens: frame, lamps, title bar, colors and lettering. They replace the nine maker styles, and a saved style moves to that maker's best known ship. **Match the ship I fly** now follows the ship, not just its maker. Drake ships have slightly pixelated text and numbers.
+- All 196 ship drawings on Ship overview are redrawn as line drawings.
+- The frame, warning lamps, page keys and settings grow on big windows.
+- Fixed: two cases where a swipe between pages was lost.
+
+**From v0.6.0**
 - Touching the app on the gaming PC no longer takes focus from the game. Single MFD windows and settings now work like the full-screen panel, with a bar to move, resize and close each window. A normal browser tab still takes focus on touch, so it offers to open a panel instead. See [Touching it while you fly](https://github.com/aonedott/GlassMFD#touching-it-while-you-fly).
 - Ship overview (SHIP): your ship from behind inside its ring of shields, with shield faces, hull, heading, speed, climb, G-force, fuel, boost, decoys and noise on one page.
 
 **From v0.5.0**
 - Your own planet pictures: add flat maps of the planets, as files or a zip, under **Planet pictures** in the hub's settings, opened in a normal browser. Glasspit lines them up with the terrain. None are included: see [Planet pictures](https://github.com/aonedott/GlassMFD#planet-pictures).
 - The built-in planets and moons have colors closer to the game's.
-- Nine new styles named after ship makers, and **Match the ship I fly**, which changes the style when you board. Pick one under **Style** in Settings.
+- **Match the ship I fly** changes the style when you board. Pick it under **Style** in Settings.
 - Mining has a mode each for ship, vehicle and hand mining, which can follow what you're doing. It lists the rocks found where you are and turns a scan signature into the rock it can be.
 - The LOG page keeps a trip history: profit, money per hour, payments, time played and ships for each trip, plus totals for 7 days, 30 days or all. Tap a payment to leave it out of the profit. It also opens from the waiting screen when the game isn't running. Trips are saved in a `history` folder beside the hub, on your PC only; turn it off or delete it in the hub's settings.
 - Warnings: a flashing bar for missiles, shields, hull, fuel, stall, ground ahead, oxygen, CrimeStat and more. Tap it to silence it on every screen. Choose which ones you want, and turn on tones or a voice, in **Settings > Warnings and sounds**. Sound is off until you turn it on. Warnings never press anything in the game.

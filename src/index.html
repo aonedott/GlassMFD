@@ -190,11 +190,11 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
 .map .ic span{display:none} .map[data-wide] .ic{width:304px} .map[data-wide] .ic span{display:inline}
 .fix{display:flex;align-items:baseline;gap:0 8px;flex-wrap:wrap;min-width:0;line-height:1.25;text-shadow:0 0 4px #02070c,0 1px 2px #02070c} .map .fix{pointer-events:none} .fix b{font-size:16px;font-weight:600} .fix span{color:var(--dim);font-size:14px}
 .map[data-how=exact] .fix b{color:#4dff9e} .map:is([data-how=estimate],[data-how=jump],[data-how=place]) .fix b{color:#ffd34d}
-.map .low{position:absolute;inset:auto 8px 8px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;pointer-events:none} .map .low>*{pointer-events:auto}
+.map .trail{text-shadow:0 0 4px #000,0 0 8px #000} .map .low{position:absolute;inset:auto 8px 8px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;pointer-events:none} .map .low>*{pointer-events:auto}
 .map .acts{display:flex;gap:8px;flex-wrap:wrap} .map .acts>*{flex:1 1 104px;min-width:0;min-height:46px;padding:4px 8px;font-size:14px;line-height:1.2} .map .acts .key{color:var(--text);background:var(--key);border:1px solid var(--accent);border-radius:6px;clip-path:none} .map .acts .key small{display:none} .map .acts :disabled{opacity:.45}
 .map .zoom{position:absolute;right:8px;top:60px;display:grid;gap:6px} .map .zoom button{width:46px;height:46px;font-size:24px;line-height:1}
 .map .target{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--edge);border-top:2px solid var(--accent);border-radius:8px;background:#0b2233d9} .map .target:empty{display:none} .target svg{width:34px;height:34px;padding:6px;flex:none;background:#2b5876a6;border-radius:6px} .target>div{min-width:0;flex:1 1 auto} .target b{display:block;font-size:16px;font-weight:600;line-height:1.25} .target span{color:var(--dim);font-size:13px} .map .target .act{min-height:44px;padding:4px 12px;font-size:14px}
-.map .target{flex-wrap:nowrap} .map[data-wide] .target svg{display:none} .map .target :is(b,span){white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .map .far{flex:none} .map .target>.far+.act,.map .target>div+.act{flex:none}
+.map .target{flex-wrap:nowrap;max-width:100%;gap:8px} .map[data-wide] .target svg,.map[data-slim] .target svg{display:none} .map[data-slim] .target .act{padding:4px 8px} .map[data-slim] .target b{font-size:15px} .map[data-wide=short] .target:has(.far)>div:not(.far){display:none} .map[data-slim] .trail>:is(span,i:has(+span)){display:none} .map .target :is(b,span){white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .map .far{flex:none} .map .target>.far+.act,.map .target>div+.act{flex:none}
 .map[data-tight]:not([data-wide]) :is(.trail,.target svg){display:none} .map[data-tight] .target{padding:4px 4px 4px 10px} .map[data-tight] .low{gap:6px} .map[data-tight] .zoom{top:56px;grid-auto-flow:column}
 .map[data-tight]:not([data-wide]) .acts{flex-wrap:nowrap} .map[data-tight]:not([data-wide]) .acts>*{flex:1 1 0;padding:2px 4px;font-size:13px;min-height:44px} .map[data-tight=row] .low{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:end}
 .trail{display:flex;align-items:center;gap:2px 6px;flex-wrap:wrap;font-size:13px;text-transform:uppercase;letter-spacing:.03em;text-shadow:0 1px 3px #02070c} .trail svg{width:18px;height:18px;flex:none} .map .trail button{min-height:32px;padding:2px 4px;background:none;border:0;text-transform:inherit;letter-spacing:inherit;font-size:inherit} .trail i{font-style:normal;color:var(--dim)} .trail span{color:var(--dim)}
@@ -1701,7 +1701,7 @@ function mountMap(m) {
   }
   m.keys.push({ update: () => tick() });
   function resize() {
-    const now = box.clientWidth + ' ' + box.clientHeight; if (!data || !box.clientWidth || size === now) return; const was = wide, before = size && field().half; size = now; Z = Math.max(1, +getComputedStyle(document.documentElement).getPropertyValue('--big') || 1); wide = box.clientWidth >= 720 * Z && box.clientHeight >= 380 * Z; box.toggleAttribute('data-wide', wide); const low = box.clientHeight < 440 * Z || box.clientWidth < 330 * Z; if (low) box.dataset.tight = box.clientWidth > 560 * Z ? 'row' : ''; else delete box.dataset.tight; if (wide !== was || !before) side.hidden = !wide;
+    const now = box.clientWidth + ' ' + box.clientHeight; if (!data || !box.clientWidth || size === now) return; const was = wide, before = size && field().half; size = now; Z = Math.max(1, +getComputedStyle(document.documentElement).getPropertyValue('--big') || 1); wide = box.clientWidth >= 720 * Z && box.clientHeight >= 380 * Z; if (wide) box.dataset.wide = box.clientWidth < 1250 * Z ? 'short' : ''; else delete box.dataset.wide; box.toggleAttribute('data-slim', box.clientWidth < 420 * Z); const low = box.clientHeight < 440 * Z || box.clientWidth < 330 * Z; if (low) box.dataset.tight = box.clientWidth > 560 * Z ? 'row' : ''; else delete box.dataset.tight; if (wide !== was || !before) side.hidden = !wide;
     if (!cam.at) return; const old = cam.base; base(); cam.scale *= cam.base / old; target.last = null; showTarget(); draw();
   }
   new ResizeObserver(resize).observe(box);
@@ -1914,7 +1914,7 @@ let mfds = [], tallBefore, oneBefore;
 const single = () => lone || store.get('count', 0) === -1;
 const known = p => PAGES[p] ? p : JOINED[p] || 'FLT';
 // A window of its own keeps its page for itself; everything else on this device shares one list.
-const saved = () => { if (lone) { let p; try { p = sessionStorage.getItem('page') } catch {} return [known(p || (query.get('single') || 'SHIP').toUpperCase())] } 
+const saved = () => { if (lone) { let p; try { p = sessionStorage.getItem('page') } catch {} return [known(p || (query.get('single') || 'SHIP').toUpperCase())] }
   // Two pages that were joined into one would show it twice, so the second gives way to a page that isn't open yet.
   const want = Object.assign(['FLT', 'SHIP', 'PWR'], store.get('pages', [])), out = want.map(known);
   return out.map((p, i) => p !== want[i] && out.indexOf(p) !== i ? ['FLT', 'WPN', 'SHIP', 'PWR', 'CHAR'].find(q => !out.includes(q)) : p) };
