@@ -81,7 +81,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
 | QTM Quantum | Spool, calibration, destination, time left | Setting a route |
 | MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, and distances | Your coordinates, so see [Star map](#star-map) |
-| MINE Mining | Mining mode, laser type, modules, jettison | Laser power, rock and cargo readings |
+| MINE Mining | Ship, vehicle and hand mining, each with its own buttons, the rocks found where you are, and a scan signature lookup: see [Mining](#mining) | Laser power, rock and cargo readings; any control of the multi-tool |
 | SALV Salvage | Salvage mode, heads, modifiers, beam spacing | Beam output and cargo readings |
 | CREW Crew seat | Seat, role, operator modes, remote turrets | |
 | CHAR Character | Vitals, balance, tracked contract, mobiGlas | |
@@ -162,6 +162,21 @@ Glasspit doesn't include or download any, because the known maps are made from S
 Add the zip as it is. Glasspit finds the maps in it by name, turns them so they line up with the terrain, and shades the mountains itself. Single pictures work too if they are PNG, JPEG or WebP, twice as wide as they are high, and named after the planet, such as `Daymar.png` or `Stanton_2b.png`.
 
 They are kept in the `pictures` folder next to the hub and go only to your paired devices. **Remove them** deletes them there and brings the built-in maps back.
+
+## Mining
+
+The page has a mode for each kind of mining. **Auto** follows you: hand on foot, vehicle in a ground vehicle such as the ROC, ship otherwise. Tap a mode to stay on it.
+
+- **Ship:** mining and scanning mode, fracture or extract, the three modules and the permanent one, ping, scan, lights, gear, and jettison (press and hold).
+- **Vehicle:** the same without modules, gear and jettison.
+- **Hand:** health, oxygen, temperature, air, gravity and radiation, with flashlight, helmet, visor and inventory buttons.
+
+**Here** lists the rocks the game's files have for the planet, moon or belt you're at, most common first. Choose another place, or tap a rock to see everywhere it is found. The files put Lagrange points
+and some asteroid fields in groups without saying which is which, so the page can't tell which group you are in there.
+
+**Scan signature** turns the number a scan shows into the rock it can be. That a group of rocks shows the sum is how players know the scanner to behave; it isn't in the files.
+
+After a game patch, refresh `src/mining.js` with `tools/mining.py`. Its data comes from StarOrg Lab: see [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Ship outlines
 
