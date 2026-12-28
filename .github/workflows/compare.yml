@@ -3,7 +3,7 @@ name: Compare
 on:
   push:
     branches: [rust]
-    paths: [tools/*.ps1, src/panel.rs, src/glass.rs, src/face.rs, 'src/draw/**', .github/workflows/compare.yml]
+    paths: [tools/*.ps1, src/panel.rs, src/glass.rs, 'src/face/**', 'src/draw/**', .github/workflows/compare.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [waiting, demo, panel, three]
+        scene: [waiting, demo, panel, three, map]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -63,11 +63,11 @@ jobs:
         env:
           SHOTS: ${{ github.workspace }}
         run: |
-          $builds = [ordered]@{ 'C#' = 'old\GlasspitHub.exe'; 'Rust' = 'GlasspitHub.exe' }
-          if ('${{ matrix.scene }}' -in 'panel', 'three') { $builds['Rust without Edge'] = 'GlasspitHub.exe --no-edge' }
+          $builds = [ordered]@{ 'C#' = 'old\GlasspitHub.exe'; 'Rust with Edge' = 'GlasspitHub.exe --edge' }
+          if ('${{ matrix.scene }}' -in 'panel', 'three', 'map') { $builds['Rust'] = 'GlasspitHub.exe' }
           ./tools/measure.ps1 -Scene ${{ matrix.scene }} -Builds $builds
       - uses: actions/upload-artifact@v4
-        if: matrix.scene == 'panel' || matrix.scene == 'three'
+        if: contains(fromJSON('["panel", "three", "map"]'), matrix.scene)
         with:
           name: pictures-${{ matrix.scene }}
           path: '*.png'

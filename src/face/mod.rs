@@ -131,6 +131,7 @@ pub struct Face {
     pub doc: Doc,
     s: Value,
     pub prefs: Map<String, Value>,
+    lone: Option<String>, // the page, in a small window
     asks: Vec<Ask>,
     now: i64, // when that came, in milliseconds
     perf: Vec<f64>, // one frame rate reading a second, for the last two minutes
@@ -235,6 +236,13 @@ enum Grip {
 const MOUSE: u32 = 0;
 
 impl Face {
+    /// The face of a small window with one MFD. It remembers its page apart from the other windows.
+    pub fn small(prefs: Map<String, Value>, page: &str) -> Face {
+        let mut f = Face::new(prefs);
+        f.lone = Some(if page.is_empty() { "SHIP" } else { known(page) }.into());
+        f.choice.count = -1;
+        f
+    }
     pub fn new(prefs: Map<String, Value>) -> Face {
         let css = shared("/").split_once("<style>").unwrap().1.split_once("</style>").unwrap().0;
         let mut doc = Doc::new(&(css.to_string() + forms::LOOKS));
@@ -248,7 +256,7 @@ impl Face {
         doc.swap(gate[3], forms::between("<ol id=\"gateSteps\">", "</ol>"));
         doc.swap(lamps, &LAMPS.iter().map(|l| lamp(l)).collect::<String>());
         Face {
-            doc, s: Value::Null, choice: Choice::read(&prefs), prefs, asks: vec![Ask::Get("me".into())], now: 0, perf: vec![], perf_at: 0, watch: Default::default(), bar, edge, offered: vec![], actions: HashSet::new(), actions_version: -1, last_style: "hornet".into(), look: String::new(),
+            doc, s: Value::Null, choice: Choice::read(&prefs), prefs, lone: None, asks: vec![Ask::Get("me".into())], now: 0, perf: vec![], perf_at: 0, watch: Default::default(), bar, edge, offered: vec![], actions: HashSet::new(), actions_version: -1, last_style: "hornet".into(), look: String::new(),
             mfds: vec![], before: None, ship, place, deck, gate, note, noted: None, lamps: vec![], fingers: HashMap::new(), lines: HashMap::new(),
             at_hub: true, asked: HashMap::new(), parts: None, fitted: Value::Null, guns: Default::default(), presses: VecDeque::new(), rocks: None, book: Default::default(), dialogs: vec![], gliding: None, glided: Instant::now(), flash: (None, false, Instant::now()), flashing: vec![], writing: None, letters: None, by_finger: false, opening: false, owns: Default::default(), located: None, big: 1., pictures: Value::Null, balls_version: 0, trying: None,
         }
@@ -257,13 +265,16 @@ impl Face {
     /// Takes in what the player chose, here or elsewhere.
     pub fn choose(&mut self, prefs: Map<String, Value>) {
         if prefs != self.prefs {
-            let same = pages(&self.prefs) == pages(&prefs);
+            let same = self.lone.is_some() || pages(&self.prefs) == pages(&prefs);
             self.prefs = prefs;
             self.chosen(!same);
         }
     }
     fn chosen(&mut self, again: bool) {
-        let c = Choice::read(&self.prefs);
+        let mut c = Choice::read(&self.prefs);
+        if self.lone.is_some() {
+            c.count = -1;
+        }
         if c != self.choice || again {
             self.choice = c;
             self.before = None;
@@ -307,6 +318,7 @@ impl Face {
             }
             ("pages", r) => self.own_answered(r),
             ("pictures", Some(r)) => self.pictures = r,
+            ("prefs", Some(Value::Object(p))) if matches!(ask, Ask::Get(_)) => self.choose(p),
             ("page", r) => self.page_saved(sent, r),
             ("action", r) => {
                 let ok = r.as_ref().is_some_and(|r| r["ok"] == true);
@@ -544,7 +556,7 @@ impl Face {
                 let m = Mfd { view: get("view"), page: get("page"), tabs: get("tabs"), title: get("title"), id: String::new(), keys: vec![], over: None, power: None, mining: None, log: None, map: None, own: None, reads: vec![], board: None, fitted: String::new(), checked: Instant::now(), zoom: 1. };
                 self.mfds.push(m);
                 self.fill_tabs(i);
-                let id = pages(&self.prefs)[i].clone();
+                let id = self.wanted()[i].clone();
                 self.open(i, &id);
             }
             let d = &self.doc;
@@ -1147,9 +1159,21 @@ impl Face {
         self.open(i, id);
         self.paint(i);
         self.settle(i);
+        if self.lone.is_some() {
+            self.lone = Some(id.into());
+            return;
+        }
         let mut all = pages(&self.prefs);
         all[i] = id.into();
         self.keep("pages", all.into());
+    }
+    /// The page that belongs on each MFD.
+    fn wanted(&self) -> Vec<String> {
+        let mut all = pages(&self.prefs);
+        if let Some(page) = &self.lone {
+            all[0] = page.clone();
+        }
+        all
     }
     /// The page that an MFD shows.
     pub fn page(&self, i: usize) -> &str {

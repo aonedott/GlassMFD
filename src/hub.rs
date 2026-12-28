@@ -5,7 +5,7 @@ use crate::lan::{self, Closer};
 use crate::pictures::{self, Pictures};
 use crate::secret::{self, Identity, same};
 use crate::web::{self, Out, Request, Store, Wire, refuse, reply, reply_json};
-use crate::{glass, panel, spotter, ui};
+use crate::{panel, spotter, ui};
 use schannel::tls_stream;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -595,7 +595,6 @@ fn reply_or_none(out: Out, v: Option<Value>) -> io::Result<()> {
 /// What the tray icon's window needs.
 struct Tray {
     url: String,
-    port: u16,
     settings: Arc<Settings>,
     link: Arc<GameLink>,
     restarted: u32, // the message that says Windows' taskbar is new and has lost the icon
@@ -627,14 +626,13 @@ pub fn main() -> i32 {
     panel::init("glasspit-hub-panel", &last, move |at| keeper.change(|d| d.window = at));
     let url = format!("http://127.0.0.1:{port}/");
     let restarted = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
-    let tray = TRAY.get_or_init(|| Tray { url: url.clone(), port, settings, link, restarted });
+    let tray = TRAY.get_or_init(|| Tray { url: url.clone(), settings, link, restarted });
     let h = ui::window(w!("GlasspitHub"), w!("Glasspit Hub"), tray_proc, WS_EX_TOOLWINDOW, WS_POPUP, Default::default(), (0, 0));
     let _ = unsafe { AddClipboardFormatListener(h) };
     let spot = ui::arg("panel").and_then(|a| ui::area(&a));
     show_icon(h, spot.is_none());
     match spot {
-        Some(area) if ui::flag("--no-edge") => glass::open(area, port),
-        Some(area) => _ = thread::spawn(move || panel::open(&tray.url, area)),
+        Some(area) => _ = thread::spawn(move || panel::full(&tray.url, area)),
         None => ui::open(&url),
     }
     ui::run(None);
@@ -684,26 +682,17 @@ fn show_menu(h: HWND, t: &'static Tray) {
     let screens = ui::screens();
     let mut lines: Vec<String> = ["Open in the browser", "Open a single MFD window", "Add a device", ""].map(String::from).into();
     lines.extend(screens.iter().enumerate().map(|(i, s)| format!("Full screen on {}", s.describe(i + 1).replace("Display", "display"))));
-    lines.extend(["Close full screen", "Test: full screen without Edge", "", "Quit"].map(String::from));
+    lines.extend(["Close full screen", "", "Quit"].map(String::from));
     match ui::menu(h, &lines) {
         0 => {}
         1 => ui::open(&t.url),
-        2 => _ = thread::spawn(|| panel::window(&t.url, "")),
+        2 => _ = thread::spawn(|| panel::small(&t.url, "")),
         3 => ui::open(&format!("{}?add", t.url)),
         n if n > 4 && n <= 4 + screens.len() => {
             let area = screens[n - 5].area;
-            thread::spawn(move || panel::open(&t.url, area));
+            thread::spawn(move || panel::full(&t.url, area));
         }
-        n if n == 5 + screens.len() => {
-            panel::close_full();
-            glass::close();
-        }
-        n if n == 6 + screens.len() => {
-            if let Some(s) = screens.iter().find(|s| s.primary) {
-                panel::close_full();
-                glass::open(s.area, t.port);
-            }
-        }
+        n if n == 5 + screens.len() => panel::close_full(),
         _ => unsafe { PostQuitMessage(0) },
     }
 }

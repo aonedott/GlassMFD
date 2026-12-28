@@ -418,3 +418,30 @@ fn star_map() {
     f.draw(&mut Canvas { px: &mut again, at: Area { l: 0, t: 0, r: 900, b: 900 } });
     assert!(px == again);
 }
+
+#[test]
+fn small_window() {
+    let mut f = Face::small(prefs("hornet", 3, "FLT"), "power");
+    let mut f2 = Face::small(prefs("hornet", 3, "FLT"), "WPN");
+    for f in [&mut f, &mut f2] {
+        f.resize(700, 1200, 1.0);
+        f.update(state(0));
+        f.asks();
+    }
+    assert_eq!((f.page(0), f2.page(0)), ("FLT", "WPN"), "one of them is a name that isn't known");
+    let title = f2.doc.place(f2.doc.find(TOP, |d, n| d.value(n, "class") == Some("title"))[0]);
+    // It turns its page without changing what the full screen shows.
+    f2.down(1, 400.0, 300.0);
+    f2.up(1, 200.0, 300.0);
+    assert!(f2.page(0) != "WPN" && f2.asks().iter().all(|a| !matches!(a, Ask::Post(p, _) if p == "prefs")));
+    let now = f2.page(0).to_string();
+    f2.choose(prefs("plain", 3, "MIN"));
+    assert_eq!(f2.page(0), now, "another style keeps the page");
+    tap(&mut f2, (title.x + title.w / 2.0, title.y + title.h / 2.0));
+    let at = key(&f2, "Settings");
+    f2.down(1, at.0, at.1);
+    f2.up(1, at.0, at.1);
+    f2.answered(&Ask::Get("settings".into()), Some(json!({ "devices": [] })));
+    let says = f2.doc.says(TOP);
+    assert!(says.contains("Close this window") && !says.contains("Screens on this device"), "{says}");
+}

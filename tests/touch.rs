@@ -157,8 +157,10 @@ fn drawn(game: HWND, seen: &dyn Fn() -> Vec<i64>, link: Arc<GameLink>, settings:
     let page = |what: &str| soon(|| settings.lock().panel["pages"][0] == what);
     let lights = || serde_json::from_str::<Value>(&link.text()).unwrap()["vehicle"]["state"]["lights_enabled"].clone();
     let a = Area { x: 60, y: 20, w: 900, h: 700 };
-    glass::open(a, 18980);
-    check("the panel without Edge opens", soon(|| unsafe { IsWindowVisible(glass::window()) }.as_bool()) && bounds(glass::window()) == a);
+    let url = "http://127.0.0.1:18980/";
+    let shown = |n: usize| soon(|| glass::windows().len() == n && glass::windows().iter().all(|h| unsafe { IsWindowVisible(*h) }.as_bool()));
+    glass::open(url, a);
+    check("the panel without Edge opens", shown(1) && bounds(glass::windows()[0]) == a);
     wait_ms(1500);
     let before = lights();
     check("it leaves the game in front", front() == game);
@@ -174,9 +176,44 @@ fn drawn(game: HWND, seen: &dyn Fn() -> Vec<i64>, link: Arc<GameLink>, settings:
     let end = seen();
     check(&format!("the game never lost focus to it ({} times)", end[0] - start[0]), front() == game && end[0] == start[0]);
     check(&format!("and saw no mouse input ({})", end[1] - start[1]), end[1] == start[1]);
-    let window = glass::window();
+    let window = glass::windows()[0];
     glass::close();
     check("it closes and leaves the game in front", soon(|| !there(window)) && front() == game);
+
+    // Small windows, each with its own page.
+    let start = seen();
+    panel::small(url, "SHIP");
+    check("a small window without Edge opens", shown(1));
+    wait_ms(1000);
+    let place = || glass::small().last().copied().unwrap_or_default();
+    let a = place();
+    let scale = |n: i32| (n as f32 * zoom(a)) as i32;
+    let before = lights();
+    let keys = (40..=a.h / 2).step_by(35).flat_map(|y| [1, 3, 5, 7].map(|x| (a.x + a.w * x / 8, a.y + a.h - scale(20) - y)));
+    let found = keys.into_iter().any(|(x, y)| {
+        tap(x, y);
+        lights() != before
+    });
+    check("a tap on a key in it reaches the game's actions", found);
+    let bar = a.y - scale(20);
+    stroke((a.x + a.w / 2, bar), (a.x + a.w / 2 - 90, bar + 30), 10);
+    let b = place();
+    check("dragging its bar moves it", b == Area { x: a.x - 90, y: a.y + 30, ..a });
+    stroke((b.x + 15, b.y - 15), (b.x + 75, b.y + 35), 10);
+    let c = place();
+    check("dragging its corner resizes it", c.w == b.w - 60 && c.x + c.w == b.x + b.w && c.y + c.h == b.y + b.h);
+    check("and its window goes along", bounds(glass::windows()[0]) == panel::outside(c));
+    check("its page isn't kept for the full screen", settings.lock().panel["pages"][0] == "SHIP");
+    panel::small(url, "FLT");
+    check("a second one opens beside it", shown(2) && place() != c);
+    wait_ms(700);
+    let (d, one) = (place(), glass::windows()[0]);
+    tap(d.x + d.w - scale(20), d.y - scale(20));
+    check("its cross closes it", soon(|| glass::windows().len() == 1) && there(one));
+    let end = seen();
+    check(&format!("the game never lost focus to them ({} times), and saw no mouse input ({})", end[0] - start[0], end[1] - start[1]), front() == game && end[..2] == start[..2]);
+    glass::close_all();
+    check("the other one closes too", soon(|| !there(one)) && front() == game);
 }
 
 fn touches(game: HWND, seen: &dyn Fn() -> Vec<i64>) {

@@ -446,15 +446,18 @@ impl Face {
             let devices = match n { 0 => "No paired devices yet.".into(), 1 => "1 paired device.".into(), n => format!("{n} paired devices.") };
             out += &format!("<div class=\"stack\"><h2>Devices and pictures</h2><p class=\"hint\">{devices} Adding and setting up devices, and your own planet pictures, are in the settings in your browser.</p>{}</div>", act("browser", "Open in the browser", ""));
         }
-        out += &format!("<label>Screens on this device{}</label>", self.chosen_now("count", v));
+        if self.lone.is_none() {
+            out += &format!("<label>Screens on this device{}</label>", self.chosen_now("count", v));
+        }
         out += &format!("<label>Style{}<small>{}</small></label>", self.chosen_now("skin", v), between("<option value=\"ship\">Match the ship I fly</option></select><small>", "</small>"));
         out += &format!("<label>Color{}</label>", self.chosen_now("theme", v));
         out + &act("warnings", "Warnings and sounds", "")
-            + &format!("<div class=\"acts\">{}{}{}</div><p class=\"hint\">Unofficial fan project, not affiliated with Cloud Imperium Games.</p></form>", act("save", "Save", " main"), act("close", "Cancel", ""), act("leave", "Leave full screen", ""))
+            + &format!("<div class=\"acts\">{}{}{}</div><p class=\"hint\">Unofficial fan project, not affiliated with Cloud Imperium Games.</p></form>", act("save", "Save", " main"), act("close", "Cancel", ""), act("leave", if self.lone.is_some() { "Close this window" } else { "Leave full screen" }, ""))
     }
     fn save_settings(&mut self, hub: &Value, v: &Map<String, Value>) {
         self.trying = None;
-        for name in ["count", "theme", "skin"] {
+        // A small window always has one.
+        for name in ["count", "theme", "skin"].into_iter().skip(self.lone.is_some() as usize) {
             self.prefs.insert(name.into(), v[name].clone());
         }
         self.asks.push(Ask::Post("prefs".into(), self.prefs.clone().into()));

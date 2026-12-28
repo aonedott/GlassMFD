@@ -298,7 +298,7 @@ pub fn main() -> i32 {
     let url = format!("http://127.0.0.1:{port}/");
     if let Some(area) = ui::arg("panel").and_then(|a| ui::area(&a)) {
         let url = url.clone();
-        thread::spawn(move || panel::open(&url, area));
+        thread::spawn(move || panel::full(&url, area));
     }
     window::run(link, url);
     panel::close_all();

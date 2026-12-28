@@ -232,7 +232,7 @@ impl Face {
     }
     /// Brings the keys and the open pages up to date with the list.
     fn renamed(&mut self) {
-        let want = super::pages(&self.prefs);
+        let want = self.wanted();
         for i in 0..self.mfds.len() {
             self.fill_tabs(i);
             let id = want[i].clone();

@@ -215,12 +215,12 @@ pub fn local_ui(r: &Request, out: Out, url: &str, prefs: impl Fn() -> Map<String
         }
         ("POST", "/api/window") => {
             let (url, page) = (url.to_string(), r.json()?["page"].as_str().unwrap_or("").to_string());
-            thread::spawn(move || panel::window(&url, &page));
+            thread::spawn(move || panel::small(&url, &page));
             reply_json(out, &done)?
         }
         ("POST", "/api/fill") => {
             let (url, here) = (url.to_string(), panel::here());
-            thread::spawn(move || panel::open(&url, here));
+            thread::spawn(move || panel::full(&url, here));
             reply_json(out, &done)?
         }
         _ => return Ok(false),

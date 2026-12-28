@@ -1,6 +1,7 @@
-//! Shows the page in Edge windows under an invisible touch layer. Edge would take focus from the
-//! game on every tap; the layer refuses focus and passes the touches to the page instead.
-//! There is one full-screen panel, and any number of small windows with one MFD each.
+//! The panels on this PC: one that fills a display, and any number of small windows with one MFD each. glass.rs draws them.
+//! With --edge the page is shown in Edge windows instead, under an invisible touch layer. Edge would take focus from the
+//! game on every tap; the layer refuses focus and passes the touches to the page.
+use crate::glass;
 use crate::game::wait_ms;
 use crate::secret;
 use crate::ui::{self, Area};
@@ -92,7 +93,26 @@ pub fn edge_path() -> Option<PathBuf> {
     path.exists().then_some(path)
 }
 
-/// Fills a display. Call open and window from a background thread: they wait for Edge.
+/// Whether the panels are shown in Edge, as they were before glass.rs drew them.
+fn in_edge() -> bool {
+    ui::flag("--edge")
+}
+
+/// The panel that fills a display. `url` is where the program answers on this PC.
+pub fn full(url: &str, area: Area) {
+    if in_edge() { open(url, area) } else { glass::open(url, area) }
+}
+
+/// A small window with one MFD. Open as many as you like; each keeps its own page.
+pub fn small(url: &str, page: &str) {
+    if in_edge() {
+        window(url, page);
+    } else if let Some(area) = spot() {
+        glass::window(url, page, area);
+    }
+}
+
+/// Fills a display with Edge. Call open and window from a background thread: they wait for Edge.
 pub fn open(url: &str, area: Area) {
     if let Some(p) = all().into_iter().find(|p| !p.small) {
         return on_desk(true, move || {
@@ -108,10 +128,16 @@ pub fn here() -> Area {
     ui::screen_of(unsafe { GetForegroundWindow() }).area
 }
 
-/// A small window with one MFD. Open as many as you like; each keeps its own page.
 pub fn window(url: &str, page: &str) {
+    if let Some(area) = spot() {
+        start(url, page, area, true);
+    }
+}
+
+/// Where a new small window goes: where the last one was, but not right over one that is open.
+fn spot() -> Option<Area> {
     let screens = ui::screens();
-    let Some(main) = screens.iter().find(|s| s.primary).or(screens.first()) else { return };
+    let main = screens.iter().find(|s| s.primary).or(screens.first())?;
     let (work, zoom) = (main.work, ui::zoom(main.area));
     let scale = |n: i32| (n as f32 * zoom) as i32;
     // The bar above the page must stay within reach.
@@ -121,7 +147,7 @@ pub fn window(url: &str, page: &str) {
         let (w, h) = (scale(560), scale(680).min(work.h - scale(80)));
         Area { x: work.x + (work.w - w) / 2, y: work.y + (work.h - h) / 2, w, h }
     });
-    for p in all().iter().filter(|p| p.small).map(|p| p.now().area) {
+    for p in all().iter().filter(|p| p.small).map(|p| p.now().area).chain(glass::small()) {
         if (p.x - area.x).abs() < 20 && (p.y - area.y).abs() < 20 {
             (area.x, area.y) = (area.x + scale(48), area.y + scale(48));
         }
@@ -129,7 +155,13 @@ pub fn window(url: &str, page: &str) {
     if !seen(&area) {
         (area.x, area.y) = (work.x, work.y + scale(48));
     }
-    start(url, page, area, true);
+    Some(area)
+}
+
+/// Remembers where the last small window was left.
+pub fn keep(a: Area) {
+    *LAST.lock().unwrap() = Some(a);
+    DESK.get().iter().for_each(|d| (d.save)(format!("{},{},{},{}", a.x, a.y, a.w, a.h)));
 }
 
 /// Leaves out what this one page never needs, and lets all windows share one process for it, which saves memory.
@@ -236,11 +268,13 @@ pub fn close(id: String) {
 }
 
 pub fn close_full() {
+    glass::close();
     on_desk(false, || all().iter().filter(|p| !p.small).for_each(drop_pane));
 }
 
 /// On the windows' thread.
 pub fn close_all() {
+    glass::close_all();
     all().iter().for_each(drop_pane);
 }
 
@@ -248,7 +282,7 @@ pub fn settle(now: i32, next: i32) -> i32 {
     if next < now && now - next <= 4 { now } else { next }
 }
 
-const LEAST: i32 = 240; // how small a window can be made
+pub const LEAST: i32 = 240; // how small a window can be made
 const READY: &str = "{\"kind\":\"ready\"}";
 
 /// One Edge window, the touch layer over it and, for a small window, the frame around it.
@@ -277,18 +311,60 @@ struct Shown {
 
 /// A finger on the frame.
 #[derive(Clone, Copy)]
-struct Drag {
-    finger: u32,
-    part: Part,
-    from: (i32, i32),
-    start: Area,
+pub struct Drag {
+    pub finger: u32,
+    pub part: Part,
+    pub from: (i32, i32),
+    pub start: Area,
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Part {
+pub enum Part {
     Move,
     Resize,
     Close,
+}
+
+/// The height of the bar above a small window.
+pub fn bar(a: Area) -> i32 {
+    (40.0 * ui::zoom(a)) as i32
+}
+/// The frame round a page, with its bar above it and a thin line on the other sides.
+pub fn outside(a: Area) -> Area {
+    let (bar, line) = (bar(a), bar(a) / 5);
+    Area { x: a.x - line, y: a.y - bar, w: a.w + 2 * line, h: a.h + bar + line }
+}
+
+impl Drag {
+    /// A finger that comes down on the frame round a page.
+    pub fn new(t: &Touch, page: Area) -> Drag {
+        let (r, corner) = (outside(page), bar(page) * 5 / 4);
+        let part = if t.x >= r.x + r.w - corner {
+            Part::Close
+        } else if t.x < r.x + corner {
+            Part::Resize
+        } else {
+            Part::Move
+        };
+        Drag { finger: t.id, part, from: (t.x, t.y), start: page }
+    }
+    /// Where the page goes while the finger is here. When it is resized, the bottom right corner stays put.
+    pub fn to(&self, t: &Touch) -> Area {
+        let (dx, dy, a) = (t.x - self.from.0, t.y - self.from.1, self.start);
+        match self.part {
+            Part::Move => Area { x: a.x + dx, y: a.y + dy, ..a },
+            Part::Resize => {
+                let (w, h) = ((a.w - dx).max(LEAST), (a.h - dy).max(LEAST));
+                Area { x: a.x + a.w - w, y: a.y + a.h - h, w, h }
+            }
+            Part::Close => a,
+        }
+    }
+    /// Whether the finger is still about where it came down.
+    pub fn stayed(&self, t: &Touch) -> bool {
+        let near = bar(self.start);
+        (t.x - self.from.0).abs() < near && (t.y - self.from.1).abs() < near
+    }
 }
 
 impl Shown {
@@ -303,16 +379,6 @@ impl Shown {
     }
     fn alive(&self) -> bool {
         self.window != 0 && unsafe { IsWindow(Some(self.edge())) }.as_bool()
-    }
-    /// The height of the frame's bar.
-    fn bar(&self) -> i32 {
-        (40.0 * ui::zoom(self.area)) as i32
-    }
-    /// The frame, with its bar above the page and a thin line on the other sides.
-    fn outside(&self) -> Area {
-        let (a, bar) = (self.area, self.bar());
-        let line = bar / 5;
-        Area { x: a.x - line, y: a.y - bar, w: a.w + 2 * line, h: a.h + bar + line }
     }
 }
 
@@ -384,7 +450,7 @@ impl Pane {
     /// The frame, open in the middle for the page, or closed while there is none to show.
     fn put_frame(&self, open: bool) {
         let s = self.now();
-        let (r, a) = (s.outside(), s.area);
+        let (r, a) = (outside(s.area), s.area);
         unsafe {
             let hole = open.then(|| {
                 let all = CreateRectRgn(0, 0, r.w, r.h);
@@ -407,7 +473,7 @@ impl Pane {
             *s
         });
         let only = |h, a: Area, flags| _ = unsafe { SetWindowPos(h, None, a.x, a.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | flags) };
-        only(s.frame(), s.outside(), Default::default());
+        only(s.frame(), outside(s.area), Default::default());
         only(s.layer(), to, Default::default());
         if s.alive() {
             only(s.edge(), s.asked, SWP_ASYNCWINDOWPOS);
@@ -520,42 +586,30 @@ impl Pane {
 
     /// Drag the bar to move, drag its left corner to resize, tap its cross to close.
     fn on_frame(self: &Arc<Self>, t: Touch) {
-        let (s, corner) = (self.now(), self.now().bar() * 5 / 4);
+        let s = self.now();
         let Some(d) = s.drag else {
             if t.kind == Kind::Down {
-                let r = s.outside();
-                let part = if t.x >= r.x + r.w - corner {
-                    Part::Close
-                } else if t.x < r.x + corner {
-                    Part::Resize
-                } else {
-                    Part::Move
-                };
-                self.change(|s| s.drag = Some(Drag { finger: t.id, part, from: (t.x, t.y), start: s.area }));
+                self.change(|s| s.drag = Some(Drag::new(&t, s.area)));
             }
             return;
         };
         if t.id != d.finger {
             return;
         }
-        let (dx, dy, a) = (t.x - d.from.0, t.y - d.from.1, d.start);
         match (t.kind, d.part) {
             (Kind::Down | Kind::Wheel(_), _) | (Kind::Move, Part::Close) => {}
-            (Kind::Move, Part::Move) => self.move_to(Area { x: a.x + dx, y: a.y + dy, ..a }),
+            (Kind::Move, Part::Move) => self.move_to(d.to(&t)),
             (Kind::Move, Part::Resize) => {
-                // The bottom right corner stays put. Edge follows when the finger lifts.
-                let (w, h) = ((a.w - dx).max(LEAST), (a.h - dy).max(LEAST));
-                self.change(|s| s.area = Area { x: a.x + a.w - w, y: a.y + a.h - h, w, h });
+                // Edge follows when the finger lifts.
+                self.change(|s| s.area = d.to(&t));
                 self.put_frame(false);
             }
             (_, part) => {
                 self.change(|s| s.drag = None);
                 if part != Part::Close {
                     self.place();
-                    let a = self.now().area;
-                    *LAST.lock().unwrap() = Some(a);
-                    DESK.get().iter().for_each(|d| (d.save)(format!("{},{},{},{}", a.x, a.y, a.w, a.h)));
-                } else if t.kind == Kind::Up && dx.abs() < s.bar() && dy.abs() < s.bar() {
+                    keep(self.now().area);
+                } else if t.kind == Kind::Up && d.stayed(&t) {
                     close(self.id.clone());
                 }
             }
@@ -635,11 +689,11 @@ unsafe extern "system" fn frame_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> L
     unsafe { quiet(h, m, w, l, |t| owner(h).iter().for_each(|p| p.on_frame(t))) }
 }
 
-const HULL: COLORREF = COLORREF(0x151712);
+pub const HULL: COLORREF = COLORREF(0x151712);
 const LINES: COLORREF = COLORREF(0xa3aa9b);
 
 /// The signs on the frame's bar: resize, grip and close, with soft edges.
-unsafe fn draw_bar(dc: HDC, w: i32, u: f32) {
+pub unsafe fn draw_bar(dc: HDC, w: i32, u: f32) {
     let (h, wide) = ((40.0 * u) as i32, w as f32 / u);
     let (mid, r) = (wide / 2.0, wide - 25.0);
     let arrow = [(17.0, 12.0, 33.0, 28.0), (17.0, 19.0, 17.0, 12.0), (17.0, 12.0, 24.0, 12.0), (33.0, 21.0, 33.0, 28.0), (33.0, 28.0, 26.0, 28.0)];

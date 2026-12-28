@@ -1,7 +1,7 @@
 # Measures memory and processor use of one or more builds of the hub, side by side on this PC.
 #   tools\measure.ps1 -Scene panel -Builds @{ 'C#' = 'old\GlasspitHub.exe'; 'Rust' = 'GlasspitHub.exe' }
-# A build can have arguments after its file: 'GlasspitHub.exe --no-edge' shows the panel that is drawn without Edge.
-# Scenes: waiting (no game, no screens), demo (telemetry, no screens), panel (telemetry and the Ship overview on the full-screen panel), three (that page on three MFDs)
+# A build can have arguments after its file: 'GlasspitHub.exe --edge' shows the panel in Edge, as before. Scenes with no screens need it, because they end Edge.
+# Scenes: waiting (no game, no screens), demo (telemetry, no screens), panel (telemetry and the Ship overview on the full-screen panel), three (that page on three MFDs), map (the star map on one)
 param([string]$Scene = 'demo', [System.Collections.IDictionary]$Builds, [int]$Seconds = 15, [int]$Rounds = 2)
 $ErrorActionPreference = 'Stop'
 
@@ -33,8 +33,8 @@ function Kinds($ids) { # processor time per kind of Edge process
 
 $rows = foreach ($round in 1..$Rounds) { foreach ($name in $Builds.Keys) {
     $dir = Join-Path $env:TEMP ('measure-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $dir | Out-Null
-    Set-Content "$dir\settings.json" ('{"demo":' + $(if ($Scene -eq 'waiting') { 'false' } else { 'true' }) + ',"panel":{"count":' + $(if ($Scene -eq 'three') { 3 } else { -1 }) + ',"pages":["SHIP","SHIP","SHIP"]}}')
-    $file, $more = $Builds[$name] -split ' '; $shows = $Scene -in 'panel', 'three'
+    Set-Content "$dir\settings.json" ('{"demo":' + $(if ($Scene -eq 'waiting') { 'false' } else { 'true' }) + ',"panel":{"count":' + $(if ($Scene -eq 'three') { 3 } else { -1 }) + ',"pages":["' + $(if ($Scene -eq 'map') { 'MAP' } else { 'SHIP' }) + '","SHIP","SHIP"]}}')
+    $file, $more = $Builds[$name] -split ' '; $shows = $Scene -in 'panel', 'three', 'map'
     $hub = Start-Process (Resolve-Path $file) (@("--data=$dir", '--port=18950', '--panel=0,0,1024,768') + $more | Where-Object { $_ }) -PassThru
     Start-Sleep 12
     if (-not $shows) { Edges | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Sleep 5 }
