@@ -1,7 +1,7 @@
 //! Draws the panel into a picture, to look at it or compare it with a browser: draw frames.json out.png width height style page [steps...]
 use glasspit::draw::{Area, Canvas};
-use glasspit::face::{Choice, Face};
-use serde_json::Value;
+use glasspit::face::Face;
+use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
 fn main() {
@@ -11,10 +11,11 @@ fn main() {
     let pages: Vec<String> = a[6].split('+').map(Into::into).collect();
     let count = if pages.len() == 1 { -1 } else { pages.len() as i32 };
     let start = Instant::now();
-    let mut f = Face::new(Choice { skin: a[5].clone(), theme: String::new(), count, pages });
+    let mut f = Face::new(json!({ "skin": a[5], "count": count, "pages": pages }).as_object().unwrap().clone());
     let mut px = vec![0u32; (w * h) as usize];
     let at = Area { l: 0, t: 0, r: w, b: h };
-    f.actions(["v_power_set_shields_on", "v_power_set_shields_off", "v_master_mode_set_scm", "v_master_mode_set_nav", "v_deploy_landing_system", "v_retract_landing_system", "v_lights_on", "v_lights_off", "v_flightready", "v_open_all_doors", "v_close_all_doors", "v_set_flight_mode", "v_set_guns_mode", "v_set_quantum_mode", "v_set_scan_mode"].map(String::from).into_iter());
+    // The list of actions, as /api/actions gives it.
+    f.actions(&std::env::var("ACTIONS").ok().and_then(|p| serde_json::from_str(&std::fs::read_to_string(p).ok()?).ok()).unwrap_or(Value::Null));
     f.resize(w, h, 1.);
     f.update(frames[0].clone());
     f.draw(&mut Canvas { px: &mut px, at });

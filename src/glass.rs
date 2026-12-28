@@ -1,7 +1,7 @@
 //! The full-screen panel in a window of our own, drawn by face.rs, with no browser behind it. The window never becomes the active one,
 //! so a touch on it leaves the game in front. Only the Ship overview is drawn so far; panel.rs with Edge is still the one to use.
 use crate::draw::{Area, Canvas};
-use crate::face::{Ask, Choice, Face};
+use crate::face::{Ask, Face};
 use crate::panel::{Kind, Touch, quiet};
 use crate::ui;
 use serde_json::{Map, Value};
@@ -31,7 +31,6 @@ struct Glass {
     dc: HDC, // holds the picture
     px: *mut u32,
     size: (i32, i32),
-    prefs: Map<String, Value>,
     quick: bool,
 }
 
@@ -47,10 +46,9 @@ pub fn open(area: ui::Area, from: Arc<dyn Source>) {
         let h = ui::window(w!("GlasspitGlass"), w!("Glasspit"), act, WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, WS_POPUP, HBRUSH::default(), (0, 0));
         *WINDOW.lock().unwrap() = h.0 as isize;
         let Some((dc, px)) = picture(area.w, area.h) else { return };
-        let prefs = from.prefs();
-        let mut face = Face::new(choice(&prefs));
+        let mut face = Face::new(from.prefs());
         face.resize(area.w, area.h, ui::zoom(area));
-        GLASS.set(Some(Glass { face, from, seen: "".into(), version: -1, dc, px, size: (area.w, area.h), prefs, quick: false }));
+        GLASS.set(Some(Glass { face, from, seen: "".into(), version: -1, dc, px, size: (area.w, area.h), quick: false }));
         with(|g| g.look(h));
         unsafe {
             let _ = SetWindowPos(h, Some(HWND_TOPMOST), area.x, area.y, area.w, area.h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
@@ -70,17 +68,6 @@ pub fn close() {
 
 pub fn window() -> HWND {
     HWND(*WINDOW.lock().unwrap() as _)
-}
-
-fn choice(p: &Map<String, Value>) -> Choice {
-    let text = |k: &str| p.get(k).and_then(Value::as_str).map(String::from);
-    let first = Choice::default();
-    Choice {
-        skin: text("skin").unwrap_or(first.skin),
-        theme: text("theme").unwrap_or_default(),
-        count: p.get("count").and_then(Value::as_i64).unwrap_or(0).clamp(-1, 3) as i32,
-        pages: p.get("pages").and_then(Value::as_array).map_or(first.pages, |l| l.iter().map(|v| v.as_str().unwrap_or("").into()).collect()),
-    }
 }
 
 /// A picture in memory that Windows can put on the screen.
@@ -115,26 +102,21 @@ impl Glass {
                 let version = s["link"]["actions"].as_i64().unwrap_or(0);
                 if version != self.version {
                     self.version = version;
-                    let list = self.from.actions();
-                    let names = list["actions"].as_array().into_iter().flatten().filter_map(|a| a["action_name"].as_str().map(String::from)).collect::<Vec<_>>();
-                    self.face.actions(names.into_iter());
+                    self.face.actions(&self.from.actions());
                 }
                 self.face.update(s);
             }
             self.seen = now;
-            let prefs = self.from.prefs();
-            if prefs != self.prefs {
-                self.face.choose(choice(&prefs));
-                self.prefs = prefs;
-            }
+            self.face.choose(self.from.prefs());
         }
-        for a in self.face.held() {
-            self.act(h, a);
-        }
+        self.face.held();
         self.show(h);
     }
 
     fn show(&mut self, h: HWND) {
+        for a in self.face.asks() {
+            self.act(h, a);
+        }
         // While a finger is down the panel follows it more often than the game sends.
         let quick = self.face.holding();
         if quick != self.quick {
@@ -171,15 +153,7 @@ impl Glass {
                 });
             }
             Ask::Settings => self.from.settings(),
-            Ask::Page(i, id) => {
-                let mut pages = choice(&self.prefs).pages;
-                while pages.len() <= i {
-                    pages.push("FLT".into());
-                }
-                pages[i] = id;
-                self.prefs.insert("pages".into(), pages.into());
-                self.from.save(self.prefs.clone());
-            }
+            Ask::Save => self.from.save(self.face.prefs.clone()),
         }
     }
 
@@ -190,11 +164,7 @@ impl Glass {
             Kind::Move => self.face.moved(t.id, x, y),
             Kind::Cancel => self.face.cancel(t.id),
             Kind::Wheel(by) => self.face.wheel(x, y, by as f32),
-            Kind::Up => {
-                if let Some(a) = self.face.up(t.id, x, y) {
-                    self.act(h, a);
-                }
-            }
+            Kind::Up => self.face.up(t.id, x, y),
         }
         // Moves come faster than the screen shows them, so they wait for the clock.
         if t.kind != Kind::Move {

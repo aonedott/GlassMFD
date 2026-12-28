@@ -1,7 +1,7 @@
 //! The panel that is drawn without Edge: what it shows, what touches on it do, and that painting only what changed is enough.
 use glasspit::draw::{Area, Canvas, TOP};
-use glasspit::face::{Ask, Choice, Face};
-use serde_json::{Value, json};
+use glasspit::face::{Ask, Face};
+use serde_json::{Map, Value, json};
 
 const W: i32 = 700;
 const H: i32 = 760;
@@ -21,9 +21,15 @@ fn state(n: usize) -> Value {
     })
 }
 
+fn prefs(skin: &str, count: i32, page: &str) -> Map<String, Value> {
+    json!({ "skin": skin, "count": count, "pages": [page, page, page] }).as_object().unwrap().clone()
+}
+
 fn face(skin: &str) -> Face {
-    let mut f = Face::new(Choice { skin: skin.into(), theme: String::new(), count: -1, pages: vec!["SHIP".into()] });
-    f.actions(["v_lights_on", "v_lights_off", "v_open_all_doors"].map(String::from).into_iter());
+    let mut f = Face::new(prefs(skin, -1, "SHIP"));
+    let action = |name: &str| json!({ "action_name": name, "category": "spaceship_general", "holdable": name == "v_invoke_ping" });
+    let all: Vec<Value> = ["v_lights_on", "v_lights_off", "v_open_all_doors", "v_invoke_ping", "silence_warnings"].map(action).into();
+    f.actions(&json!({ "actions": all }));
     f.resize(W, H, 1.0);
     f.update(state(0));
     f
@@ -39,9 +45,10 @@ fn key(f: &Face, label: &str) -> (f32, f32) {
     (p.x + p.w / 2.0, p.y + p.h / 2.0)
 }
 
-fn tap(f: &mut Face, (x, y): (f32, f32)) -> Option<Ask> {
+fn tap(f: &mut Face, (x, y): (f32, f32)) -> Vec<Ask> {
     f.down(1, x, y);
-    f.up(1, x, y)
+    f.up(1, x, y);
+    f.asks()
 }
 
 #[test]
@@ -84,25 +91,29 @@ fn touches() {
     let mut px = vec![0u32; (W * H) as usize];
     draw(&mut f, &mut px);
     let (lights, doors, gear) = (key(&f, "Lights"), key(&f, "Open doors"), key(&f, "Landing gear"));
-    assert_eq!(tap(&mut f, lights), Some(Ask::Action("v_lights_off".into(), 0)));
-    assert_eq!(tap(&mut f, gear), None, "the game doesn't offer this one");
-    assert_eq!(tap(&mut f, doors), None, "a tap isn't enough for the doors");
+    assert_eq!(tap(&mut f, lights), [Ask::Action("v_lights_off".into(), 0)]);
+    assert_eq!(tap(&mut f, gear), [], "the game doesn't offer this one");
+    assert_eq!(tap(&mut f, doors), [], "a tap isn't enough for the doors");
     f.down(2, doors.0, doors.1);
-    assert!(f.held().is_empty());
+    f.held();
+    assert_eq!(f.asks(), []);
     std::thread::sleep(std::time::Duration::from_millis(720));
-    assert_eq!(f.held(), [Ask::Action("v_open_all_doors".into(), 0)]);
-    assert_eq!(f.up(2, doors.0, doors.1), None, "once is enough");
+    f.held();
+    f.up(2, doors.0, doors.1);
+    assert_eq!(f.asks(), [Ask::Action("v_open_all_doors".into(), 0)], "once is enough");
     // A swipe goes to the next page, and one that starts on a key doesn't press it.
     f.down(3, lights.0, lights.1);
-    assert_eq!(f.up(3, lights.0 - 120.0, lights.1), Some(Ask::Page(0, "FLT".into())));
+    f.up(3, lights.0 - 120.0, lights.1);
+    assert_eq!((f.asks(), f.page(0)), (vec![Ask::Save], "FLT"));
     f.down(3, 200.0, 300.0);
-    assert_eq!(f.up(3, 330.0, 300.0), Some(Ask::Page(0, "SHIP".into())));
+    f.up(3, 330.0, 300.0);
+    assert_eq!((f.asks(), f.page(0), &f.prefs["pages"][0]), (vec![Ask::Save], "SHIP", &json!("SHIP")));
 }
 
 #[test]
 fn every_style_and_size() {
     for (i, skin) in ["lightning", "paladin", "gladius", "sabre", "avenger", "mole", "mustang", "ares", "spirit", "cutlass", "caterpillar", "buccaneer", "wolf", "guardian", "guardianmx", "starlancer", "m80", "m60", "aurora", "constellation", "perseus", "defender", "santokyai", "khartual", "railen", "ship"].iter().enumerate() {
-        let mut f = Face::new(Choice { skin: (*skin).into(), theme: String::new(), count: [-1, 0, 3][i % 3], pages: vec!["SHIP".into(); 3] });
+        let mut f = Face::new(prefs(skin, [-1, 0, 3][i % 3], "SHIP"));
         for (w, h) in [(1280, 720), (240, 240), (600, 1024)] {
             f.resize(w, h, 1.0 + (i % 2) as f32 / 2.0);
             f.update(state(i));

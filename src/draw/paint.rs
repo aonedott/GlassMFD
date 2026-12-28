@@ -639,7 +639,7 @@ impl Doc {
                 to.path(&p.path, dx, dy, clip, if p.even_odd { FillRule::EvenOdd } else { FillRule::Winding }, ready(c, 1.));
             }
             if let Some((c, s)) = &p.stroke
-                && let Some(line) = p.path.stroke(s, 1.)
+                && let Some(line) = s.dash.as_ref().and_then(|d| p.path.dash(d, 1.)).as_ref().unwrap_or(&p.path).stroke(s, 1.)
             {
                 to.path(&line, dx, dy, clip, FillRule::Winding, ready(*c, 1.));
             }

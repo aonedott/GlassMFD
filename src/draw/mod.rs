@@ -311,6 +311,24 @@ impl Doc {
         new
     }
 
+    pub fn remove(&mut self, n: usize) {
+        self.leave(n);
+        self.drop(n);
+    }
+    fn leave(&mut self, n: usize) {
+        if let Some(up) = self.nodes[n].up.take() {
+            self.nodes[up].kids.retain(|k| *k != n);
+            self.restyle.push((up, true));
+        }
+    }
+    /// Puts an element at the end of another one.
+    pub fn move_to(&mut self, n: usize, up: usize) {
+        self.leave(n);
+        self.nodes[n].up = Some(up);
+        self.nodes[up].kids.push(n);
+        self.restyle.push((up, true));
+    }
+
     /// Puts new contents in an element, but touches only the texts and attributes that differ.
     pub fn swap(&mut self, n: usize, html: &str) {
         self.blend(n, read(html));

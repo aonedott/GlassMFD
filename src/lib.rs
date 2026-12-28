@@ -35,5 +35,6 @@ pub mod spotter;
 pub mod ui;
 #[cfg(windows)]
 pub mod web;
+pub mod when;
 #[cfg(windows)]
 pub mod window;
