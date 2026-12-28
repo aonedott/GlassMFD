@@ -86,7 +86,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | CREW Crew seat | Seat, role, operator modes, remote turrets | |
 | CHAR Character | Vitals, balance, tracked contract, mobiGlas | |
 | PERF Performance | Frame rate, video memory, server, connection (needs **Game Telemetry Debug Info** set to Yes in the game) | |
-| LOG Trip log | Distance, quantum trips, money in and out, arrivals | |
+| LOG Trip log | This trip and past ones: profit, money per hour, payments, time played, distance, ships; totals for 7 days, 30 days or all, see [Trip history](#trip-history) | What a payment was for |
 | ALL All actions | Every action the game offers right now | |
 
 Main power off, opening or unlocking doors, and jettisoning cargo need a press and hold.
@@ -150,6 +150,19 @@ There is no promise how Cloud Imperium Games treats them, so using them is your 
 Planets and moons spin, so after `/showlocation` the spot on the ground can be out by a few kilometers. A screen reading doesn't have that problem, and corrects it for that planet until you quit the hub.
 The map is from Alpha 5.0 (build in `src/map.json`), and a patch can move things. `tools/planets.py` draws the terrain maps in `src/planets`. Its data comes from StarOrg Lab and StarOrg Codex, under the MIT license: see [THIRD-PARTY.md](THIRD-PARTY.md).
 
+## Trip history
+
+The hub logs each trip while you play, also when no page is open, and shows it on the LOG page. **Trip history** on the waiting screen opens it without the game.
+
+- A trip starts when you spawn and ends once you have been out of the game for half an hour. Menus, loading screens and Arena Commander don't count as time played.
+- Profit is what your balance gained minus what it lost while the hub was watching. Money that came or went while the hub or the game was closed isn't counted.
+- Tap a payment to leave it out, such as a new ship or a gift, so that the profit and money per hour stay meaningful.
+- The game doesn't say what a payment was for. When the contract you track ends within 15 seconds of a payment, the log calls it the likely source.
+
+**Your data:** each trip is a small readable file in the `history` folder beside the hub, holding times, payments, ships, places, distance and deaths, but not your name. It is kept until you delete it.
+Your paired devices can look at it and leave payments out; nothing is sent anywhere else. In the hub's settings, turn off **Keep a trip history** or delete all trips. One trip can be deleted from its own page on the gaming PC.
+The demo uses made-up trips and never touches yours.
+
 ## Mining
 
 The page has a mode for each kind of mining. **Auto** follows you: hand on foot, vehicle in a ground vehicle such as the ROC, ship otherwise. Tap a mode to stay on it.
@@ -180,4 +193,4 @@ from the .proto files at https://github.com/cig-oss/starcitizen-sdk.
 
 `settings.json` (hub) and `companion.json` (companion) sit next to the programs. The passphrase, certificate key and
 companion token in them are encrypted for your Windows account, so pair again after moving to another PC.
-They hold your private data, so `.gitignore` keeps them out of the repository. Don't share them.
+They hold your private data, so `.gitignore` keeps them and the `history` folder out of the repository. Don't share them.
