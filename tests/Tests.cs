@@ -300,7 +300,8 @@ static class Tests
             Check("closed to the network until a device is added", st == 0);
             Check("the place guide is served", Http("GET", pc + "/guide.json", null, null, out st).Contains("\"RR_MIC_LEO\"") && st == 200);
             Check("planet maps are served, and nothing beside them", Http("GET", pc + "/planets/index.json", null, null, out st).Contains("Stanton2b") && st == 200 && Http("GET", pc + "/planets/Stanton2b.webp", null, null, out st).Length > 1000 && Http("GET", pc + "/planets/../settings.json", null, null, out st).IndexOf("passphrase") < 0 && st != 200);
-            Check("lettering and its license are served", Http("GET", pc + "/fonts/vt323-400.woff2", null, null, out st).StartsWith("wOF2") && st == 200 && Http("GET", pc + "/fonts/OFL.txt", null, null, out st).Contains("SIL OPEN FONT LICENSE") && st == 200);
+            Check("lettering is served", Http("GET", pc + "/fonts/vt323-400.woff2", null, null, out st).StartsWith("wOF2", StringComparison.Ordinal) && st == 200);
+            Check("and its license", Http("GET", pc + "/fonts/OFL.txt", null, null, out st).Contains("SIL OPEN FONT LICENSE") && st == 200);
             Check("warnings are served", Http("GET", pc + "/warnings.js", null, null, out st).Contains("'Missile warning'") && st == 200);
             Check("ship outlines are served", Http("GET", pc + "/ships.js", null, null, out st).Contains("anvl_hornet_f7c_mk2") && st == 200);
             Check("mining rocks are served", Http("GET", pc + "/mining.js", null, null, out st).Contains("Quantainium") && st == 200);

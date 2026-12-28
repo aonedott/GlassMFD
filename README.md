@@ -110,7 +110,7 @@ Eject, emergency exit and self-destruct are deliberately left out.
 
 Pick one under **Style** in Settings. It shows at once, and each device keeps its own.
 
-Ships don't share one kind of screen in the game, so there is a style per ship: 28 of them, from every maker with a flyable ship, grouped by maker in the list. Each was redrawn from in-game pictures (Alpha 3.24 to 5.0) of that ship's screens: their outline and frame, where the warning lamps sit, the title bar, the colors and the kind of lettering. The drawings are our own and use no game artwork or logos.
+Ships don't share one kind of screen in the game, so there is a style per ship: 28 of them from 15 makers, grouped by maker in the list. Each was redrawn from in-game pictures (Alpha 3.24 to 5.0) of that ship's screens: their outline and frame, where the warning lamps sit, the title bar, the colors and the kind of lettering. The drawings are our own and use no game artwork or logos.
 
 - **F7 Hornet Mk II** is the default.
 - The **Drake** ships have slightly pixelated text and numbers, like an old tube screen.
