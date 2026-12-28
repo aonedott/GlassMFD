@@ -81,7 +81,7 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 | FLT Flight | Speed, heading, altitude, fuel; gear, VTOL, lights, SCM/NAV | |
 | QTM Quantum | Spool, calibration, destination, time left | Setting a route |
 | MAP Star map | Where you are among the planets, moons, stations and places of Stanton, Pyro and Nyx, in 3D with real terrain, and distances | Your coordinates, so see [Star map](#star-map) |
-| MINE Mining | Mining mode, laser type, modules, jettison | Laser power, rock and cargo readings |
+| MINE Mining | Ship, vehicle and hand mining, each with its own buttons, the rocks found where you are, and a scan signature lookup: see [Mining](#mining) | Laser power, rock and cargo readings; any control of the multi-tool |
 | SALV Salvage | Salvage mode, heads, modifiers, beam spacing | Beam output and cargo readings |
 | CREW Crew seat | Seat, role, operator modes, remote turrets | |
 | CHAR Character | Vitals, balance, tracked contract, mobiGlas | |
@@ -93,12 +93,20 @@ The first ten are the MFD views the game itself has as of Alpha 5.0. They are re
 Main power off, opening or unlocking doors, and jettisoning cargo need a press and hold.
 Eject, emergency exit and self-destruct are deliberately left out.
 
-The default style is modelled on the F7 Hornet Mk II's in-game screens as of Alpha 4.7: warning lamps above each
-display, page keys on the bezel, arrows either side of the page title. Pick **Plain** in Settings for the simpler one.
+## Styles
+
+Pick one under **Style** in Settings. It shows at once, and each device keeps its own.
+
+- **Anvil, F7 Hornet Mk II** is the default, modelled on that ship's in-game screens as of Alpha 4.7: warning lamps above each display, page keys on the bezel, arrows either side of the page title.
+- **Aegis, Argo, Crusader, Drake, Esperia and Vanduul, MISC and Mirai, Origin, RSI, Xi'an and Banu** keep that layout with their own colors and shapes. They are our own drawings after each maker's cockpits, not copies of the game's screens, and use no game artwork or logos.
+- **Plain** is the simplest.
+- **Match the ship I fly** changes the style when you board a ship from another maker. Smaller makers use the closest style: Tumbril uses Anvil's, Greycat uses Argo's, Consolidated Outland uses MISC's and Kruger uses RSI's. On foot, or in a ship it doesn't know, the last style stays.
+
+**Color** replaces a style's main color. **Automatic** gives it back.
 
 ## Warnings
 
-When something needs you, a bar covers the ship's name, or the page name when one MFD fills the window. Red means danger and flashes, along with the edge of the screen. Yellow means take care.
+When something needs you, a bar covers the ship's name, or the page name when one MFD fills the window. Serious ones are red in most styles and keep flashing, along with the edge of the screen. The rest are yellow in most styles and flash only at first.
 Tap the bar to silence it on every connected screen. What is still wrong stays as a small sign with a number; tap that to see the list.
 
 - **Combat:** missile, shields low or down, one shield side down, hull damage, taking hits, decoys or noise running out.
@@ -159,6 +167,21 @@ There is no promise how Cloud Imperium Games treats them, so using them is your 
 
 Planets and moons spin, so after `/showlocation` the spot on the ground can be out by a few kilometers. A screen reading doesn't have that problem, and corrects it for that planet until you quit the hub.
 The map is from Alpha 5.0 (build in `src/map.json`), and a patch can move things. `tools/planets.py` draws the terrain maps in `src/planets`. Its data comes from StarOrg Lab and StarOrg Codex, under the MIT license: see [THIRD-PARTY.md](THIRD-PARTY.md).
+
+## Mining
+
+The page has a mode for each kind of mining. **Auto** follows you: hand on foot, vehicle in a ground vehicle such as the ROC, ship otherwise. Tap a mode to stay on it.
+
+- **Ship:** mining and scanning mode, fracture or extract, the three modules and the permanent one, ping, scan, lights, gear, and jettison (press and hold).
+- **Vehicle:** the same without modules, gear and jettison.
+- **Hand:** health, oxygen, temperature, air, gravity and radiation, with flashlight, helmet, visor and inventory buttons.
+
+**Here** lists the rocks the game's files have for the planet, moon or belt you're at, most common first. Choose another place, or tap a rock to see everywhere it is found. The files put Lagrange points
+and some asteroid fields in groups without saying which is which, so the page can't tell which group you are in there.
+
+**Scan signature** turns the number a scan shows into the rock it can be. That a group of rocks shows the sum is how players know the scanner to behave; it isn't in the files.
+
+After a game patch, refresh `src/mining.js` with `tools/mining.py`. Its data comes from StarOrg Lab: see [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Ship outlines
 

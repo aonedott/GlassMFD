@@ -247,7 +247,7 @@ function open() {
   };
   dialog.innerHTML = `<div class="stack"><h1>Warnings</h1>
 <label class="check"><input type="checkbox" data-set="on"${set.on ? ' checked' : ''}><span>Show warnings on this device<br><small>They only tell you. They never press anything in the game.</small></span></label>
-<label class="check"><input type="checkbox" data-set="edge"${set.edge ? ' checked' : ''}><span>Flash the edge of the screen for red ones</span></label>
+<label class="check"><input type="checkbox" data-set="edge"${set.edge ? ' checked' : ''}><span>Flash the edge of the screen for serious ones</span></label>
 <label>Sound on this device<select data-set="sound">${Object.entries(SOUNDS).map(([v, t]) => `<option value="${v}"${v === set.sound ? ' selected' : ''}>${t}</option>`).join('')}</select><small data-hint></small></label>
 <label>Volume<input type="range" data-set="volume" min="0.1" max="1" step="0.05" value="${set.volume}"></label>
 ${GROUPS.map(g => `<div><h2>${g}</h2>${RULES.filter(r => r.group === g).map(row).join('')}</div>`).join('')}
@@ -256,7 +256,7 @@ ${GROUPS.map(g => `<div><h2>${g}</h2>${RULES.filter(r => r.group === g).map(row)
 }
 function hint() {
   const on = settings().sound, h = dialog.querySelector('[data-hint]'); if (!h) return;
-  h.textContent = on === 'voice' && !voice() ? 'This device has no English voice of its own, so you only hear the tones.' : on === 'off' ? 'Turn it on where you want to hear it. Each device has its own setting.' : 'Red warnings repeat until you tap the bar, for up to 20 seconds.';
+  h.textContent = on === 'voice' && !voice() ? 'This device has no English voice of its own, so you only hear the tones.' : on === 'off' ? 'Turn it on where you want to hear it. Each device has its own setting.' : 'Serious warnings repeat until you tap the bar, for up to 20 seconds.';
 }
 function changed(e) {
   const t = e.target, set = settings(), { rule, at, set: name } = t.dataset;
