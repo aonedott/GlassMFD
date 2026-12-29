@@ -514,22 +514,22 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
   <h1>Settings</h1>
   <div id="pcOnly" style="display:grid;gap:18px">
     <label>Game Telemetry Passphrase<input type="password" id="pass" autocomplete="off"><small id="passHint"></small></label>
-    <label class="check"><input type="checkbox" id="demo"><span>Demo mode<br><small>Flies a pretend ship so you can try every page without the game.</small></span></label>
+    <label class="check"><input type="checkbox" id="demo"><span>Demo mode<br><small>Uses a fake ship so you can try every page without the game.</small></span></label>
     <label class="check"><input type="checkbox" id="lan"><span>Allow other devices on my network<br><small>Only devices you pair can connect.</small></span></label>
-    <label class="check"><input type="checkbox" id="powerKeys"><span>Power priority keys<br><small>Lets the Power page press F5 to F8 in the game, the default power keys. Works only while the game is the active window.</small></span></label>
-    <label class="check"><input type="checkbox" id="locate"><span>Location button<br><small>One tap on the Star map types /showlocation into the game's chat and reads the coordinates the game copies. That replaces what you last copied. Not part of the game's official app support, so using it is your choice.</small></span></label>
-    <label class="check"><input type="checkbox" id="readScreen"><span>Read my position from the screen<br><small>Reads the text of the game's r_DisplayInfo 2 view, top right, every two seconds. Pictures are never saved or sent. Needs borderless window mode. Also not official.</small></span></label>
+    <label class="check"><input type="checkbox" id="powerKeys"><span>Power priority keys<br><small>Lets the Power page press F5 to F8, the game's default power keys. Only works while the game is the active window.</small></span></label>
+    <label class="check"><input type="checkbox" id="locate"><span>Location button<br><small>Adds a button to the Star map that types /showlocation into the game's chat and reads the coordinates the game copies. This replaces whatever you had copied. It isn't an official app feature, so using it is up to you.</small></span></label>
+    <label class="check"><input type="checkbox" id="readScreen"><span>Read my position from the screen<br><small>Reads the r_DisplayInfo 2 text in the top right of the game every two seconds. Pictures are never saved or sent. Needs borderless window mode. This isn't official either.</small></span></label>
     <div id="picBox" class="stack"><h2>Planet pictures</h2><p class="hint" id="picText" role="status"></p><p class="hint" id="picWhere"><a href="https://github.com/aonedott/GlassMFD#planet-pictures" target="_blank" rel="noopener">Where to find them</a></p>
       <div class="acts"><button class="act" type="button" id="picAdd">Add pictures or a zip</button><button class="act" type="button" id="picClear">Remove them</button></div><input type="file" id="picFile" multiple accept=".zip,.png,.jpg,.jpeg,.webp" hidden></div>
-    <label class="check"><input type="checkbox" id="keepTrips"><span>Keep a trip history<br><small>Saves the time, money, ships and places of each trip in the history folder beside the hub. It stays on this PC, and your paired devices can look at it.</small></span></label>
+    <label class="check"><input type="checkbox" id="keepTrips"><span>Keep a trip history<br><small>Saves the time, money, ships and places of each trip in the history folder next to the hub. The files stay on this PC, but your paired devices can view them.</small></span></label>
     <button class="act" type="button" id="forget">Delete all trips</button>
-    <div id="newBox" class="stack"><label class="check"><input type="checkbox" id="keepNew"><span>Keep Glasspit up to date<br><small>Looks for a new version on GitHub a few times a day and installs it by itself, but never while Star Citizen is running. Companions follow. Your settings and trips stay.</small></span></label>
+    <div id="newBox" class="stack"><label class="check"><input type="checkbox" id="keepNew"><span>Keep Glasspit up to date<br><small>Checks GitHub for a new version a few times a day and installs it when Star Citizen isn't running. Companions update too. Your settings and trips are kept.</small></span></label>
       <p class="hint" id="newText" role="status"></p><button class="act" type="button" id="newAsk">Update now</button></div>
     <div><h2>Paired devices</h2><div id="devices"></div></div>
     <button class="act" type="button" id="addOpen">Add a device</button>
   </div>
   <label id="countBox">Screens on this device<select id="count"><option value="0">Automatic</option><option value="-1">One MFD filling the window</option><option>1</option><option>2</option><option>3</option></select></label>
-  <label>Style<select id="skin"><option value="ship">Match the ship I fly</option></select><small>Redrawn from pictures of each ship's screens. A ship we have no picture of uses the closest one from its maker.</small></label>
+  <label>Style<select id="skin"><option value="ship">Match the ship I fly</option></select><small>Based on screenshots of each ship's screens. A ship without its own style uses the closest one from the same maker.</small></label>
   <label>Color<select id="theme"><option value="">Automatic</option></select></label>
   <button class="act" type="button" id="ownOpen">Your own pages</button>
   <button class="act" type="button" id="warnOpen">Warnings and sounds</button>
@@ -551,7 +551,7 @@ label.check input{width:24px;height:24px;accent-color:var(--accent)}
     <p><b>Windows device:</b> run Glasspit Companion there and enter this code.</p>
     <p id="code"></p>
     <p class="hint">Any other browser: open <span id="url"></span> and enter the code.</p>
-    <p class="hint">Use this only on a home network you trust. The companion app is encrypted. The browser link isn't, unless you open it with https:// and accept the certificate warning.</p>
+    <p class="hint">Only use this on a home network you trust. The companion app is encrypted, but a browser isn't unless you open the address with https:// and accept the certificate warning.</p>
   </div>
   <p id="addStatus" role="status"></p>
   <div class="acts"><button class="act main" id="addDone">Done</button><button class="act" id="addNew">New code</button></div>
@@ -1141,13 +1141,13 @@ function mountLog(m, first = 'now') {
     let a = '', b = '', c = '', t = '';
     if (!l) a = S.link ? empty('Glasspit Hub on the gaming PC is an older version. Update it to see your trips.') : empty('Loading');
     else if (view === 'now') {
-      if (!now) a = empty('A trip starts once you spawn. Payments, arrivals and quantum trips then show up here by themselves.');
+      if (!now) a = empty('A trip starts when you spawn. Payments, arrivals and quantum trips will show up here.');
       else { const net = S.link.status === 'live' && S.game?.debug, f = fullTrip(now, tick); a = figures(now, { Ping: net?.network?.ping_ms ? num(net.network.ping_ms) + ' ms' : null, 'Server rate': net?.server?.fps ? num(net.server.fps) + ' fps' : null }) + (S.link.status === 'live' ? contractNow() : ''); c = f ? entries(f) : '' }
       t = note_;
     } else {
       const trips = pastTrips(tick), one = trips?.find(t => t.id === view);
       if (!trips) a = empty('Loading');
-      else if (view === 'past' || view !== 'sums' && !one) { a = trips.length ? '' : empty('Finished trips are kept here. A trip ends once you have been out of the game for half an hour.'); c = trips.length ? '<div>' + trips.slice(0, shown).map(tripRow).join('') + '</div>' + more(trips.length) : ''; t = note_ }
+      else if (view === 'past' || view !== 'sums' && !one) { a = trips.length ? '' : empty('Finished trips show up here. A trip ends after you\u2019ve been out of the game for half an hour.'); c = trips.length ? '<div>' + trips.slice(0, shown).map(tripRow).join('') + '</div>' + more(trips.length) : ''; t = note_ }
       else if (one) {
         const f = fullTrip(one, tick), ships = Object.entries(one.ships).sort((a, b) => b[1] - a[1]).filter(s => s[1] >= 60);
         a = `<button class="act" data-view="past">Back to past trips</button><h2 class="date">${day(one.start, { year: 'numeric' })}, ${hour(one.start)} to ${hour(one.end)}</h2>` + figures(one) + (ships.length ? '<div class="rows">' + rows(ships.map(([n, s]) => [n, span(s)])) + '</div>' : '');
@@ -1392,7 +1392,7 @@ function mapStatus(p) {
   const here = p.place || p.system, off = 'could be off by ' + dist(p.error);
   if (p.how === 'exact') return ['Exact', `Read ${since(p.read_age)} ago from ${p.read_by === 'screen' ? 'the screen' : '/showlocation'}, within ${dist(p.error)}`];
   if (p.how === 'estimate') return ['Estimate', off[0].toUpperCase() + off.slice(1) + (p.read_age == null ? '' : `, last read ${since(p.read_age)} ago`)];
-  if (p.how === 'jump') return ['Estimate', 'In a quantum jump, placed by the distance left'];
+  if (p.how === 'jump') return ['Estimate', 'In a quantum jump, based on the distance left'];
   if (p.how === 'place') return ['Estimate', `The game says you're at ${here}`];
   return ['Area only', `The game says ${here}. Your exact spot isn't known.`];
 }
@@ -1446,7 +1446,7 @@ function mountGuide(about, find, { data, pick, from }) {
       (f.safe ? row('Armistice zone', 'Weapons are off') : '') + (f.jam ? row('Quantum jammer', 'Yes') : '') + (t.body && t.kind !== 'station' ? row('Coordinates', coords(t)) : '') + (day == null ? '' : row('Light right now', day ? 'Day' : 'Night')) + '</div>' +
       (shops.length ? `<h2>Shops</h2><div>${shops.map(([n, when, l], i) => fold('s' + i, n, num(l.length / 3) + (l.length === 3 ? ' item' : ' items'), () => goods(l, 's' + i) + `<p class="hint">Last report ${when}</p>`)).join('')}</div>` : small ? '' : '<p class="hint">No shops are listed here.</p>');
   }
-  const source = () => `<p class="hint">From the files of Alpha ${esc(G.build.split('.').slice(0, 2).join('.'))}. Shops and prices were reported by players to UEX, as of ${G.prices}, and can differ in the game.</p>`;
+  const source = () => `<p class="hint">From the files of Alpha ${esc(G.build.split('.').slice(0, 2).join('.'))}. Shops and prices were reported by players to UEX as of ${G.prices} and may have changed.</p>`;
   function draw() {
     if (!G) return; drawn = Date.now(); const t = now, html = !t || !find.hidden ? '' : (titled ? `<h2>${t.kind === 'star' ? esc(t.name) + ' system' : esc(t.name)}</h2>` : '') + (t.grid ? bodyHtml(t) : placeHtml(t)) + source();
     if (html !== last) about.innerHTML = last = html;
@@ -1848,7 +1848,7 @@ function mountMap(m) {
 
 /* ---------- mining: one page, with a mode for each kind ---------- */
 // The game sends no laser, rock or cargo readings, so each mode has its buttons, what the game does send, and the rocks the game's files list for a place.
-const LASER_HINT = "Laser power, the rock's readings and your cargo aren't sent to other apps. Watch those in the game.";
+const LASER_HINT = "The game doesn't share laser power, rock readings or cargo, so check those in the game.";
 const MINING = [
   { name: 'Ship', keys: () => [mode_('Mining mode', 'v_set_mining_mode', 7), go('Fracture / extract', 'v_toggle_mining_laser_type'), go('Module 1', 'v_mining_use_consumable1'), go('Module 2', 'v_mining_use_consumable2'), go('Module 3', 'v_mining_use_consumable3'), go('Permanent module', 'v_mining_use_permanent_modifier'), mode_('Scanning mode', 'v_set_scan_mode', 6), PING, go('Scan', 'v_scanning_trigger_scan', { hold: true }), go('Narrow focus', 'v_inc_scan_focus_level'), go('Widen focus', 'v_dec_scan_focus_level'), LIGHTS, GEAR, go('Jettison volatile', 'v_jettison_volatile_cargo')],
     read: () => seatRows() + missing(LASER_HINT) },
@@ -1857,7 +1857,7 @@ const MINING = [
   { name: 'Hand', keys: () => [go('Flashlight', 'toggle_flashlight'), go('Helmet', 'toggleEquipHelmet'), go('Wipe visor', 'visor_wipe'), go('Inventory', 'pc_pit_inventory'), go('mobiGlas', 'mobiglas'), go('Star map', 'v_starmap')],
     read: () => { const a = S.actor, v = a?.vitals || {}, e = a?.environment; return !a ? '<p class="empty">Your readings show here once you spawn.</p>' : bar('Health', ratio(v.health)) + bar('Oxygen', ratio(v.oxygen)) + pairs({ Outside: e ? num(e.external_temperature) + ' °C' : null, Air: e ? e.breathable_atmosphere ? 'Breathable' : 'Not safe' : null, Gravity: v.gravity == null ? null : num(v.gravity, 2) + ' g', Radiation: e ? num(e.ambient_radiation_rate, 2) : null }) + missing("The game doesn't let other apps use the multi-tool or read the rock, so mine with your own controls.") } },
   { name: 'Salvage', keys: () => [mode_('Salvage mode', 'v_set_salvage_mode', 11), go('All heads', 'v_salvage_focus_all_heads'), go('Left head', 'v_salvage_focus_left'), go('Right head', 'v_salvage_focus_right'), go('Fracture', 'v_salvage_focus_fracture'), go('Disintegrate', 'v_salvage_focus_disintegrate'), go('Change modifier', 'v_salvage_cycle_modifiers_focused'), go('Beams closer', 'v_salvage_decrease_beam_spacing'), go('Beams wider', 'v_salvage_increase_beam_spacing'), go('Turn beams', 'v_salvage_toggle_beam_spacing_axis'), go('Gimbal mode', 'v_salvage_toggle_gimbal_mode'), go('Center gimbal', 'v_salvage_reset_gimbal')],
-    read: () => seatRows(11) + missing("Beam output, hull left and cargo aren't sent to other apps. Watch those in the game and use the buttons here.") }
+    read: () => seatRows(11) + missing("The game doesn't share beam output, hull left or cargo, so check those in the game.") }
 ];
 const SALVAGE = 3; // its place in MINING
 const seatRows = (mode = 7) => '<div class="rows">' + rows([['Vehicle', V() ? V().name || V().class_name : 'None'], ['Operator mode', MODES[S.actor?.state?.operator_mode || 0], S.actor?.state?.operator_mode === mode]]) + '</div>';
@@ -1902,7 +1902,7 @@ function mountMining(m) {
 
   function signature() {
     const n = +digits, text = digits ? num(n) : 'Type the number'; if (shown.textContent !== text) shown.textContent = text;
-    if (n < 1000) return put(found, '<p class="hint">Type the number your scan shows over a rock to see which rock it can be. A group of the same rock shows the sum.</p>');
+    if (n < 1000) return put(found, '<p class="hint">Type the number your scan shows to see which rock it could be. A cluster of the same rock shows the total.</p>');
     const here = rocksHere(), r = readSignature(n, mode, here);
     put(found, (r.exact ? '' : `<p class="hint">No rock adds up to ${num(n)}. The closest:</p>`) + r.list.slice(0, 6).map(k => still(k.name + (k.count > 1 ? ' × ' + k.count : ''), r.exact ? '' : num(k.count * k.sig), k.here ? 'Found here' : here ? 'Not listed here' : '', k.here)).join('') + (r.list.length > 6 ? `<p class="hint">${r.list.length - 6} more are possible.</p>` : ''));
   }
@@ -1919,7 +1919,7 @@ function mountMining(m) {
       return put(list, fits.map(p => line(p[1], p === here ? 'You are here' : '', p[2] || 'Several systems')).join(''), fits.map(p => top(p === here ? null : [p])));
     }
     other.textContent = 'Choose a place'; other.onclick = top('places'); hint.hidden = false;
-    if (!place) { title.textContent = 'What to mine'; hint.textContent = "No rocks are listed for where you are now. Choose a place to see its rocks."; return put(list, '') }
+    if (!place) { title.textContent = 'What to mine'; hint.textContent = "No rocks are listed for this location. Choose a place to see what's there."; return put(list, '') }
     const l = mine(place);
     title.textContent = (place === here ? 'Here: ' : '') + place[1];
     hint.textContent = l.length ? (place[0] === 'Nyx1' ? `From the game's Alpha ${GAME} files, which don't say how common each one is here.` : `From the game's Alpha ${GAME} files, most common first.`) + ' Tap a rock to see where else it is found.' : `No rocks for ${['ship', 'vehicle', 'hand'][mode]} mining are listed here.`;
@@ -2269,7 +2269,7 @@ function gate(lost) {
   if (!show) return;
   warnings.clear();
   $('gateTitle').textContent = { setup: 'Connect to Star Citizen', denied: 'Passphrase refused', offline: 'Waiting for Star Citizen', lost: 'Lost contact with the PC' }[l.status] || 'Connecting';
-  $('gateText').textContent = lost ? 'Check that Glasspit Hub is still running and both devices are on the same network. This page reconnects by itself.' : l.message || '';
+  $('gateText').textContent = lost ? 'Check that Glasspit Hub is still running and both devices are on the same network. This page will reconnect when it can.' : l.message || '';
   $('gateSteps').hidden = lost || !['setup', 'denied', 'offline'].includes(l.status);
   $('gateActs').hidden = lost; $('gatePass').hidden = $('gateDemo').hidden = role !== 'pc'; $('gateTrips').hidden = !S.log?.count && !S.log?.now;
 }
@@ -2416,7 +2416,7 @@ $('newAsk').onclick = () => {
 $('picAdd').hidden = $('picWhere').hidden = !!panel;
 function pictureText(t) {
   const n = Object.keys(own).filter(k => !k.endsWith('-small')).length; $('picClear').hidden = !n;
-  $('picText').textContent = t || (n ? `The globes use ${n} of your own pictures.` : 'The globes show our own terrain maps. Have flat maps of the planets? Add them here to use them instead. They stay on this PC and your paired devices.')
+  $('picText').textContent = t || (n ? `The globes use ${n} of your own pictures.` : 'If you have flat maps of the planets, add them here to use them instead of the built-in ones. They stay on this PC and your paired devices.')
     + (panel ? ' To add some, right-click the Glasspit icon by the clock, choose Open in the browser and use the settings there.' : '');
 }
 $('picAdd').onclick = () => $('picFile').click();
@@ -2424,8 +2424,8 @@ $('picFile').onchange = async () => {
   const files = [...$('picFile').files]; $('picFile').value = ''; if (!files.length) return; $('picAdd').disabled = $('picClear').disabled = true;
   try {
     const { added, missed } = await addPictures(files, pictureText);
-    pictureText(!added ? 'No flat planet maps found there. They need the planet\u2019s name in the file name, and to be twice as wide as they are high.' : `Added ${added} ${added === 1 ? 'picture' : 'pictures'} and lined them up with the terrain.` + (missed.length ? ` Couldn't use the ones for ${missed.join(', ')}.` : '')); if (added) $('picClear').hidden = false;
-  } catch { pictureText("Couldn't read that. Try the pictures themselves instead of the zip.") }
+    pictureText(!added ? 'No planet maps found. The file name needs the planet\u2019s name, and the picture has to be twice as wide as it is high.' : `Added ${added} ${added === 1 ? 'picture' : 'pictures'} and lined them up with the terrain.` + (missed.length ? ` Couldn't use the ones for ${missed.join(', ')}.` : '')); if (added) $('picClear').hidden = false;
+  } catch { pictureText("Couldn't read that zip. Try adding the pictures one by one instead.") }
   $('picAdd').disabled = $('picClear').disabled = false;
 };
 $('picClear').onclick = () => api('nopictures', {}).then(() => { own = {}; pictureText() }).catch(() => note("Couldn't remove them."));

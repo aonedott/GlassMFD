@@ -65,21 +65,21 @@ footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid #ffffff1f} foote
   <div class="hero">
     <h1>Star Citizen MFDs on any screen you own</h1>
     <div>
-      <p>Touch panels for a spare monitor, tablet or phone, fed live by the game's official Telemetry API.</p>
+      <p>Put your ship's MFDs on a spare monitor, a tablet or your phone. It uses the game's official Telemetry API and it's free.</p>
       <div class="acts"><a class="btn main" href="https://github.com/aonedott/GlassMFD/releases/latest/download/GlasspitHub.exe">Download for Windows</a><a class="btn" href="#setup">Set it up</a><a class="btn" href="https://github.com/aonedott/GlassMFD">Source on GitHub</a></div>
     </div>
   </div>
 
   <div id="demo">
     <iframe id="ship" src="demo/" title="Working demo of the panels" allow="fullscreen; screen-wake-lock"></iframe>
-    <p>This is a pretend ship running in your browser. Real flight data needs the hub on your gaming PC. <a href="demo/">Open the demo full size</a></p>
+    <p>This is a demo ship running in your browser. To see your own ship, run the hub on your gaming PC. <a href="demo/">Open the demo full size</a></p>
   </div>
 
   <section id="screens">
-    <h2>Pages that fill the screen</h2>
+    <h2>The pages</h2>
     <div class="tiles" id="tiles"></div>
-    <p class="more">Everything the game shares from its own ten MFD screens is in here, next to a <a href="demo/?single=MAP">3D star map with your position</a>, <a href="demo/?single=WARN">warnings with sound</a>, a <a href="demo/?single=LOG">trip history with money per hour</a> and a list of every action the game offers.</p>
-    <p>28 styles redrawn from the screens of real ships in the game, from the Aurora to the Railen, which can follow the ship you fly. Try them in the demo's settings.</p>
+    <p class="more">These cover the game's own ten MFD screens, as far as it shares the data. There's also a <a href="demo/?single=MAP">3D star map with your position</a>, <a href="demo/?single=WARN">warnings with sound</a>, a <a href="demo/?single=LOG">trip history with money per hour</a> and a list of every action you can trigger.</p>
+    <p>There are 28 styles based on the screens of ships in the game, from the Aurora to the Railen. It can switch style when you change ship. You can try them in the demo's settings.</p>
   </section>
 
   <section id="own">
@@ -87,19 +87,19 @@ footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid #ffffff1f} foote
     <div class="build">
       <img src="img/own.webp" alt="A page being changed: speed, shields and buttons on a grid, each with a corner to resize it" width="960" height="720" loading="lazy">
       <div>
-        <p>Pick from about 60 readouts and every button the game offers, drag them into place and pull a corner to resize them. The page then shows up on all your devices.</p>
-        <p>Start blank, or from a cockpit, combat, landing, travel or mining page.</p>
-        <div class="acts"><button class="btn main" id="make">Make one in the demo</button><a class="btn" href="demo/?single=OWN1">See a finished one</a></div>
+        <p>Choose from about 60 readouts and every button the game offers, then drag and resize them how you like. Your page shows up on all your devices.</p>
+        <p>You can start with a blank page or from a cockpit, combat, landing, travel or mining layout.</p>
+        <div class="acts"><button class="btn main" id="make">Make one in the demo</button><a class="btn" href="demo/?single=OWN1">See an example</a></div>
       </div>
     </div>
   </section>
 
   <section>
-    <h2>Fits your setup</h2>
+    <h2>Use it how you want</h2>
     <div class="duo">
-      <div class="card"><h3>Several devices at once</h3><p>Pair a phone, a tablet and another PC. Each shows its own screens, and you can pick them from the gaming PC.</p></div>
-      <div class="card"><h3>One MFD per window</h3><p>Fill a window or a whole device with a single MFD. Switch pages with the arrows, a swipe, or the page list.</p></div>
-      <div class="card"><h3>Buttons that fly the ship</h3><p>Landing gear, lights, doors, flight modes and more. Eject and self-destruct are left out so a stray tap can't end your flight.</p></div>
+      <div class="card"><h3>Several devices at once</h3><p>Pair a phone, a tablet and another PC, and put different pages on each. You can change them all from the gaming PC.</p></div>
+      <div class="card"><h3>One MFD per window</h3><p>Open small windows with one MFD each, or fill a whole device with one. Swipe or use the arrows to change page.</p></div>
+      <div class="card"><h3>Working buttons</h3><p>Control landing gear, lights, doors, flight modes and more. Eject and self-destruct are left out so you can't hit them by accident.</p></div>
     </div>
   </section>
 
@@ -108,7 +108,7 @@ footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid #ffffff1f} foote
     <ol class="steps">
       <li>In Star Citizen Alpha 5.0 or newer, open Options, then Comms, FOIP, VR &amp; Head Tracking. Turn on <b>Game Telemetry</b> and <b>Game Telemetry Actions</b>, and copy the passphrase.</li>
       <li>Download <a href="https://github.com/aonedott/GlassMFD/releases/latest/download/GlasspitHub.exe">GlasspitHub.exe</a> to the gaming PC. It isn't code-signed, so Windows may warn about an unknown publisher.</li>
-      <li>Start it and paste the passphrase. There is nothing to install.</li>
+      <li>Run it and paste the passphrase. You don't have to install anything.</li>
       <li>Right-click its icon by the clock, choose <b>Add a device</b>, and scan the code with your phone or tablet. On another Windows device, use <a href="https://github.com/aonedott/GlassMFD/releases/latest/download/GlasspitCompanion.exe">GlasspitCompanion.exe</a>.</li>
     </ol>
   </section>
@@ -116,11 +116,11 @@ footer{margin-top:64px;padding:24px 0 40px;border-top:1px solid #ffffff1f} foote
   <section>
     <h2>What the game doesn't share</h2>
     <dl>
-      <div><dt>Target Status</dt><dd>No target data, so this screen only has hail and ping buttons.</dd></div>
+      <div><dt>Target Status</dt><dd>The game doesn't send target data, so there are only hail and ping buttons.</dd></div>
       <div><dt>Scanning and Comms</dt><dd>No scan results, radar contacts or calls.</dd></div>
-      <div><dt>Diagnostics</dt><dd>No health for single components, and no Repair All.</dd></div>
-      <div><dt>Your coordinates</dt><dd>The star map estimates between exact readings. The two optional ways to read your position are off until you turn them on, and aren't part of the official API.</dd></div>
-      <div><dt>Power and Weapon Config</dt><dd>You can move power, but the game doesn't send the levels, heat or ammo counts.</dd></div>
+      <div><dt>Diagnostics</dt><dd>You can't see the health of single components or use Repair All.</dd></div>
+      <div><dt>Your coordinates</dt><dd>The star map estimates where you are between exact readings. There are two optional ways to read your position. Both are off by default and aren't part of the official API.</dd></div>
+      <div><dt>Power and Weapon Config</dt><dd>You can move power, but you won't see the real levels, heat or ammo counts.</dd></div>
     </dl>
   </section>
   <footer><p>Unofficial fan project, not affiliated with or endorsed by Cloud Imperium Games. Star Citizen is a trademark of Cloud Imperium Rights LLC.</p></footer>

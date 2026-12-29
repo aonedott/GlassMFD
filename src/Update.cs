@@ -103,7 +103,7 @@ class Updater
         if (failed != null) note = Failure();
     }
 
-    string Failure() { return "Version " + failed + " didn't start properly, so this is still " + Now + ". Glasspit waits for the next one."; }
+    string Failure() { return "Version " + failed + " didn't start properly, so Glasspit went back to " + Now + ". It will try again with the next release."; }
     public bool Failed { get { return failed != null; } }
     public static bool GameRuns()
     {
@@ -124,7 +124,7 @@ class Updater
             lock (gate)
             {
                 if (busy) return "Looking for a new version.";
-                if (ready != null && (asked || On())) return "Version " + ready.Version + " is downloaded. It installs by itself " + (Playing() ? "after you close Star Citizen." : "in a moment, when nobody is pressing anything.");
+                if (ready != null && (asked || On())) return "Version " + ready.Version + " is downloaded. It will install " + (Playing() ? "after you close Star Citizen." : "in a moment, once nobody is using the panels.");
                 return note;
             }
         }
@@ -148,9 +148,9 @@ class Updater
         {
             wanted = want; string said; Release found = null; bool again = false;
             try { found = Look(want, now, out said); }
-            catch (UnauthorizedAccessException) { said = "Glasspit may not write to its own folder, so it can't update itself. Move it to a folder like Documents."; }
-            catch (WebException) { said = "GitHub can't be reached right now. It tries again by itself."; again = true; }
-            catch (Exception) { said = "The download didn't work. It tries again by itself."; again = true; }
+            catch (UnauthorizedAccessException) { said = "Glasspit can't update because it isn't allowed to write to its own folder. Move it somewhere like Documents."; }
+            catch (WebException) { said = "Can't reach GitHub right now. Glasspit will try again later."; again = true; }
+            catch (Exception) { said = "The download didn't work. Glasspit will try again later."; again = true; }
             lock (gate) { ready = found; note = said; busy = false; next = DateTime.UtcNow.AddMinutes(again ? 15 : 360); if (found == null) asked = false; }
             if (now) Say(Text);
         }
@@ -158,7 +158,7 @@ class Updater
         if (!now && DateTime.UtcNow.Ticks - Interlocked.Read(ref touched) < TimeSpan.FromSeconds(60).Ticks) return;
         if (!ready.Matches(New, Program)) { lock (gate) { ready = null; next = DateTime.MinValue; } return; }
         try { Install(); }
-        catch (Exception) { lock (gate) { ready = null; asked = false; note = "The new version couldn't be installed. It tries again by itself."; next = DateTime.UtcNow.AddMinutes(15); } }
+        catch (Exception) { lock (gate) { ready = null; asked = false; note = "Couldn't install the new version. Glasspit will try again later."; next = DateTime.UtcNow.AddMinutes(15); } }
     }
 
     string New { get { return Path.Combine(folder, Program + ".new"); } }
@@ -168,7 +168,7 @@ class Updater
     // Finds and downloads the version to go to. Null when there is nothing to install, and why.
     Release Look(string want, bool insist, out string said)
     {
-        if (want == "") { said = "It updates together with the hub, once it is connected."; return null; }
+        if (want == "") { said = "Updates together with the hub once it's connected."; return null; }
         var to = Release.Number(want);
         if (want != null && (to == null || to <= Current)) { said = to == Current ? "Same version as the hub." : "The hub runs an older version, " + want + ". Update it too."; return null; }
         var r = Release.Read(new JavaScriptSerializer().Deserialize<Map>(Encoding.UTF8.GetString(Fetch(api + (want == null ? "latest" : "tags/v" + to), 1 << 20))), Program, home);

@@ -358,7 +358,7 @@ class CompanionWindow : Form
         body.Controls.Add(auto);
         Say("To leave full screen, open settings in the top right corner of the panel.", 10.5f, Dim);
         Push("Pair with a different hub", false, delegate { Panel.CloseAll(); settings.Token = settings.Pin = ""; settings.Save(); Show(false); });
-        var fresh = new CheckBox { Text = "Update by itself together with the hub", AutoSize = true, Checked = settings.Update, Margin = new Padding(0, (int)(8 * Zoom), 0, (int)(4 * Zoom)) };
+        var fresh = new CheckBox { Text = "Update together with the hub", AutoSize = true, Checked = settings.Update, Margin = new Padding(0, (int)(8 * Zoom), 0, (int)(4 * Zoom)) };
         fresh.CheckedChanged += delegate { settings.Update = fresh.Checked; settings.Save(); };
         body.Controls.Add(fresh);
         var news = Say("Version " + Updater.Now, 10.5f, Dim);
