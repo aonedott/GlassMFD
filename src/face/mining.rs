@@ -6,7 +6,7 @@ use super::{Face, shared};
 use crate::draw::esc;
 use serde_json::Value;
 
-const LASER: &str = "Laser power, the rock's readings and your cargo aren't sent to other apps. Watch those in the game.";
+const LASER: &str = "The game doesn't share laser power, rock readings or cargo, so check those in the game.";
 const NAMES: [&str; 4] = ["Ship", "Vehicle", "Hand", "Salvage"];
 const SALVAGE: usize = 3;
 const PAD: [&str; 12] = ["1", "2", "3", "4", "5", "⌫", "6", "7", "8", "9", "0", "C"];
@@ -111,7 +111,7 @@ pub(super) fn reading(s: &Value, mode: usize) -> String {
                 ])
                 + &hint("The game doesn't let other apps use the multi-tool or read the rock, so mine with your own controls.")
         }
-        _ => seat_rows(s, 11) + &hint("Beam output, hull left and cargo aren't sent to other apps. Watch those in the game and use the buttons here."),
+        _ => seat_rows(s, 11) + &hint("The game doesn't share beam output, hull left or cargo, so check those in the game."),
     }
 }
 
@@ -194,7 +194,7 @@ impl Mining {
         let n = self.digits.parse::<i64>().unwrap_or(0);
         let tell = |n: i64| num(n as f64, 0);
         let out = if n < 1000 {
-            hint("Type the number your scan shows over a rock to see which rock it can be. A group of the same rock shows the sum.")
+            hint("Type the number your scan shows to see which rock it could be. A cluster of the same rock shows the total.")
         } else {
             let (exact, all) = signature(n, self.mode, here, rocks);
             let rows: String = all.iter().take(6).map(|k| {
@@ -235,7 +235,7 @@ impl Mining {
             let tip = fits.iter().any(|&p| word(&r.places[p][1]).contains("group")).then(|| "The game's files don't say which Lagrange point or asteroid field is in which group.".to_string());
             return all(rock.map_or("Choose a place".into(), |n| format!("{n} rocks")), "Back", if rock.is_some() { see(place) } else { "here".into() }, tip, rows.collect());
         }
-        let Some(at) = place else { return all("What to mine".into(), "Choose a place", "places".into(), Some("No rocks are listed for where you are now. Choose a place to see its rocks.".into()), String::new()) };
+        let Some(at) = place else { return all("What to mine".into(), "Choose a place", "places".into(), Some("No rocks are listed for this location. Choose a place to see what's there.".into()), String::new()) };
         let p = &r.places[at];
         let rows: String = of(p, self.mode).map(|x| {
             let with: Vec<&str> = list(&x[3]).iter().skip(1).map(|o| word(&o[0])).collect();

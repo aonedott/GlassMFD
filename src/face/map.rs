@@ -1333,7 +1333,7 @@ fn status(s: &Value) -> (String, String) {
     match p["how"].as_str().unwrap_or("") {
         "exact" => ("Exact".into(), format!("Read {} ago from {}, within {error}", since(age.unwrap_or(0.)), if p["read_by"] == "screen" { "the screen" } else { "/showlocation" })),
         "estimate" => ("Estimate".into(), format!("Could be off by {error}{}", age.map_or(String::new(), |a| format!(", last read {} ago", since(a))))),
-        "jump" => ("Estimate".into(), "In a quantum jump, placed by the distance left".into()),
+        "jump" => ("Estimate".into(), "In a quantum jump, based on the distance left".into()),
         "place" => ("Estimate".into(), format!("The game says you're at {here}")),
         _ => ("Area only".into(), format!("The game says {here}. Your exact spot isn't known.")),
     }

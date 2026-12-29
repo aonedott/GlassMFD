@@ -89,7 +89,7 @@ impl Guide {
     }
     fn source(&self) -> String {
         let build: Vec<&str> = self.g["build"].as_str().unwrap_or("").split('.').take(2).collect();
-        format!("<p class=\"hint\">From the files of Alpha {}. Shops and prices were reported by players to UEX, as of {}, and can differ in the game.</p>", esc(&build.join(".")), self.g["prices"].as_str().unwrap_or(""))
+        format!("<p class=\"hint\">From the files of Alpha {}. Shops and prices were reported by players to UEX as of {} and may have changed.</p>", esc(&build.join(".")), self.g["prices"].as_str().unwrap_or(""))
     }
 
     /// `titled`: nothing else on the page says which place this is.

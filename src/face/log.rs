@@ -251,7 +251,7 @@ impl Face {
         } else if g.view == "now" {
             t = note.into();
             if !now.is_object() {
-                a = empty("A trip starts once you spawn. Payments, arrivals and quantum trips then show up here by themselves.");
+                a = empty("A trip starts when you spawn. Payments, arrivals and quantum trips will show up here.");
             } else {
                 let f = self.full_trip(now);
                 let net = &self.s["game"]["debug"];
@@ -281,7 +281,7 @@ impl Face {
             } else if g.view != "sums" {
                 t = note.into();
                 if trips.is_empty() {
-                    a = empty("Finished trips are kept here. A trip ends once you have been out of the game for half an hour.");
+                    a = empty("Finished trips show up here. A trip ends after you’ve been out of the game for half an hour.");
                 } else {
                     c = format!("<div>{}</div>{}", trips.iter().take(g.shown).map(trip_row).collect::<String>(), more(trips.len(), g.shown));
                 }

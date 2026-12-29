@@ -425,7 +425,7 @@ impl Face {
         self.doc.swap(self.gate[4], "");
         self.doc.flag(self.gate[3], "hidden", true);
         self.doc.write(self.gate[1], "Lost contact with the PC");
-        self.doc.write(self.gate[2], "Check that Glasspit Hub is still running and both devices are on the same network. This page reconnects by itself.");
+        self.doc.write(self.gate[2], "Check that Glasspit Hub is still running and both devices are on the same network. This page will reconnect when it can.");
         self.show_warnings();
     }
 

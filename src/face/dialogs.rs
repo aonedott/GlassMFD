@@ -444,7 +444,7 @@ impl Face {
             }
             let n = list(&hub["devices"]).len();
             let devices = match n { 0 => "No paired devices yet.".into(), 1 => "1 paired device.".into(), n => format!("{n} paired devices.") };
-            out += &format!("<div class=\"stack\"><h2>Devices and pictures</h2><p class=\"hint\">{devices} Adding and setting up devices, and your own planet pictures, are in the settings in your browser.</p>{}</div>", act("browser", "Open in the browser", ""));
+            out += &format!("<div class=\"stack\"><h2>Devices and pictures</h2><p class=\"hint\">{devices} To add or set up devices, or use your own planet pictures, open the settings in your browser.</p>{}</div>", act("browser", "Open in the browser", ""));
         }
         if self.lone.is_none() {
             out += &format!("<label>Screens on this device{}</label>", self.chosen_now("count", v));
@@ -495,11 +495,11 @@ impl Face {
             format!("<div class=\"rule\">{}{}</div>", check(&pick, flag(v, &pick), &format!("{}{small}", r.name)), if r.at.is_some() { self.chosen_now(&at, v) } else { String::new() })
         };
         let groups: String = GROUPS.iter().map(|g| format!("<div><h2>{g}</h2>{}</div>", RULES.iter().filter(|r| r.group == *g).map(row).collect::<String>())).collect();
-        let hint = if v["sound"] == "off" { "Turn it on where you want to hear it. Each device has its own setting." } else { "Each warning sounds once, when it starts." };
+        let hint = if v["sound"] == "off" { "Each device has its own sound setting." } else { "Each warning sounds once, when it starts." };
         format!(
             "<div class=\"stack\"><h1>Warnings</h1>{}{}<label>Sound on this device{}<small>{hint}</small></label><label>Volume{}</label>{groups}<div class=\"acts\">{}{}{}</div></div>",
-            check("on", flag(v, "on"), "Show warnings on this device<br><small>They only tell you. They never press anything in the game.</small>"),
-            check("edge", flag(v, "edge"), "Flash the edge of the screen for serious ones"),
+            check("on", flag(v, "on"), "Show warnings on this device<br><small>Warnings never press anything in the game.</small>"),
+            check("edge", flag(v, "edge"), "Flash the edge of the screen for serious warnings"),
             self.chosen_now("sound", v), slider("volume", v["volume"].as_f64().unwrap_or(0.6)),
             act("done", "Done", " main"), act("test", "Test the sound", ""), act("reset", "Back to defaults", "")
         )
