@@ -1,0 +1,15 @@
+name: Update old release notes
+# Run once by hand: replaces the text of the releases with the files in .github/old-notes. Doesn't touch the programs.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/old-notes/update.sh
